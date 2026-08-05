@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>360SHARE VR Lobby</title>
+  <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+  <style>
+    body { margin: 0; overflow: hidden; background: #000; }
+    #ui-panel {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 1000;
+      color: #00ffff;
+      font-family: 'Courier New', monospace;
+      background: rgba(0,0,0,0.85);
+      padding: 15px;
+      border-radius: 8px;
+      font-size: 13px;
+      border: 1px solid #00ffff;
+      box-shadow: 0 0 20px rgba(0,255,255,0.3);
+    }
+    #ui-panel strong { color: #ff00ff; font-size: 16px; }
+    #ui-panel button {
+      margin-top: 10px;
+      background: #ff00ff;
+      color: white;
+      border: none;
+      padding: 8px 15px;
+      cursor: pointer;
+      border-radius: 4px;
+      font-family: inherit;
+      font-weight: bold;
+      transition: all 0.3s;
+    }
+    #ui-panel button:hover {
+      background: #ff44ff;
+      box-shadow: 0 0 15px #ff00ff;
+    }
+    .status-line { margin: 4px 0; }
+  </style>
+</head>
+<body>
+
+  <div id="ui-panel">
+    <strong>🌐 360SHARE VR</strong>
+    <div class="status-line">🎮 Modo: <span id="mode-text">LOBBY</span></div>
+    <div class="status-line">🖱️ Apunta y click para entrar</div>
+    <div class="status-line">🥽 En Quest: usa el gatillo</div>
+    <button onclick="toggleAutoRandom()">▶ Auto-Random</button>
+  </div>
+
+  <a-scene vr-mode-ui="enabled: true" loading-screen="dotsColor: cyan; backgroundColor: #0a0a1a">
+    
+    <!-- Assets -->
+    <a-assets>
+      <img id="sky-city" src="https://cdn.aframe.io/360-image-gallery-boilerplate/img/city.jpg" crossorigin="anonymous">
+      <img id="sky-cubes" src="https://cdn.aframe.io/360-image-gallery-boilerplate/img/cubes.jpg" crossorigin="anonymous">
+      <img id="sky-sechelt" src="https://cdn.aframe.io/360-image-gallery-boilerplate/img/sechelt.jpg" crossorigin="anonymous">
+      <img id="sky-pier" src="https://cdn.aframe.io/360-image-gallery-boilerplate/img/pier.jpg" crossorigin="anonymous">
+      
+      <img id="thumb1" src="https://cdn.aframe.io/360-image-gallery-boilerplate/img/city.jpg" crossorigin="anonymous">
+      <img id="thumb2" src="https://cdn.aframe.io/360-image-gallery-boilerplate/img/cubes.jpg" crossorigin="anonymous">
+      <img id="thumb3" src="https://cdn.aframe.io/360-image-gallery-boilerplate/img/sechelt.jpg" crossorigin="anonymous">
+      <img id="thumb4" src="https://cdn.aframe.io/360-image-gallery-boilerplate/img/pier.jpg" crossorigin="anonymous">
+      <img id="thumb5" src="https://cdn.aframe.io/360-image-gallery-boilerplate/img/city.jpg" crossorigin="anonymous">
+      <img id="thumb6" src="https://cdn.aframe.io/360-image-gallery-boilerplate/img/cubes.jpg" crossorigin="anonymous">
+    </a-assets>
+
+    <!-- Sky principal -->
+    <a-sky id="main-sky" src="#sky-city" rotation="0 -90 0" color="#000"></a-sky>
+
+    <!-- Partículas ambientales -->
+    <a-entity id="particles-container" position="0 0 0"></a-entity>
+
+    <!-- Esferas decorativas flotantes -->
+    <a-sphere position="5 3 -8" radius="0.3" color="#ff6b6b" opacity="0.6"
+              animation="property: position; to: 5 4 -8; dir: alternate; dur: 3000; loop: true; easing: easeInOutSine"
+              animation__rot="property: rotation; to: 360 360 0; dur: 8000; loop: true"></a-sphere>
+    <a-sphere position="-6 2 -5" radius="0.4" color="#4ecdc4" opacity="0.5"
+              animation="property: position; to: -6 3 -5; dir: alternate; dur: 4000; loop: true; easing: easeInOutSine"></a-sphere>
+    <a-sphere position="3 -1 -10" radius="0.25" color="#ffe66d" opacity="0.7"
+              animation="property: position; to: 3 0 -10; dir: alternate; dur: 2500; loop: true; easing: easeInOutSine"></a-sphere>
+    <a-sphere position="-4 4 -12" radius="0.5" color="#a8e6cf" opacity="0.4"
+              animation="property: position; to: -4 5 -12; dir: alternate; dur: 5000; loop: true; easing: easeInOutSine"></a-sphere>
+    <a-sphere position="8 -2 -6" radius="0.2" color="#ff8b94" opacity="0.6"
+              animation="property: position; to: 8 -1 -6; dir: alternate; dur: 3500; loop: true; easing: easeInOutSine"></a-sphere>
+
+    <!-- ========== ÁLBUM 1: Viaje a la Playa (6 fotos) ========== -->
+    <a-entity id="album1" position="-4 1.6 -5" class="album" data-name="Viaje a la Playa" data-count="6">
+      <!-- Hitbox esférica transparente -->
+      <a-sphere radius="1.2" color="#1a1a3e" opacity="0.15" transparent="true" class="album-hitbox"
+                animation="property: rotation; to: 0 360 0; dur: 20000; loop: true; easing: linear">
+      </a-sphere>
+      <!-- Miniaturas en la pared -->
+      <a-plane position="0 0 1.15" width="0.6" height="0.4" src="#thumb1" opacity="0.9" class="album-thumb"></a-plane>
+      <a-plane position="0.7 0.3 0.8" width="0.5" height="0.35" src="#thumb2" opacity="0.85" rotation="0 -30 0" class="album-thumb"></a-plane>
+      <a-plane position="-0.6 0.4 0.9" width="0.55" height="0.38" src="#thumb3" opacity="0.9" rotation="0 25 0" class="album-thumb"></a-plane>
+      <a-plane position="0.3 -0.5 1" width="0.5" height="0.35" src="#thumb4" opacity="0.8" rotation="0 -15 0" class="album-thumb"></a-plane>
+      <a-plane position="-0.4 -0.3 1.05" width="0.45" height="0.32" src="#thumb5" opacity="0.85" rotation="0 20 0" class="album-thumb"></a-plane>
+      <a-plane position="0.5 0.6 0.85" width="0.4" height="0.3" src="#thumb6" opacity="0.9" rotation="0 -20 0" class="album-thumb"></a-plane>
+      <!-- Label flotante -->
+      <a-text value="Viaje a la Playa\n6 fotos" align="center" position="0 -1.5 0" width="3" color="#00ffff"
+              animation="property: position; to: 0 -1.6 0; dir: alternate; dur: 2000; loop: true"></a-text>
+      <!-- Glow de hover -->
+      <a-sphere radius="1.25" color="#00ffff" opacity="0" transparent="true" class="glow"></a-sphere>
+    </a-entity>
+
+    <!-- ========== ÁLBUM 2: Montañas Nevadas (5 fotos) ========== -->
+    <a-entity id="album2" position="0 1.6 -7" class="album" data-name="Montanas Nevadas" data-count="5">
+      <a-sphere radius="1.2" color="#1a1a3e" opacity="0.15" transparent="true" class="album-hitbox"
+                animation="property: rotation; to: 0 -360 0; dur: 25000; loop: true; easing: linear">
+      </a-sphere>
+      <a-plane position="0 0 1.15" width="0.6" height="0.4" src="#thumb3" opacity="0.9" class="album-thumb"></a-plane>
+      <a-plane position="0.6 0.4 0.9" width="0.5" height="0.35" src="#thumb1" opacity="0.85" rotation="0 -25 0" class="album-thumb"></a-plane>
+      <a-plane position="-0.7 0.2 0.85" width="0.55" height="0.38" src="#thumb4" opacity="0.9" rotation="0 30 0" class="album-thumb"></a-plane>
+      <a-plane position="0.2 -0.6 1" width="0.5" height="0.35" src="#thumb2" opacity="0.8" rotation="0 -10 0" class="album-thumb"></a-plane>
+      <a-plane position="-0.3 0.5 1.05" width="0.45" height="0.32" src="#thumb5" opacity="0.85" rotation="0 15 0" class="album-thumb"></a-plane>
+      <a-text value="Montanas Nevadas\n5 fotos" align="center" position="0 -1.5 0" width="3" color="#ff6b6b"
+              animation="property: position; to: 0 -1.6 0; dir: alternate; dur: 2300; loop: true"></a-text>
+      <a-sphere radius="1.25" color="#ff6b6b" opacity="0" transparent="true" class="glow"></a-sphere>
+    </a-entity>
+
+    <!-- ========== ÁLBUM 3: Ciudad Nocturna (5 fotos) ========== -->
+    <a-entity id="album3" position="4 1.6 -5" class="album" data-name="Ciudad Nocturna" data-count="5">
+      <a-sphere radius="1.2" color="#1a1a3e" opacity="0.15" transparent="true" class="album-hitbox"
+                animation="property: rotation; to: 0 360 0; dur: 18000; loop: true; easing: linear">
+      </a-sphere>
+      <a-plane position="0 0 1.15" width="0.6" height="0.4" src="#thumb2" opacity="0.9" class="album-thumb"></a-plane>
+      <a-plane position="0.7 0.3 0.8" width="0.5" height="0.35" src="#thumb5" opacity="0.85" rotation="0 -30 0" class="album-thumb"></a-plane>
+      <a-plane position="-0.6 0.4 0.9" width="0.55" height="0.38" src="#thumb6" opacity="0.9" rotation="0 25 0" class="album-thumb"></a-plane>
+      <a-plane position="0.3 -0.5 1" width="0.5" height="0.35" src="#thumb1" opacity="0.8" rotation="0 -15 0" class="album-thumb"></a-plane>
+      <a-plane position="-0.4 -0.3 1.05" width="0.45" height="0.32" src="#thumb3" opacity="0.85" rotation="0 20 0" class="album-thumb"></a-plane>
+      <a-text value="Ciudad Nocturna\n5 fotos" align="center" position="0 -1.5 0" width="3" color="#ffe66d"
+              animation="property: position; to: 0 -1.6 0; dir: alternate; dur: 2600; loop: true"></a-text>
+      <a-sphere radius="1.25" color="#ffe66d" opacity="0" transparent="true" class="glow"></a-sphere>
+    </a-entity>
+
+    <!-- ========== Menú Anillo de Fotos (inicialmente oculto) ========== -->
+    <a-entity id="photo-ring" visible="false" position="0 1.6 0">
+      <a-ring radius-inner="2.5" radius-outer="2.6" color="#00ffff" opacity="0.3" rotation="-90 0 0"
+              animation="property: rotation; to: -90 360 0; dur: 30000; loop: true; easing: linear"></a-ring>
+      <a-entity id="ring-photos" position="0 0 0"></a-entity>
+      <a-text id="ring-label" value="Selecciona una foto" align="center" position="0 0.5 -3" width="4" color="white"
+              animation="property: opacity; from: 1; to: 0.5; dir: alternate; dur: 1500; loop: true"></a-text>
+      <a-plane id="back-to-lobby" position="0 -0.5 -3" width="1.5" height="0.4" color="#ff6b6b" opacity="0.8"
+               class="clickable" text="value: Volver al Lobby; align: center; width: 3; color: white">
+      </a-plane>
+    </a-entity>
+
+    <!-- ========== Botón RANDOM ========== -->
+    <a-entity id="random-btn" position="0 3 -4" class="clickable">
+      <a-sphere radius="0.4" color="#ff00ff" opacity="0.8"
+                animation="property: scale; to: 1.1 1.1 1.1; dir: alternate; dur: 1000; loop: true">
+      </a-sphere>
+      <a-text value="RANDOM" align="center" position="0 0.6 0" width="4" color="#ff00ff"
+              animation="property: position; to: 0 0.7 0; dir: alternate; dur: 800; loop: true"></a-text>
+    </a-entity>
+
+    <!-- ========== Marca de agua ========== -->
+    <a-text id="watermark" value="360SHARE - Demo" align="center" position="0 -2 -4" width="5" color="white" opacity="0.4"
+            animation="property: opacity; from: 0.4; to: 0.7; dir: alternate; dur: 2000; loop: true"></a-text>
+
+    <!-- ========== Cámara y controles ========== -->
+    <a-entity position="0 1.6 0">
+      <a-camera look-controls wasd-controls>
+        <a-cursor color="#00ffff" fuse="false" raycaster="objects: .clickable, .album-hitbox, .album-thumb" 
+                  animation__click="property: scale; startEvents: click; easing: easeInCubic; dur: 150; from: 0.1 0.1 0.1; to: 1 1 1"
+                  animation__fusing="property: scale; startEvents: fusing; easing: easeInCubic; dur: 1500; from: 1 1 1; to: 0.1 0.1 0.1"></a-cursor>
+      </a-camera>
+    </a-entity>
+
+    <!-- ========== Iluminación ========== -->
+    <a-light type="ambient" color="#222"></a-light>
+    <a-light type="point" position="2 4 4" color="#00ffff" intensity="0.5"></a-light>
+    <a-light type="point" position="-2 4 -4" color="#ff00ff" intensity="0.3"></a-light>
+    <a-light type="point" position="0 -2 5" color="#ffe66d" intensity="0.2"></a-light>
+
+  </a-scene>
+
+  <script>
+    // ========== DATOS ==========
+    const albums = {
+      'Viaje a la Playa': ['#sky-city', '#sky-cubes', '#sky-sechelt', '#sky-pier', '#sky-city', '#sky-cubes'],
+      'Montanas Nevadas': ['#sky-sechelt', '#sky-pier', '#sky-cubes', '#sky-city', '#sky-cubes'],
+      'Ciudad Nocturna': ['#sky-cubes', '#sky-city', '#sky-sechelt', '#sky-pier', '#sky-city']
+    };
+    const skies = ['#sky-city', '#sky-cubes', '#sky-sechelt', '#sky-pier'];
+    
+    let currentMode = 'LOBBY';
+    let currentAlbum = null;
+    let randomInterval = null;
+    let skyIndex = 0;
+
+    // ========== GENERAR PARTÍCULAS ==========
+    const particleContainer = document.querySelector('#particles-container');
+    const colors = ['#00ffff', '#ff00ff', '#ffff00', '#00ff00', '#ff6b6b', '#4ecdc4'];
+    
+    for (let i = 0; i < 60; i++) {
+      const p = document.createElement('a-sphere');
+      p.setAttribute('radius', (Math.random() * 0.03 + 0.01).toFixed(3));
+      p.setAttribute('color', colors[Math.floor(Math.random() * colors.length)]);
+      const x = (Math.random() - 0.5) * 25;
+      const y = (Math.random() - 0.5) * 12;
+      const z = (Math.random() - 0.5) * 25 - 5;
+      p.setAttribute('position', `${x} ${y} ${z}`);
+      p.setAttribute('opacity', (Math.random() * 0.5 + 0.2).toFixed(2));
+      p.setAttribute('animation', 
+        `property: position; to: ${(Math.random() - 0.5) * 25} ${(Math.random() - 0.5) * 12} ${(Math.random() - 0.5) * 25 - 5}; ` +
+        `dur: ${5000 + Math.random() * 10000}; loop: true; dir: alternate; easing: easeInOutSine`);
+      particleContainer.appendChild(p);
+    }
+
+    // ========== INTERACCIONES DE ÁLBUMES ==========
+    document.querySelectorAll('.album').forEach(album => {
+      const hitbox = album.querySelector('.album-hitbox');
+      const glow = album.querySelector('.glow');
+      const thumbs = album.querySelectorAll('.album-thumb');
+      
+      hitbox.addEventListener('mouseenter', () => {
+        glow.setAttribute('opacity', '0.4');
+        glow.setAttribute('animation', 'property: opacity; from: 0.4; to: 0.6; dir: alternate; dur: 800; loop: true');
+        album.setAttribute('scale', '1.15 1.15 1.15');
+        thumbs.forEach(t => t.setAttribute('opacity', '1'));
+      });
+      
+      hitbox.addEventListener('mouseleave', () => {
+        glow.setAttribute('opacity', '0');
+        glow.removeAttribute('animation');
+        album.setAttribute('scale', '1 1 1');
+        thumbs.forEach(t => t.setAttribute('opacity', t.getAttribute('src') === '#thumb4' ? '0.8' : '0.9'));
+      });
+      
+      hitbox.addEventListener('click', () => enterAlbum(album));
+    });
+
+    // ========== ENTRAR A ÁLBUM ==========
+    function enterAlbum(albumEntity) {
+      currentMode = 'ALBUM';
+      currentAlbum = albumEntity.getAttribute('data-name');
+      updateUI();
+      
+      // Ocultar álbumes y random, mostrar anillo
+      document.querySelectorAll('.album').forEach(a => a.setAttribute('visible', 'false'));
+      document.querySelector('#random-btn').setAttribute('visible', 'false');
+      document.querySelector('#photo-ring').setAttribute('visible', 'true');
+      
+      // Construir anillo de fotos
+      const ringPhotos = document.querySelector('#ring-photos');
+      ringPhotos.innerHTML = '';
+      const photos = albums[currentAlbum];
+      const angleStep = 360 / photos.length;
+      
+      photos.forEach((src, i) => {
+        const angle = (angleStep * i) * Math.PI / 180;
+        const x = Math.sin(angle) * 2.5;
+        const z = Math.cos(angle) * 2.5;
+        
+        const sphere = document.createElement('a-sphere');
+        sphere.setAttribute('position', `${x.toFixed(2)} 0 ${z.toFixed(2)}`);
+        sphere.setAttribute('radius', '0.35');
+        sphere.setAttribute('src', src);
+        sphere.setAttribute('class', 'clickable');
+        sphere.setAttribute('animation', `property: rotation; to: 360 360 0; dur: ${8000 + i * 2000}; loop: true`);
+        
+        // Label de número
+        const label = document.createElement('a-text');
+        label.setAttribute('value', `Foto ${i + 1}`);
+        label.setAttribute('align', 'center');
+        label.setAttribute('position', `0 0.5 0`);
+        label.setAttribute('width', '2');
+        label.setAttribute('color', '#00ffff');
+        sphere.appendChild(label);
+        
+        sphere.addEventListener('mouseenter', () => {
+          sphere.setAttribute('scale', '1.4 1.4 1.4');
+          sphere.setAttribute('animation__pulse', 'property: scale; from: 1.4 1.4 1.4; to: 1.5 1.5 1.5; dir: alternate; dur: 300; loop: true');
+        });
+        
+        sphere.addEventListener('mouseleave', () => {
+          sphere.removeAttribute('animation__pulse');
+          sphere.setAttribute('scale', '1 1 1');
+        });
+        
+        sphere.addEventListener('click', () => viewPhoto(src));
+        
+        ringPhotos.appendChild(sphere);
+      });
+    }
+
+    // ========== VER FOTO 360 ==========
+    function viewPhoto(src) {
+      currentMode = 'PHOTO';
+      updateUI();
+      
+      document.querySelector('#photo-ring').setAttribute('visible', 'false');
+      const sky = document.querySelector('#main-sky');
+      sky.setAttribute('src', src);
+      sky.setAttribute('animation', 'property: material.opacity; from: 0; to: 1; dur: 1000');
+      
+      // Botón volver
+      const backBtn = document.createElement('a-plane');
+      backBtn.setAttribute('id', 'back-from-photo');
+      backBtn.setAttribute('position', '0 -1 -3');
+      backBtn.setAttribute('width', '1.5');
+      backBtn.setAttribute('height', '0.4');
+      backBtn.setAttribute('color', '#ff6b6b');
+      backBtn.setAttribute('opacity', '0.9');
+      backBtn.setAttribute('class', 'clickable');
+      backBtn.setAttribute('text', 'value: < Volver al Album; align: center; width: 3; color: white');
+      backBtn.addEventListener('click', returnToAlbum);
+      document.querySelector('a-scene').appendChild(backBtn);
+    }
+
+    // ========== VOLVER A ÁLBUM ==========
+    function returnToAlbum() {
+      currentMode = 'ALBUM';
+      updateUI();
+      document.querySelector('#photo-ring').setAttribute('visible', 'true');
+      document.querySelector('#main-sky').setAttribute('src', '#sky-city');
+      const backBtn = document.querySelector('#back-from-photo');
+      if (backBtn) backBtn.remove();
+    }
+
+    // ========== VOLVER AL LOBBY ==========
+    document.querySelector('#back-to-lobby').addEventListener('click', () => {
+      currentMode = 'LOBBY';
+      currentAlbum = null;
+      updateUI();
+      document.querySelectorAll('.album').forEach(a => a.setAttribute('visible', 'true'));
+      document.querySelector('#random-btn').setAttribute('visible', 'true');
+      document.querySelector('#photo-ring').setAttribute('visible', 'false');
+      document.querySelector('#main-sky').setAttribute('src', '#sky-city');
+      const backBtn = document.querySelector('#back-from-photo');
+      if (backBtn) backBtn.remove();
+    });
+
+    // ========== RANDOM ==========
+    document.querySelector('#random-btn').addEventListener('click', randomSky);
+    
+    function randomSky() {
+      skyIndex = Math.floor(Math.random() * skies.length);
+      const sky = document.querySelector('#main-sky');
+      sky.setAttribute('animation', 'property: material.opacity; from: 1; to: 0; dur: 500');
+      setTimeout(() => {
+        sky.setAttribute('src', skies[skyIndex]);
+        sky.setAttribute('animation', 'property: material.opacity; from: 0; to: 1; dur: 500');
+      }, 500);
+    }
+
+    function toggleAutoRandom() {
+      const btn = document.querySelector('#ui-panel button');
+      if (randomInterval) {
+        clearInterval(randomInterval);
+        randomInterval = null;
+        btn.textContent = '▶ Auto-Random';
+        btn.style.background = '#ff00ff';
+      } else {
+        randomSky();
+        randomInterval = setInterval(randomSky, 10000);
+        btn.textContent = '⏹ Detener';
+        btn.style.background = '#ff4444';
+      }
+    }
+
+    function updateUI() {
+      const modeText = document.getElementById('mode-text');
+      if (currentMode === 'LOBBY') modeText.textContent = 'LOBBY';
+      else if (currentMode === 'ALBUM') modeText.textContent = 'ALBUM: ' + currentAlbum;
+      else modeText.textContent = 'VIENDO FOTO 360°';
+    }
+  </script>
+</body>
+</html>
