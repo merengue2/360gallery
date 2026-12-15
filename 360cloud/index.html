@@ -460,8 +460,9 @@
          webxr="referenceSpaceType: local-floor; requiredFeatures: local-floor; optionalFeatures: bounded-floor"
          device-orientation-permission-ui="enabled: false"
          loading-screen="enabled: false">
-  <!-- Sin a-assets: ninguna foto se precarga. La miniatura se pide al
-       mostrarla y la foto completa solo al entrar en ella. -->
+  <!-- Sin a-assets: nada se precarga en bloque. La miniatura se pide al
+       mostrarla, la foto completa al entrar en ella, y ya dentro se
+       precargan solo la anterior y la siguiente del álbum. -->
   <!-- Sky con el brillo original de la foto: shader flat y color blanco.
        Un color oscuro aquí multiplica la textura y apaga la imagen. -->
   <a-sky id="sky" radius="30" rotation="0 -90 0" visible="false"
@@ -483,7 +484,12 @@
 
   <a-entity id="rig">
     <a-entity id="camera" camera="fov: 80"
-              wasd-controls="enabled: false" position="0 1.6 0"></a-entity>
+              wasd-controls="enabled: false" position="0 1.6 0">
+      <!-- Indicador sutil de alta calidad: cuelga de la cámara para verse
+           igual en VR y en pantalla plana, abajo y sin tapar la foto.
+           Solo aparece mientras la versión completa aún no llega. -->
+      <a-entity id="hqIndicator" position="0 -0.52 -1.5" visible="false"></a-entity>
+    </a-entity>
     <!-- Control derecho: puntero láser para apuntar y seleccionar -->
     <a-entity id="rightHand" laser-controls="hand: right"
               raycaster="objects: .vr-click; far: 12"
@@ -643,7 +649,7 @@
   <h3>Cómo se usa</h3>
   <ul>
     <li><b>Administrar:</b> crea álbumes, sube fotos 360 al álbum que elijas, márcalas como favoritas, muévelas, renómbralas o elimínalas desde el menú de cada foto. Busca por nombre arriba.</li>
-    <li><b>Visor:</b> toca una foto para entrar. Arrastra para mirar, usa las flechas para moverte dentro del álbum y «Salir del visor» para volver.</li>
+    <li><b>Visor:</b> toca una foto para entrar. Arrastra para mirar, usa las flechas para moverte dentro del álbum y «Salir del visor» para volver. Cada foto entra en vista previa y se afina sola a alta calidad —abajo verás «Cargando alta calidad…» mientras tanto—, también al llegar con anterior o siguiente; la anterior y la siguiente se precargan para que el cambio ya venga en alta calidad.</li>
     <li><b>En VR</b> (botón «Ver en VR» en Meta Quest y otros lentes con WebXR): llegas al lobby con tus álbumes flotando —Todas, Favoritos y cada álbum—. Apunta con el <b>láser derecho</b> (cian) o el <b>izquierdo</b> (naranja) y dispara el gatillo para elegir un álbum; dentro verás sus fotos y al disparar a una entras en ella. Si un álbum tiene muchas fotos, abajo están los botones de página.</li>
     <li><b>Dentro de una foto</b> la vista va limpia: mantén apretado el <b>gatillo izquierdo</b> para invocar el menú —anterior, siguiente, favorito, volver al álbum, inicio y salir de VR— y elige con el láser derecho. Suelta el gatillo y el menú desaparece. Si prefieres no mantenerlo apretado, <b>A</b> en el control derecho o <b>X</b> en el izquierdo fija el menú; apriétalo otra vez para soltarlo.</li>
     <li><b>Volver atrás en VR:</b> aprieta el <b>grip</b> (botón lateral) de cualquier control, o <b>B</b> en el derecho / <b>Y</b> en el izquierdo. De la foto regresas a tu álbum y del álbum al inicio; en el inicio el grip no te expulsa: para salir está el botón «Salir de VR». Nunca quedas atrapado.</li>
@@ -652,7 +658,7 @@
     <li>Es un prototipo: todo vive solo en esta pestaña, nada se sube a un servidor todavía.</li>
   </ul>
   <h3>Fotos de ejemplo</h3>
-  <p>Panoramas reales de Wikimedia Commons, cargados bajo demanda (miniatura al mostrarla, foto completa solo al entrar en ella); la licencia de cada autor está en su ficha:</p>
+  <p>Panoramas reales de Wikimedia Commons, cargados bajo demanda (miniatura al mostrarla, foto completa al entrar en ella y en sus vecinas del álbum); la licencia de cada autor está en su ficha:</p>
   <ul>
     <li><a href="https://commons.wikimedia.org/wiki/File:Panorama_esf%C3%A9rico_de_Eje_Central_y_Avenida_Madero.jpg" target="_blank" rel="noopener">Centro de la CDMX</a> — ProtoplasmaKid</li>
     <li><a href="https://commons.wikimedia.org/wiki/File:Panorama_of_Suma_Beach_20241021.jpg" target="_blank" rel="noopener">Playa de Suma, Japón</a> — Steven Sun</li>
@@ -693,9 +699,9 @@
   ];
   var seq = 100;
   /* Fotos de ejemplo en Wikimedia Commons, bajo demanda como en la nube
-     real: miniatura de 960 px para galería y lobby, y la
-     versión de 3840 px solo cuando se entra en la foto. Nada se incrusta
-     en la página ni se precarga. */
+     real: miniatura de 960 px para galería y lobby, y la versión de
+     3840 px al entrar en la foto (más la anterior y la siguiente
+     precargadas). Nada se incrusta en la página. */
   function commonsThumb(path, width) {
     var file = path.slice(path.lastIndexOf('/') + 1);
     return 'https://thumb.wikimedia.org/wikipedia/commons/thumb/' + path + '/' + width + 'px-' + file;
@@ -1075,30 +1081,184 @@
   $('btnCloseCredits').addEventListener('click', function () { togglePanel(false); });
 
   /* ================= MODO VISOR ================= */
-  /* Pone una foto en el sky bajo demanda: primero la miniatura (que la
-     galería ya descargó, entra al instante) y en cuanto baja la versión
-     completa de 3840 px se cambia por ella, si sigues en esa foto. */
+  /* UN SOLO camino para mostrar una foto en el sky, llegue como llegue:
+     tarjeta directa, Siguiente, Anterior o desde Favoritos. La miniatura
+     de 960 px es solo vista previa momentánea; la foto SIEMPRE termina
+     en su versión completa de 3840 px, sustituida automáticamente en
+     cuanto llega, sin que tengas que hacer nada.
+     El fallo anterior: al llegar con Siguiente, el fundido ponía la
+     miniatura a mitad de animación y, si la completa ya había llegado
+     para entonces, la miniatura la pisaba y ya nadie volvía a poner la
+     completa: la foto se quedaba pixeleada. Ahora el fundido pregunta
+     en el momento del cambio qué versión toca, y una carga vieja nunca
+     sobrescribe la foto actual (token + foto actual en cada paso). */
   var skyToken = 0;
+  var skySrc = null; /* lo último puesto en el sky, llevado por nosotros */
+  function setSkySrc(src) {
+    if (skySrc === src) return;
+    skySrc = src;
+    sky.setAttribute('src', src);
+  }
+
+  /* Caché de versiones completas ya descargadas: la actual y sus
+     vecinas, nada más. Con tope, para no cargar la memoria de los
+     lentes precargando el álbum entero. */
+  var fullCache = {}; /* id -> {status, img, lastUsed, onReady[], onError[]} */
+  var FULL_CACHE_MAX = 5;
+  function trimFullCache() {
+    var loaded = Object.keys(fullCache).filter(function (id) {
+      return fullCache[id].status === 'loaded';
+    });
+    if (loaded.length <= FULL_CACHE_MAX) return;
+    var keep = {};
+    var current = photoById(currentId);
+    if (current) {
+      keep[current.id] = true;
+      var list = contextList(current), idx = list.indexOf(current);
+      if (list.length > 1 && idx !== -1) {
+        keep[list[(idx + 1) % list.length].id] = true;
+        keep[list[(idx - 1 + list.length) % list.length].id] = true;
+      }
+    }
+    loaded.sort(function (a, b) { return fullCache[a].lastUsed - fullCache[b].lastUsed; });
+    for (var i = 0; i < loaded.length && Object.keys(fullCache).filter(function (id) {
+      return fullCache[id].status === 'loaded';
+    }).length > FULL_CACHE_MAX; i++) {
+      if (!keep[loaded[i]]) delete fullCache[loaded[i]];
+    }
+  }
+  /* Descarga la completa una sola vez aunque se pida por varias rutas
+     (al entrar en ella y como vecina precargada): quien la pida se
+     apunta a la misma descarga. Un reintento si falla la red. */
+  function loadFull(p, onReady, onError) {
+    var entry = fullCache[p.id];
+    if (entry) {
+      entry.lastUsed = Date.now();
+      if (entry.status === 'loaded') { if (onReady) onReady(); }
+      else {
+        if (onReady) entry.onReady.push(onReady);
+        if (onError) entry.onError.push(onError);
+      }
+      return entry;
+    }
+    entry = fullCache[p.id] = { status: 'loading', img: null, lastUsed: Date.now(),
+      onReady: onReady ? [onReady] : [], onError: onError ? [onError] : [], attempts: 0 };
+    (function attempt() {
+      entry.attempts++;
+      var img = new Image();
+      entry.img = img;
+      img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        entry.status = 'loaded';
+        entry.lastUsed = Date.now();
+        var ready = entry.onReady; entry.onReady = []; entry.onError = [];
+        ready.forEach(function (fn) { fn(); });
+        trimFullCache();
+      };
+      img.onerror = function () {
+        if (entry.attempts < 2) { setTimeout(attempt, 1200); return; }
+        delete fullCache[p.id]; /* al volver a ella se intenta de nuevo */
+        var failed = entry.onError; entry.onReady = []; entry.onError = [];
+        failed.forEach(function (fn) { fn(); });
+      };
+      img.src = p.full;
+    })();
+    return entry;
+  }
+  /* Precarga en segundo plano la completa de la siguiente y la anterior,
+     para que al dar Siguiente ya esté en alta calidad o casi. Se llama
+     cuando la foto actual ya está en completa, para no competir con
+     ella por la conexión. */
+  function preloadNeighbors(p) {
+    var list = contextList(p);
+    if (list.length < 2) return;
+    var idx = list.indexOf(p);
+    if (idx === -1) return;
+    [list[(idx + 1) % list.length], list[(idx - 1 + list.length) % list.length]]
+      .forEach(function (neighbor) {
+        if (neighbor.id !== p.id && neighbor.thumb !== neighbor.full) loadFull(neighbor);
+      });
+  }
+
+  /* Indicador holográfico sutil, solo mientras falta la completa */
+  var hqBuilt = false;
+  function setHqIndicator(on) {
+    var ind = $('hqIndicator');
+    if (!ind) return;
+    if (on && !hqBuilt) {
+      hqBuilt = true;
+      /* object3D solo existe si A-Frame ya cargó; sin él, el indicador
+         se construye igual y nunca debe bloquear la foto. */
+      function renderOrder(node, value) {
+        if (node.object3D) node.object3D.renderOrder = value;
+      }
+      var bg = el('a-plane', { width: 0.56, height: 0.105, position: '0 0 -0.01',
+        material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.55, depthTest: false } }, ind);
+      renderOrder(bg, 998);
+      addCorners(ind, 0.56, 0.105, 0, '#22d3ee', 0.045, 0.006);
+      var label = labelPlane('Cargando alta calidad…', 0.52, 0.082,
+        { w: 1040, h: 164, size: 62, weight: 700, color: '#a5f3fc' });
+      label.setAttribute('position', '0 0.008 0.01');
+      label.setAttribute('material', 'depthTest', false);
+      renderOrder(label, 999);
+      ind.appendChild(label);
+      var line = el('a-plane', { width: 0.34, height: 0.007, position: '0 -0.036 0.01',
+        material: { shader: 'flat', color: '#fb923c', transparent: true, opacity: 0.9, depthTest: false } }, ind);
+      renderOrder(line, 999);
+      if (window.AFRAME && AFRAME.components['glow-pulse'] && !reducedMotion) {
+        line.setAttribute('glow-pulse', { base: 0.9 });
+      }
+    }
+    ind.setAttribute('visible', !!(on && stage === 'photo'));
+  }
+
   function showPhotoInSky(p, fade) {
     var token = ++skyToken;
-    function applyFull() {
-      if (token !== skyToken || currentId !== p.id) return;
-      if (sky.getAttribute('src') !== p.full) sky.setAttribute('src', p.full);
+    fade = !!fade && !reducedMotion;
+    var swapped = false; /* el sky ya muestra ESTA foto (previa o completa) */
+    var fullReady = p.thumb === p.full ||
+      !!(fullCache[p.id] && fullCache[p.id].status === 'loaded');
+    function isCurrent() {
+      return token === skyToken && currentId === p.id && stage === 'photo';
     }
-    if (p.thumb === p.full) { /* foto subida por ti: ya está en el dispositivo */
-      if (fade) fadeSkyTo(p.full, token); else sky.setAttribute('src', p.full);
+    function applyFull() {
+      fullReady = true;
+      if (!isCurrent()) return; /* carga vieja: queda en caché, no pisa */
+      setHqIndicator(false);
+      /* Si el fundido aún no cambió la foto, su cambio pondrá ya la
+         completa; si ya cambió a la previa, se sustituye ahora. */
+      if (swapped || !fade) setSkySrc(p.full);
+      preloadNeighbors(p);
+    }
+    if (fullReady) {
+      setHqIndicator(false);
+      if (fade) fadeSkyTo(function () { return p.full; }, token,
+        function () { swapped = true; });
+      else {
+        sky.setAttribute('material', 'opacity', '1');
+        setSkySrc(p.full);
+        swapped = true;
+      }
+      preloadNeighbors(p);
       return;
     }
-    if (fade) fadeSkyTo(p.thumb, token); else sky.setAttribute('src', p.thumb);
-    var img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = applyFull;
-    img.onerror = function () {
-      if (token === skyToken && currentId === p.id) {
-        showToast('No pude cargar la versión completa de “' + p.name + '”; se queda la vista previa. Revisa tu conexión.');
-      }
-    };
-    img.src = p.full;
+    setHqIndicator(true);
+    if (fade) {
+      fadeSkyTo(function () { return fullReady ? p.full : p.thumb; }, token,
+        function () {
+          swapped = true;
+          if (fullReady && isCurrent()) { setSkySrc(p.full); setHqIndicator(false); }
+        });
+    } else {
+      sky.setAttribute('material', 'opacity', '1');
+      setSkySrc(p.thumb);
+      swapped = true;
+    }
+    loadFull(p, applyFull, function () {
+      if (!isCurrent()) return;
+      setHqIndicator(false);
+      showToast('No pude cargar la versión completa de “' + p.name + '”; se queda la vista previa. Revisa tu conexión.');
+    });
   }
   /* Animaciones cortas (fundidos) bombeadas por DOS vías: el tick de
      A-Frame, que corre con el render loop del visor dentro de la
@@ -1126,19 +1286,29 @@
     if (!tickTimer) tickTimer = setInterval(pumpTickJobs, 16);
     pumpTickJobs();
   }
-  function fadeSkyTo(srcValue, token) {
+  /* Fundido entre fotos. La versión a poner se decide EN EL MOMENTO del
+     cambio (getSrc), no al empezar: si la completa llegó durante la
+     primera mitad, el cambio pone la completa y la miniatura nunca la
+     pisa. Y si ya navegaste a otra foto, este fundido no toca el sky. */
+  function fadeSkyTo(getSrc, token, onSwap) {
     var fadeId = ++fadeToken, swapped = false;
+    function doSwap() {
+      if (swapped) return;
+      swapped = true;
+      setSkySrc(getSrc());
+      if (onSwap) onSwap();
+    }
     addTickJob(480, function (t) {
-      if (fadeId !== fadeToken || (token && token !== skyToken)) return;
+      if (fadeId !== fadeToken || token !== skyToken) return;
       if (t < 0.5) {
         sky.setAttribute('material', 'opacity', String(1 - t * 2));
       } else {
-        if (!swapped) { swapped = true; sky.setAttribute('src', srcValue); }
+        doSwap();
         sky.setAttribute('material', 'opacity', String((t - 0.5) * 2));
       }
     }, function () {
-      if (fadeId !== fadeToken) return;
-      if (!swapped) sky.setAttribute('src', srcValue);
+      if (fadeId !== fadeToken || token !== skyToken) return;
+      doSwap();
       sky.setAttribute('material', 'opacity', '1');
     });
   }
@@ -1232,6 +1402,7 @@
   }
   function applyStage() {
     var isPhoto = stage === 'photo';
+    if (!isPhoto) setHqIndicator(false);
     sky.setAttribute('visible', isPhoto);
     env.setAttribute('visible', !isPhoto);
     lobby.setAttribute('visible', !isPhoto);
@@ -1301,6 +1472,7 @@
     hud.hidden = true;
     admin.hidden = false;
     document.body.classList.remove('in-viewer');
+    setHqIndicator(false);
     setMenu(false);
     clearViews();
     resetPointers();
