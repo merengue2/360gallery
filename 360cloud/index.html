@@ -1,0 +1,2006 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>360cloud — Prototipo</title>
+<!-- Preparado para GitHub Pages (página directa, sin marco): todo se
+     carga bajo demanda. A-Frame 1.8.0 desde su CDN oficial y las fotos
+     de ejemplo desde Wikimedia Commons (CORS permitido), para que el
+     archivo publicado pese solo lo que pesa este HTML. -->
+<link rel="preconnect" href="https://aframe.io" crossorigin>
+<link rel="preconnect" href="https://thumb.wikimedia.org" crossorigin>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; background: #050b14; color: #f4f8fc;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a-scene { position: fixed; inset: 0; display: block; }
+  /* Botones propios "Ver en VR" en galería, portada y visor; el botón
+     integrado de A-Frame (xr-mode-ui) va desactivado para que no duplique
+     ni tape los controles. Esta regla es solo un seguro visual. */
+  .a-enter-vr, .a-enter-ar { display: none !important; }
+  .btn.vr {
+    background: linear-gradient(135deg, #0891b2, #0e7490 55%, #155e75);
+    border-color: #67e8f9; color: #fff; font-weight: 800;
+    box-shadow: 0 0 0 1px rgba(103,232,249,.35), 0 6px 24px rgba(34,211,238,.35);
+  }
+  .btn.vr:hover { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+  .btn.vr.big { min-height: 56px; padding: 13px 26px; font-size: 17px; border-radius: 16px; }
+  .diag { font-size: 12.5px; line-height: 1.65; color: #7fa3b8; overflow-wrap: anywhere; }
+  .diag b { color: #a5f0fb; font-weight: 650; }
+  .diag .diag-ua { display: block; font-size: 11px; color: #5b7d92; }
+  .diag .diag-err { color: #fca5a5; }
+  /* Aviso cuando un iframe bloquea WebXR: solo texto, nunca un enlace.
+     Salir del marco navegando cae en la dirección privada del prototipo
+     (pantalla "unauthorized"), así que aquí no se navega a ningún lado. */
+  .frame-notice {
+    margin: 0; padding: 12px 16px; border-radius: 14px; text-align: left;
+    background: rgba(69, 42, 4, .55); border: 1px solid rgba(251, 191, 36, .65);
+    color: #fef3c7; font-size: 14.5px; line-height: 1.55; font-weight: 600;
+  }
+  .frame-notice[hidden] { display: none !important; }
+  .immersion .frame-notice { flex-basis: 100%; }
+  #vrGate .frame-notice { margin: 20px auto 0; max-width: 520px; text-align: center; }
+  #vrError .frame-notice { margin-top: 12px; font-size: 13.5px; }
+  /* Aviso persistente si la sesión VR no pudo iniciar (no se esconde solo) */
+  #vrError {
+    position: fixed; z-index: 80; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px));
+    transform: translateX(-50%); width: min(620px, calc(100vw - 28px));
+    background: rgba(46, 10, 18, .96); border: 1px solid rgba(248,113,113,.65);
+    border-radius: 16px; padding: 14px 44px 14px 16px; color: #fee2e2;
+    font-size: 14px; line-height: 1.5; box-shadow: 0 18px 50px rgba(0,0,0,.55);
+  }
+  #vrError[hidden] { display: none; }
+  #vrError b { color: #fff; }
+  #vrError .raw { display: block; margin-top: 5px; font-size: 12px; color: #fca5a5; overflow-wrap: anywhere; }
+  #vrErrorClose {
+    position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid rgba(248,113,113,.5); background: rgba(0,0,0,.25); color: #fee2e2;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+
+  /* Franja inmersiva en la galería */
+  .immersion {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    margin: 2px 0 20px; padding: 16px 18px; border-radius: 20px;
+    border: 1px solid rgba(45,212,238,.45);
+    background:
+      radial-gradient(560px 200px at 12% 0%, rgba(34,211,238,.22), transparent 65%),
+      linear-gradient(120deg, rgba(8,47,73,.85), rgba(5,20,36,.9));
+    box-shadow: inset 0 0 0 1px rgba(103,232,249,.12), 0 10px 34px rgba(0,0,0,.35);
+  }
+  .immersion .txt { flex: 1 1 260px; min-width: 0; }
+  .immersion h2 { margin: 0 0 4px; font-size: 19px; letter-spacing: -.01em; }
+  .immersion p { margin: 0; font-size: 14px; line-height: 1.5; color: #cfe7f2; }
+  .immersion .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .immersion .diag { flex-basis: 100%; }
+
+  /* Portada inmersiva cuando se detectan lentes VR */
+  #vrGate {
+    position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center;
+    padding: 22px; text-align: center;
+    background:
+      linear-gradient(rgba(2,10,20,.62), rgba(2,10,20,.88)),
+      url('https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Panorama_esf%C3%A9rico_de_Eje_Central_y_Avenida_Madero.jpg/960px-Panorama_esf%C3%A9rico_de_Eje_Central_y_Avenida_Madero.jpg') center / cover no-repeat, #050b14;
+  }
+  #vrGate[hidden] { display: none; }
+  #vrGate .gate-card { max-width: 620px; }
+  #vrGate .wordmark { font-size: 44px; }
+  #vrGate p { font-size: 17px; line-height: 1.55; color: #d7e9f2; margin: 14px auto 24px; max-width: 520px; }
+  #btnGateVR {
+    min-height: 76px; padding: 18px 44px; font-size: 24px; border-radius: 20px;
+  }
+  #vrGate .secondary { display: block; margin: 18px auto 0; }
+  #vrGate .diag { margin-top: 22px; font-size: 13.5px; }
+  button { font: inherit; cursor: pointer; }
+  .btn[hidden] { display: none !important; }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid #2dd4ee; outline-offset: 2px;
+  }
+
+  /* ================= MODO ADMINISTRAR ================= */
+  #admin {
+    position: fixed; inset: 0; z-index: 10; overflow-y: auto;
+    background:
+      radial-gradient(900px 480px at 85% -10%, rgba(8,145,178,.28), transparent 60%),
+      radial-gradient(700px 420px at -10% 0%, rgba(14,116,144,.20), transparent 60%),
+      #050b14;
+  }
+  #admin[hidden] { display: none; }
+  .admin-wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+
+  .admin-head {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) 0 16px;
+  }
+  .wordmark { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1; white-space: nowrap; }
+  .wordmark .n360, .wordmark .dot { color: #2dd4ee; }
+  .chip {
+    display: inline-block; vertical-align: 4px; margin-left: 8px; padding: 2px 9px;
+    border: 1px solid rgba(45,212,238,.65); border-radius: 999px;
+    font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    color: #a5f0fb; background: rgba(6,24,38,.55);
+  }
+  .search {
+    flex: 1 1 220px; max-width: 420px; display: flex; align-items: center; gap: 8px;
+    background: rgba(10,28,46,.85); border: 1px solid rgba(148,197,220,.35);
+    border-radius: 999px; padding: 0 14px; min-height: 44px;
+  }
+  .search svg { width: 17px; height: 17px; flex: none; color: #8fd8ea; }
+  .search input {
+    flex: 1; min-width: 0; background: none; border: none; color: #f4f8fc;
+    font: inherit; font-size: 15px; padding: 10px 0;
+  }
+  .search input::placeholder { color: #7fa3b8; }
+  .search input:focus { outline: none; }
+  .head-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-left: auto; }
+  .upload-target { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #9fd8e8; }
+  .upload-target select {
+    font: inherit; font-size: 14px; color: #f4f8fc; background: rgba(10,28,46,.9);
+    border: 1px solid rgba(148,197,220,.4); border-radius: 999px; padding: 9px 12px; max-width: 180px;
+  }
+  .btn {
+    color: #f4f8fc; background: rgba(8,22,38,.78); border: 1px solid rgba(148,197,220,.4);
+    border-radius: 999px; min-height: 44px; padding: 9px 17px;
+    font-size: 14.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px;
+    transition: background .15s, border-color .15s, transform .1s;
+  }
+  .btn:hover { background: rgba(14,42,66,.9); border-color: rgba(45,212,238,.8); }
+  .btn:active { transform: scale(.97); }
+  .btn svg { width: 17px; height: 17px; flex: none; }
+  .btn.primary { background: #0e7490; border-color: #22d3ee; }
+  .btn.primary:hover { background: #0891b2; }
+  .btn.danger { background: #7f1d2d; border-color: #f87171; }
+  .btn[aria-pressed="true"] { background: rgba(14,116,144,.9); border-color: #2dd4ee; }
+
+  .admin-layout { display: grid; grid-template-columns: 232px 1fr; gap: 26px; align-items: start; }
+
+  /* Barra lateral de álbumes */
+  .side { position: sticky; top: 16px; }
+  .side nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    background: none; border: 1px solid transparent; border-radius: 12px;
+    color: #cfe7f2; font-size: 15px; font-weight: 550; padding: 10px 12px; min-height: 44px;
+  }
+  .nav-item svg { width: 18px; height: 18px; flex: none; color: #8fd8ea; }
+  .nav-item .nav-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-item .nav-count {
+    font-size: 12px; font-weight: 700; color: #9fd8e8;
+    background: rgba(14,116,144,.35); border-radius: 999px; padding: 1px 8px;
+  }
+  .nav-item:hover { background: rgba(14,42,66,.65); }
+  .nav-item.active { background: rgba(14,116,144,.5); border-color: rgba(45,212,238,.55); color: #fff; }
+  .side h2 {
+    font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #7fa3b8;
+    margin: 20px 12px 8px; font-weight: 700;
+  }
+  .storage {
+    margin-top: 24px; padding: 14px; border: 1px solid rgba(148,197,220,.25);
+    border-radius: 16px; background: rgba(8,22,38,.6); font-size: 13px; color: #cfe7f2;
+  }
+  .storage b { color: #fff; }
+  .storage .bar { height: 7px; border-radius: 999px; background: rgba(148,197,220,.22); overflow: hidden; margin: 9px 0 7px; }
+  .storage .bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0891b2, #2dd4ee); }
+  .proto-note { margin-top: 14px; font-size: 12.5px; line-height: 1.5; color: #7fa3b8; padding: 0 4px; }
+
+  /* Cuadrícula de fotos */
+  .main-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 16px; }
+  .main-head h1 { font-size: 24px; margin: 0; letter-spacing: -.01em; }
+  .main-head .sub { color: #9fd8e8; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
+  .card {
+    position: relative; border-radius: 18px; overflow: visible;
+    background: rgba(8,22,38,.72); border: 1px solid rgba(148,197,220,.22);
+    transition: border-color .15s, transform .15s;
+  }
+  .card:hover { border-color: rgba(45,212,238,.6); }
+  .card .thumb-btn { display: block; width: 100%; padding: 0; border: none; background: none; border-radius: 18px 18px 0 0; overflow: hidden; position: relative; }
+  .card .thumb-btn img { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; }
+  .card .badge360 {
+    position: absolute; left: 10px; bottom: 10px; padding: 2px 9px; border-radius: 999px;
+    background: rgba(5,16,28,.78); border: 1px solid rgba(45,212,238,.6);
+    font-size: 11.5px; font-weight: 800; letter-spacing: .08em; color: #a5f0fb;
+    pointer-events: none;
+  }
+  .card .meta { padding: 11px 14px 13px; }
+  .card .name { font-size: 15px; font-weight: 650; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .where { font-size: 13px; color: #9fd8e8; margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .card .where .dotsep { color: #5b7d92; }
+  .card .fav, .card .menu-btn {
+    position: absolute; top: 9px; width: 38px; height: 38px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(5,16,28,.72); border: 1px solid rgba(148,197,220,.45); color: #eaf6fb;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  .card .fav { right: 54px; }
+  .card .menu-btn { right: 9px; }
+  .card .fav svg, .card .menu-btn svg { width: 18px; height: 18px; }
+  .card .fav[aria-pressed="true"] { color: #fbbf24; border-color: rgba(251,191,36,.8); }
+  .card .fav[aria-pressed="true"] svg { fill: #fbbf24; }
+
+  .card-menu {
+    position: absolute; top: 52px; right: 9px; z-index: 5; width: 220px;
+    background: rgba(6,20,36,.97); border: 1px solid rgba(45,212,238,.4); border-radius: 14px;
+    padding: 6px; box-shadow: 0 16px 44px rgba(0,0,0,.55);
+  }
+  .card-menu[hidden] { display: none; }
+  .card-menu button {
+    display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+    background: none; border: none; color: #eaf6fb; font-size: 14px; font-weight: 550;
+    padding: 9px 10px; border-radius: 9px; min-height: 40px;
+  }
+  .card-menu button:hover { background: rgba(14,116,144,.45); }
+  .card-menu button svg { width: 16px; height: 16px; flex: none; color: #8fd8ea; }
+  .card-menu .menu-label { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #7fa3b8; padding: 8px 10px 3px; font-weight: 700; }
+  .card-menu .danger-item { color: #fca5a5; }
+  .card-menu .danger-item svg { color: #f87171; }
+  .card-menu .check { margin-left: auto; color: #2dd4ee; font-weight: 800; }
+
+  .empty {
+    border: 1.5px dashed rgba(148,197,220,.4); border-radius: 18px; padding: 42px 22px;
+    text-align: center; color: #cfe7f2; background: rgba(8,22,38,.45);
+  }
+  .empty h2 { margin: 0 0 8px; font-size: 19px; color: #fff; }
+  .empty p { margin: 0 auto 18px; max-width: 440px; line-height: 1.55; font-size: 14.5px; }
+
+  /* ================= MODO VISOR ================= */
+  .hud { position: fixed; inset: 0; z-index: 10; pointer-events: none;
+         display: flex; flex-direction: column; justify-content: space-between; }
+  .hud[hidden] { display: none; }
+  .hud button { pointer-events: auto; }
+  .topbar {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 0;
+  }
+  .now { text-shadow: 0 1px 12px rgba(0,0,0,.65); min-width: 0; padding-top: 4px; text-align: right; }
+  .now .name { font-size: 19px; font-weight: 700; }
+  .now .count { color: #9fd8e8; font-weight: 550; font-size: 13.5px; margin-left: 8px; }
+  .now .album { display: block; margin-top: 2px; font-size: 13px; color: #cfe7f2; }
+  .bottom {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 0 92px calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) 16px;
+  }
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .icon-btn { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .hint {
+    max-width: 720px; text-align: center; font-size: 13px; line-height: 1.45;
+    color: #d7e9f2; background: rgba(5,16,28,.62); border: 1px solid rgba(148,197,220,.22);
+    border-radius: 14px; padding: 8px 14px; text-shadow: 0 1px 6px rgba(0,0,0,.6);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .hint b { color: #7de6f7; font-weight: 700; }
+  .hint .vr-line { display: block; margin-top: 2px; }
+
+  /* ---------- Panel de créditos ---------- */
+  .panel {
+    position: fixed; z-index: 40; right: 14px; top: 76px; width: min(380px, calc(100vw - 28px));
+    max-height: min(74vh, 580px); overflow: auto;
+    background: rgba(6,18,32,.96); border: 1px solid rgba(45,212,238,.35); border-radius: 18px;
+    padding: 18px 20px; font-size: 13.5px; line-height: 1.55; color: #d7e9f2;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55);
+  }
+  .panel[hidden] { display: none; }
+  .panel h2 { margin: 0 0 8px; font-size: 16px; color: #fff; }
+  .panel h3 { margin: 16px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #7de6f7; }
+  .panel p { margin: 6px 0; }
+  .panel ul { margin: 6px 0; padding-left: 18px; }
+  .panel li { margin: 3px 0; }
+  .panel a { color: #7de6f7; text-decoration: none; }
+  .panel a:hover { text-decoration: underline; }
+  .panel .close { float: right; width: 36px; height: 36px; min-height: 36px; padding: 0; justify-content: center; border-radius: 50%; }
+
+  /* ---------- Modal (nuevo álbum / renombrar / eliminar) ---------- */
+  .modal-back {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+    background: rgba(2,8,16,.72); padding: 18px;
+  }
+  .modal-back[hidden] { display: none; }
+  .modal {
+    width: min(400px, 100%); background: #08192c; border: 1px solid rgba(45,212,238,.4);
+    border-radius: 20px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.6);
+  }
+  .modal h2 { margin: 0 0 8px; font-size: 19px; }
+  .modal p { margin: 0 0 14px; color: #cfe7f2; font-size: 14.5px; line-height: 1.55; }
+  .modal label { display: block; font-size: 13px; font-weight: 650; color: #9fd8e8; margin-bottom: 7px; }
+  .modal input[type="text"] {
+    width: 100%; font: inherit; font-size: 16px; color: #f4f8fc;
+    background: rgba(10,28,46,.9); border: 1px solid rgba(148,197,220,.45);
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 18px;
+  }
+  .modal .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+  #toast {
+    position: fixed; z-index: 60; left: 50%; bottom: 30px; transform: translate(-50%, 12px);
+    max-width: min(540px, calc(100vw - 32px)); text-align: center;
+    background: rgba(6,24,38,.95); border: 1px solid rgba(45,212,238,.5); color: #e6f6fb;
+    border-radius: 14px; padding: 11px 17px; font-size: 14px; line-height: 1.45;
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 760px) {
+    .admin-wrap { padding: 0 14px calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    .wordmark { font-size: 23px; }
+    .chip { display: block; width: fit-content; margin: 5px 0 0; }
+    .search { order: 3; flex-basis: 100%; max-width: none; }
+    .head-actions { margin-left: 0; }
+    .upload-target { order: 4; flex-basis: 100%; }
+    .upload-target select { flex: 1; max-width: none; }
+    .admin-layout { grid-template-columns: 1fr; gap: 14px; }
+    .side { position: static; }
+    .side nav { flex-direction: row; flex-wrap: wrap; }
+    .nav-item { width: auto; border: 1px solid rgba(148,197,220,.3); border-radius: 999px; padding: 8px 13px; min-height: 40px; }
+    .nav-item .nav-name { flex: none; }
+    .side h2 { margin: 14px 2px 8px; }
+    .storage { margin-top: 14px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 13px; }
+    .card .name { font-size: 14px; }
+    .card .where { font-size: 12px; }
+    .hint { font-size: 12px; width: calc(100% - 68px); }
+    .bottom { padding-right: 16px; padding-left: 16px; align-items: flex-start; }
+    .controls { align-self: center; padding-right: 56px; }
+    .now .name { font-size: 16px; }
+    #toast { bottom: 96px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #toast, .btn, .card { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ Escena A-Frame (visor) ============ -->
+<a-scene id="scene"
+         renderer="antialias: true; colorManagement: true"
+         xr-mode-ui="enabled: false; XRMode: vr"
+         webxr="referenceSpaceType: local-floor; requiredFeatures: local-floor; optionalFeatures: bounded-floor"
+         device-orientation-permission-ui="enabled: false"
+         loading-screen="enabled: false">
+  <!-- Sin a-assets: ninguna foto se precarga. La miniatura se pide al
+       mostrarla y la foto completa solo al entrar en ella. -->
+  <a-sky id="sky" radius="30" rotation="0 -90 0" visible="false"
+         material="transparent: true; opacity: 1; color: #0a2036"></a-sky>
+
+  <!-- Entorno futurista del lobby y la órbita (se construye por JS) -->
+  <a-entity id="env" visible="false"></a-entity>
+  <!-- Lobby holográfico: álbumes y fotos flotantes (se construye por JS) -->
+  <a-entity id="lobby" visible="false"></a-entity>
+  <!-- Modo órbita: esferas 360 orbitando (se construye por JS) -->
+  <a-entity id="orbit" position="0 0 0" visible="false"></a-entity>
+
+  <!-- Panel holográfico de álbumes dentro de la foto (se construye por JS) -->
+  <a-entity id="menu" position="0 1.52 -3.35" visible="false"></a-entity>
+
+  <a-entity id="rig">
+    <a-entity id="camera" camera="fov: 80"
+              wasd-controls="enabled: false" position="0 1.6 0"></a-entity>
+    <!-- Control derecho: puntero láser para apuntar y seleccionar -->
+    <a-entity id="rightHand" laser-controls="hand: right"
+              raycaster="objects: .vr-click; far: 10"
+              line="color: #2dd4ee; opacity: 0.9"></a-entity>
+    <!-- Control izquierdo: su gatillo muestra el panel mientras se mantiene -->
+    <a-entity id="leftHand" laser-controls="hand: left"
+              raycaster="objects: .sin-objetos; far: 0.1; showLine: false"
+              line="opacity: 0"></a-entity>
+  </a-entity>
+
+  <a-entity id="mouseCursor" cursor="rayOrigin: mouse" raycaster="objects: .vr-click; far: 12"></a-entity>
+</a-scene>
+
+<!-- ============ MODO ADMINISTRAR ============ -->
+<div id="admin">
+  <div class="admin-wrap">
+    <header class="admin-head">
+      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">Prototipo</span></div>
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input id="searchInput" type="search" placeholder="Buscar en tus fotos 360…" aria-label="Buscar fotos por nombre">
+      </label>
+      <div class="head-actions">
+        <button id="btnUpload" class="btn primary" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          Subir fotos 360
+        </button>
+        <button id="btnNewAlbum" class="btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 11v6M9 14h6"/></svg>
+          Nuevo álbum
+        </button>
+        <button id="btnCredits" class="btn" type="button" aria-expanded="false" aria-label="Créditos y ayuda">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+        </button>
+      </div>
+      <label class="upload-target">Subir a:
+        <select id="uploadAlbum" aria-label="Álbum destino para subir fotos"></select>
+      </label>
+    </header>
+
+    <section class="immersion" aria-label="Modo inmersión">
+      <div class="txt">
+        <h2>Entra a tu nube en VR</h2>
+        <p>Un lobby holográfico con tus álbumes flotando, fotos en órbita a tu alrededor y la vista limpia dentro de cada imagen. En pantalla plana también puedes explorarlo arrastrando.</p>
+      </div>
+      <div class="actions">
+        <button id="btnEnterVR" class="btn vr big" type="button">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v6a2.5 2.5 0 0 1-2.5 2.5h-3.2a2 2 0 0 1-1.6-.8L12 14l-1.7 2.2a2 2 0 0 1-1.6.8H5.5A2.5 2.5 0 0 1 3 14.5Z"/><circle cx="8" cy="11.5" r=".6" fill="currentColor"/><circle cx="16" cy="11.5" r=".6" fill="currentColor"/></svg>
+          Ver en VR · Modo inmersión
+        </button>
+        <button id="btnOrbitAdmin" class="btn" type="button">Modo órbita</button>
+        <button id="btnLobbyFlat" class="btn" type="button">Lobby holográfico</button>
+        <p class="frame-notice" data-frame-notice hidden>Estás viendo el prototipo dentro de un marco que bloquea el modo VR. Ábrelo desde su enlace directo en el navegador de tus lentes.</p>
+      </div>
+      <div class="diag" data-diag>WebXR: comprobando… · Dispositivo: comprobando…</div>
+    </section>
+
+    <div class="admin-layout">
+      <aside class="side">
+        <nav id="sideNav" aria-label="Álbumes"></nav>
+        <div class="storage" id="storageBox"></div>
+        <p class="proto-note">Prototipo: tus fotos y álbumes viven solo en esta pestaña, todavía no es la nube. Al recargar, vuelve a las 12 fotos de ejemplo.</p>
+        <p class="proto-note">Próximamente, en un plan premium: moverte un poco <em>dentro</em> de la foto (Gaussian Splatting).</p>
+      </aside>
+
+      <main>
+        <div class="main-head">
+          <h1 id="viewTitle">Todas las fotos</h1>
+          <span class="sub" id="viewSub"></span>
+        </div>
+        <div class="grid" id="grid"></div>
+        <div class="empty" id="emptyState" hidden>
+          <h2 id="emptyTitle">Aquí no hay fotos todavía</h2>
+          <p id="emptyText">Sube una foto 360 de tu dispositivo y aparecerá en este álbum, lista para entrar en ella.</p>
+          <button class="btn primary" id="btnEmptyUpload" type="button">Subir fotos 360</button>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODO VISOR ============ -->
+<div class="hud" id="viewerHud" hidden>
+  <div class="topbar">
+    <button id="btnBack" class="btn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg>
+      Galería
+    </button>
+    <div class="now">
+      <span class="name" id="nowName"></span><span class="count" id="nowCount"></span>
+      <span class="album" id="nowAlbum"></span>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="controls">
+      <button id="btnPrev" class="btn icon-btn" type="button" aria-label="Foto anterior del álbum">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg>
+      </button>
+      <button id="btnMenu" class="btn" type="button" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+        <span id="btnMenuLabel">Ocultar álbumes</span>
+      </button>
+      <button id="btnNext" class="btn icon-btn" type="button" aria-label="Foto siguiente del álbum">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6 6.5-6 6.5"/></svg>
+      </button>
+      <button id="btnLobby" class="btn" type="button">Lobby</button>
+      <button id="btnOrbit" class="btn" type="button">Modo órbita</button>
+      <button id="btnViewerVR" class="btn vr" type="button">Ver en VR</button>
+    </div>
+    <div class="hint" id="viewerHint"></div>
+  </div>
+</div>
+
+<!-- Portada inmersiva: aparece solo si se detectan lentes VR -->
+<div id="vrGate" hidden>
+  <div class="gate-card">
+    <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span></div>
+    <p>Detectamos tus lentes VR. Entra al lobby holográfico y camina dentro de tus fotos 360, con tus álbumes flotando frente a ti.</p>
+    <button id="btnGateVR" class="btn vr" type="button">Entrar en VR</button>
+    <p class="frame-notice" data-frame-notice hidden>Estás viendo el prototipo dentro de un marco que bloquea el modo VR. Ábrelo desde su enlace directo en el navegador de tus lentes.</p>
+    <button id="btnGateFlat" class="btn secondary" type="button">Ver galería plana</button>
+    <div class="diag" data-diag>WebXR: comprobando… · Dispositivo: comprobando…</div>
+  </div>
+</div>
+
+<input id="fileInput" type="file" accept="image/*" multiple hidden>
+
+<!-- Modal genérico -->
+<div class="modal-back" id="modalBack" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle"></h2>
+    <p id="modalText"></p>
+    <div id="modalField">
+      <label for="modalInput" id="modalLabel"></label>
+      <input type="text" id="modalInput" maxlength="60" autocomplete="off">
+    </div>
+    <div class="actions">
+      <button class="btn" id="modalCancel" type="button">Cancelar</button>
+      <button class="btn primary" id="modalOk" type="button">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="creditsPanel" hidden role="dialog" aria-label="Créditos y ayuda">
+  <button class="close btn" id="btnCloseCredits" type="button" aria-label="Cerrar">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+  <h2>360cloud · Prototipo</h2>
+  <p>Tu nube de fotos 360: organízalas en álbumes y entra a estar <em>dentro</em> de cada una, en el teléfono, la computadora y con lentes VR.</p>
+  <h3>Cómo se usa</h3>
+  <ul>
+    <li><b>Administrar:</b> crea álbumes, sube fotos 360 al álbum que elijas, márcalas como favoritas, muévelas, renómbralas o elimínalas desde el menú de cada foto. Busca por nombre arriba.</li>
+    <li><b>Visor:</b> toca una foto para entrar. Arrastra para mirar, usa las flechas para moverte dentro del álbum y «Galería» para volver.</li>
+    <li><b>En VR</b> (botón «Ver en VR» en Meta Quest y otros lentes con WebXR): llegas a un <b>lobby holográfico</b> con tus álbumes flotando; elige uno y sus fotos aparecen en arco; elige una foto y estás dentro de ella, con la vista limpia. Ahí, mantén apretado el <b>gatillo izquierdo</b> para invocar el menú holográfico y apunta con el <b>láser del control derecho</b>. Suelta el gatillo y el menú desaparece.</li>
+    <li><b>Modo órbita:</b> tus fotos 360 como esferas girando a tu alrededor, como un protector de pantalla. Apunta a una esfera y dispara para entrar en esa imagen.</li>
+    <li>Próximamente, en un plan premium: moverte un poco <em>dentro</em> de la foto (Gaussian Splatting). Todavía no es una función actual.</li>
+    <li>Es un prototipo: todo vive solo en esta pestaña, nada se sube a un servidor todavía.</li>
+  </ul>
+  <h3>Fotos de ejemplo</h3>
+  <p>Panoramas reales de Wikimedia Commons, cargados bajo demanda (miniatura al mostrarla, foto completa solo al entrar en ella); la licencia de cada autor está en su ficha:</p>
+  <ul>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Panorama_esf%C3%A9rico_de_Eje_Central_y_Avenida_Madero.jpg" target="_blank" rel="noopener">Centro de la CDMX</a> — ProtoplasmaKid</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Panorama_of_Suma_Beach_20241021.jpg" target="_blank" rel="noopener">Playa de Suma, Japón</a> — Steven Sun</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Fotosfera_panorama_sopra_Rogaro.jpg" target="_blank" rel="noopener">Lago de Como, Italia</a> — Kaitu</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Laon_Cathedral_Interior_360x180,_Picardy,_France_-_Diliff.jpg" target="_blank" rel="noopener">Catedral de Laon, Francia</a> — Diliff</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Kings_Cross_Railway_Station_Concourse_360x180,_London,_UK_-_Diliff.jpg" target="_blank" rel="noopener">Estación King’s Cross, Londres</a> — Diliff</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Husarentempel_M%C3%B6dling_360%C2%B0_Rundblick_beim_Sonnenaufgang_zur_Stadt_Wien.jpg" target="_blank" rel="noopener">Amanecer sobre Viena</a> — Matthias Bertsch</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:360%C2%B0_Koh_Pich_(2022).jpg" target="_blank" rel="noopener">Koh Pich, Nom Pen</a> — Kiensvay</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Fraueninsel_Chiemsee_Panorama.jpg" target="_blank" rel="noopener">Isla Fraueninsel, Alemania</a> — SimonWaldherr</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:The_Lagoon_Floating_Lodge_at_Libassa_Ecolodge_(32348688004).jpg" target="_blank" rel="noopener">Laguna Libassa, Liberia</a> — Stig Nygaard</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Lamaria_church_inside_360.jpg" target="_blank" rel="noopener">Iglesia de Lamaria, Georgia</a> — Unrecognizablepineapple</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Veterans_Park_360_panorama_Bethesda_MD_2025-07-27_09-47-28_1.jpg" target="_blank" rel="noopener">Parque Veterans, Bethesda</a> — G. Edward Johnson</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Soldiers_and_Sailors_Memorial_Arch_Panorama_-_North_Face.jpg" target="_blank" rel="noopener">Arco Memorial, Hartford</a> — 0x0077BE</li>
+  </ul>
+  <p>Visor basado en el ejemplo <a href="https://aframe.io/docs/1.8.0/guides/building-a-360-image-gallery.html" target="_blank" rel="noopener">«Building a 360° Image Gallery»</a> de A-Frame 1.8.0.</p>
+</div>
+
+<div id="vrError" role="alert" hidden>
+  <button id="vrErrorClose" type="button" aria-label="Cerrar aviso">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+  <span id="vrErrorText"></span>
+  <p class="frame-notice" data-frame-notice hidden>Estás viendo el prototipo dentro de un marco que bloquea el modo VR. Ábrelo desde su enlace directo en el navegador de tus lentes.</p>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= Datos del prototipo (solo en esta pestaña) ================= */
+  var albums = [
+    { id: 'viajes',      name: 'Viajes' },
+    { id: 'propiedades', name: 'Propiedades y dron' },
+    { id: 'naturaleza',  name: 'Naturaleza' },
+    { id: 'ciudad',      name: 'Ciudad' }
+  ];
+  var seq = 100;
+  /* Fotos de ejemplo en Wikimedia Commons, bajo demanda como en la nube
+     real: miniatura de 960 px para galería, lobby, panel y órbita, y la
+     versión de 3840 px solo cuando se entra en la foto. Nada se incrusta
+     en la página ni se precarga. */
+  function commonsThumb(path, width) {
+    var file = path.slice(path.lastIndexOf('/') + 1);
+    return 'https://thumb.wikimedia.org/wikipedia/commons/thumb/' + path + '/' + width + 'px-' + file;
+  }
+  function P(name, album, date, sizeMB, fav, commonsPath) {
+    return { id: 'p' + (++seq), name: name, album: album, date: date, sizeMB: sizeMB, fav: !!fav,
+             thumb: commonsThumb(commonsPath, 960), full: commonsThumb(commonsPath, 3840), mine: false };
+  }
+  var photos = [
+    P('Centro de la CDMX',           'ciudad',      '12 nov 2026', 14, true,  '7/7d/Panorama_esf%C3%A9rico_de_Eje_Central_y_Avenida_Madero.jpg'),
+    P('Playa de Suma, Japón',        'naturaleza',  '3 oct 2026',  11, false, '6/60/Panorama_of_Suma_Beach_20241021.jpg'),
+    P('Lago de Como, Italia',        'naturaleza',  '21 sep 2026', 13, true,  'a/af/Fotosfera_panorama_sopra_Rogaro.jpg'),
+    P('Catedral de Laon, Francia',   'viajes',      '8 sep 2026',  12, false, '0/08/Laon_Cathedral_Interior_360x180%2C_Picardy%2C_France_-_Diliff.jpg'),
+    P('Estación King’s Cross',       'ciudad',      '30 ago 2026', 15, false, '6/6f/Kings_Cross_Railway_Station_Concourse_360x180%2C_London%2C_UK_-_Diliff.jpg'),
+    P('Amanecer sobre Viena',        'naturaleza',  '17 ago 2026', 10, false, 'c/c6/Husarentempel_M%C3%B6dling_360%C2%B0_Rundblick_beim_Sonnenaufgang_zur_Stadt_Wien.jpg'),
+    P('Koh Pich, Nom Pen',           'propiedades', '2 ago 2026',  16, false, 'a/a9/360%C2%B0_Koh_Pich_%282022%29.jpg'),
+    P('Isla Fraueninsel, Alemania',  'propiedades', '19 jul 2026', 12, true,  'e/ee/Fraueninsel_Chiemsee_Panorama.jpg'),
+    P('Laguna Libassa, Liberia',     'propiedades', '5 jul 2026',   9, false, 'd/da/The_Lagoon_Floating_Lodge_at_Libassa_Ecolodge_%2832348688004%29.jpg'),
+    P('Iglesia de Lamaria, Georgia', 'viajes',      '22 jun 2026',  8, false, '0/07/Lamaria_church_inside_360.jpg'),
+    P('Parque Veterans, Bethesda',   'ciudad',      '9 jun 2026',  13, false, '1/1b/Veterans_Park_360_panorama_Bethesda_MD_2025-07-27_09-47-28_1.jpg'),
+    P('Arco Memorial, Hartford',     'ciudad',      '27 may 2026', 15, false, 'e/ef/Soldiers_and_Sailors_Memorial_Arch_Panorama_-_North_Face.jpg')
+  ];
+
+  var filter = { type: 'all', id: null };   /* all | fav | album */
+  var query = '';
+  var currentId = null;                     /* foto abierta en el visor */
+  var vrAlbum = 'ciudad';                   /* álbum mostrado en el panel VR */
+  var vrPage = 0;
+  var inVR = false, inViewer = false, menuVisible = false;
+  var stage = 'lobby';            /* lobby | photo | orbit */
+  var lobbyAlbum = 'ciudad', lobbyPage = 0;
+  var xrSupported = null;         /* null=comprobando, true/false */
+  var xrSupportError = null;      /* error de isSessionSupported, si lo hubo */
+  var headsetName = null;
+  var gateDismissed = false;
+  var lastVRError = null;         /* {name, message} del último intento VR */
+  var vrRequestPending = false;
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fadeToken = 0, suppressClick = false;
+
+  /* ================= Referencias ================= */
+  function $(id) { return document.getElementById(id); }
+  var admin = $('admin'), hud = $('viewerHud'), scene = $('scene'), sky = $('sky'), menu = $('menu');
+  var env = $('env'), lobby = $('lobby'), orbit = $('orbit');
+  var grid = $('grid'), sideNav = $('sideNav'), uploadAlbum = $('uploadAlbum');
+  var toast = $('toast'), toastTimer = null;
+
+  function albumName(id) {
+    for (var i = 0; i < albums.length; i++) if (albums[i].id === id) return albums[i].name;
+    return 'Sin álbum';
+  }
+  function photoById(id) {
+    for (var i = 0; i < photos.length; i++) if (photos[i].id === id) return photos[i];
+    return null;
+  }
+  function albumPhotos(id) { return photos.filter(function (p) { return p.album === id; }); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function showToast(msg, ms) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, ms || 3600);
+  }
+
+  var ICONS = {
+    grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>',
+    star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8Z"/></svg>',
+    folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>',
+    dots: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
+    pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>'
+  };
+
+  /* ================= MODO ADMINISTRAR: render ================= */
+  function visiblePhotos() {
+    var list = photos;
+    if (filter.type === 'fav') list = list.filter(function (p) { return p.fav; });
+    if (filter.type === 'album') list = list.filter(function (p) { return p.album === filter.id; });
+    if (query) {
+      var q = query.toLowerCase();
+      list = list.filter(function (p) {
+        return p.name.toLowerCase().indexOf(q) !== -1 || albumName(p.album).toLowerCase().indexOf(q) !== -1;
+      });
+    }
+    return list;
+  }
+
+  function navItem(type, id, icon, name, count) {
+    var active = filter.type === type && (type !== 'album' || filter.id === id);
+    return '<button type="button" class="nav-item' + (active ? ' active' : '') + '" data-type="' + type + '"' +
+      (id ? ' data-id="' + esc(id) + '"' : '') + ' aria-pressed="' + active + '">' + icon +
+      '<span class="nav-name">' + esc(name) + '</span><span class="nav-count">' + count + '</span></button>';
+  }
+  function renderNav() {
+    var favCount = photos.filter(function (p) { return p.fav; }).length;
+    var html = navItem('all', null, ICONS.grid, 'Todas las fotos', photos.length) +
+               navItem('fav', null, ICONS.star, 'Favoritos', favCount) + '<h2>Álbumes</h2>';
+    albums.forEach(function (a) {
+      html += navItem('album', a.id, ICONS.folder, a.name, albumPhotos(a.id).length);
+    });
+    sideNav.innerHTML = html;
+    sideNav.querySelectorAll('.nav-item').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        filter = { type: btn.dataset.type, id: btn.dataset.id || null };
+        if (filter.type === 'album') uploadAlbum.value = filter.id;
+        renderAdmin();
+      });
+    });
+    var keep = uploadAlbum.value;
+    uploadAlbum.innerHTML = albums.map(function (a) {
+      return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>';
+    }).join('');
+    if (keep && albums.some(function (a) { return a.id === keep; })) uploadAlbum.value = keep;
+  }
+
+  function renderStorage() {
+    var totalMB = photos.reduce(function (s, p) { return s + p.sizeMB; }, 0);
+    var pct = Math.min(100, totalMB / 1024 * 100);
+    var used = totalMB >= 1024 ? (totalMB / 1024).toFixed(2) + ' GB' : Math.round(totalMB) + ' MB';
+    $('storageBox').innerHTML =
+      '<b>' + photos.length + (photos.length === 1 ? ' foto' : ' fotos') + '</b> · ' + used + ' de 1 GB gratis' +
+      '<div class="bar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+      'Plan gratuito del prototipo';
+  }
+
+  function renderGrid() {
+    var list = visiblePhotos();
+    var title = filter.type === 'all' ? 'Todas las fotos'
+      : filter.type === 'fav' ? 'Favoritos' : albumName(filter.id);
+    $('viewTitle').textContent = query ? 'Resultados para “' + query + '”' : title;
+    $('viewSub').textContent = list.length + (list.length === 1 ? ' foto 360' : ' fotos 360') +
+      (query ? ' en ' + title.toLowerCase() : '');
+
+    grid.innerHTML = list.map(function (p) {
+      return '<article class="card" data-id="' + p.id + '">' +
+        '<button type="button" class="thumb-btn" data-act="open" aria-label="Entrar en ' + esc(p.name) + '">' +
+          '<img src="' + esc(p.thumb) + '" alt="Foto 360: ' + esc(p.name) + '" loading="lazy" decoding="async">' +
+          '<span class="badge360">360°</span></button>' +
+        '<button type="button" class="fav" data-act="fav" aria-pressed="' + p.fav + '" aria-label="' +
+          (p.fav ? 'Quitar de favoritos: ' : 'Marcar favorito: ') + esc(p.name) + '">' + ICONS.star + '</button>' +
+        '<button type="button" class="menu-btn" data-act="menu" aria-haspopup="true" aria-expanded="false" aria-label="Opciones de ' + esc(p.name) + '">' + ICONS.dots + '</button>' +
+        '<div class="card-menu" hidden></div>' +
+        '<div class="meta"><div class="name" title="' + esc(p.name) + '">' + esc(p.name) + '</div>' +
+        '<div class="where"><span>' + esc(albumName(p.album)) + '</span><span class="dotsep">·</span><span>' + esc(p.date) + '</span></div></div>' +
+      '</article>';
+    }).join('');
+
+    var empty = $('emptyState');
+    empty.hidden = list.length > 0;
+    if (!list.length) {
+      if (query) {
+        $('emptyTitle').textContent = 'Sin resultados para “' + query + '”';
+        $('emptyText').textContent = 'Prueba con otro nombre, o revisa en Todas las fotos.';
+      } else if (filter.type === 'fav') {
+        $('emptyTitle').textContent = 'Todavía no tienes favoritos';
+        $('emptyText').textContent = 'Toca la estrella de una foto para guardarla aquí.';
+      } else {
+        $('emptyTitle').textContent = 'Este álbum está vacío';
+        $('emptyText').textContent = 'Sube una foto 360 de tu dispositivo y aparecerá aquí, lista para entrar en ella.';
+      }
+    }
+
+    grid.querySelectorAll('.card').forEach(function (card) {
+      var p = photoById(card.dataset.id);
+      card.querySelector('[data-act="open"]').addEventListener('click', function () { openViewer(p.id); });
+      card.querySelector('[data-act="fav"]').addEventListener('click', function () {
+        p.fav = !p.fav;
+        renderAdmin();
+        showToast(p.fav ? '“' + p.name + '” quedó en Favoritos.' : '“' + p.name + '” salió de Favoritos.');
+      });
+      var menuBtn = card.querySelector('[data-act="menu"]');
+      var cardMenu = card.querySelector('.card-menu');
+      menuBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = cardMenu.hidden;
+        closeCardMenus();
+        if (willOpen) { buildCardMenu(cardMenu, p); cardMenu.hidden = false; menuBtn.setAttribute('aria-expanded', 'true'); }
+      });
+    });
+  }
+
+  function buildCardMenu(el, p) {
+    var html = '<div class="menu-label">Mover a álbum</div>';
+    albums.forEach(function (a) {
+      html += '<button type="button" data-move="' + esc(a.id) + '">' + ICONS.folder + esc(a.name) +
+        (a.id === p.album ? '<span class="check">✓</span>' : '') + '</button>';
+    });
+    html += '<button type="button" data-act="rename">' + ICONS.pencil + 'Renombrar</button>';
+    html += '<button type="button" class="danger-item" data-act="delete">' + ICONS.trash + 'Eliminar</button>';
+    el.innerHTML = html;
+    el.querySelectorAll('[data-move]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (p.album !== btn.dataset.move) {
+          p.album = btn.dataset.move;
+          showToast('“' + p.name + '” se movió a ' + albumName(p.album) + '.');
+        }
+        closeCardMenus();
+        renderAdmin();
+      });
+    });
+    el.querySelector('[data-act="rename"]').addEventListener('click', function () {
+      closeCardMenus();
+      openModal({
+        title: 'Renombrar foto', label: 'Nombre de la foto', value: p.name, ok: 'Guardar',
+        onOk: function (v) {
+          if (!v) { showToast('El nombre no puede quedar vacío.'); return false; }
+          p.name = v; renderAdmin();
+          showToast('Ahora se llama “' + v + '”.');
+        }
+      });
+    });
+    el.querySelector('[data-act="delete"]').addEventListener('click', function () {
+      closeCardMenus();
+      openModal({
+        title: '¿Eliminar esta foto?',
+        text: '“' + p.name + '” saldrá de tu galería del prototipo. Las fotos de ejemplo vuelven al recargar la página.',
+        ok: 'Eliminar', danger: true,
+        onOk: function () {
+          photos = photos.filter(function (x) { return x.id !== p.id; });
+          if (p.mine) URL.revokeObjectURL(p.full);
+          renderAdmin();
+          showToast('“' + p.name + '” se eliminó.');
+        }
+      });
+    });
+  }
+  function closeCardMenus() {
+    grid.querySelectorAll('.card-menu').forEach(function (m) { m.hidden = true; });
+    grid.querySelectorAll('.menu-btn').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+  }
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.card-menu') && !e.target.closest('.menu-btn')) closeCardMenus();
+  });
+
+  function renderAdmin() { renderNav(); renderStorage(); renderGrid(); }
+
+  /* ================= Modal ================= */
+  var modalBack = $('modalBack'), modalInput = $('modalInput'), modalCallback = null;
+  function openModal(opts) {
+    $('modalTitle').textContent = opts.title;
+    $('modalText').textContent = opts.text || '';
+    $('modalText').hidden = !opts.text;
+    $('modalField').hidden = !opts.label;
+    if (opts.label) { $('modalLabel').textContent = opts.label; modalInput.value = opts.value || ''; }
+    var ok = $('modalOk');
+    ok.textContent = opts.ok || 'Guardar';
+    ok.className = 'btn ' + (opts.danger ? 'danger' : 'primary');
+    modalCallback = opts.onOk;
+    modalBack.hidden = false;
+    if (opts.label) setTimeout(function () { modalInput.focus(); modalInput.select(); }, 30);
+    else ok.focus();
+  }
+  function closeModal() { modalBack.hidden = true; modalCallback = null; }
+  $('modalCancel').addEventListener('click', closeModal);
+  modalBack.addEventListener('click', function (e) { if (e.target === modalBack) closeModal(); });
+  function submitModal() {
+    var v = modalInput.value.trim();
+    if (modalCallback && modalCallback(v) === false) return;
+    closeModal();
+  }
+  $('modalOk').addEventListener('click', submitModal);
+  modalInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') submitModal(); });
+
+  /* ================= Acciones de administración ================= */
+  $('btnNewAlbum').addEventListener('click', function () {
+    openModal({
+      title: 'Nuevo álbum', label: 'Nombre del álbum', value: '', ok: 'Crear álbum',
+      text: 'Como una carpeta: ahí guardas las fotos de un viaje, una propiedad o lo que quieras.',
+      onOk: function (v) {
+        if (!v) { showToast('Ponle un nombre al álbum.'); return false; }
+        var id = 'album-' + (++seq);
+        albums.push({ id: id, name: v });
+        filter = { type: 'album', id: id };
+        renderAdmin();
+        uploadAlbum.value = id;
+        showToast('Álbum “' + v + '” creado. Ya puedes subir fotos a él.');
+      }
+    });
+  });
+
+  $('searchInput').addEventListener('input', function (e) {
+    query = e.target.value.trim();
+    renderGrid();
+  });
+
+  var fileInput = $('fileInput');
+  function pickFiles() { fileInput.click(); }
+  $('btnUpload').addEventListener('click', pickFiles);
+  $('btnEmptyUpload').addEventListener('click', pickFiles);
+  fileInput.addEventListener('change', function () {
+    var files = Array.prototype.slice.call(fileInput.files || []);
+    fileInput.value = '';
+    if (!files.length) return;
+    var target = uploadAlbum.value || albums[0].id;
+    var images = files.filter(function (f) { return /^image\//.test(f.type); });
+    if (!images.length) {
+      showToast('Esos archivos no son imágenes. Elige fotos 360 en JPG o PNG.');
+      return;
+    }
+    var today = new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+    var added = [], notWide = 0, pending = images.length;
+    images.forEach(function (file) {
+      var url = URL.createObjectURL(file);
+      var probe = new Image();
+      probe.onload = function () {
+        if (Math.abs(probe.naturalWidth / Math.max(1, probe.naturalHeight) - 2) > 0.25) notWide++;
+        added.push({
+          id: 'p' + (++seq), name: file.name.replace(/\.[^.]+$/, ''), album: target,
+          date: today, sizeMB: Math.max(0.1, file.size / 1048576), fav: false, thumb: url, full: url, mine: true
+        });
+        if (--pending === 0) finishUpload(added, target, notWide, files.length - images.length);
+      };
+      probe.onerror = function () {
+        URL.revokeObjectURL(url);
+        if (--pending === 0) finishUpload(added, target, notWide, files.length - images.length);
+      };
+      probe.src = url;
+    });
+  });
+  function finishUpload(added, target, notWide, skipped) {
+    if (!added.length) { showToast('No pude leer esas imágenes. Prueba con JPG o PNG equirectangulares (2:1).'); return; }
+    photos = added.concat(photos);
+    filter = { type: 'album', id: target };
+    query = ''; $('searchInput').value = '';
+    renderAdmin();
+    var msg = added.length === 1
+      ? '“' + added[0].name + '” entró a ' + albumName(target) + '. Tócala para estar dentro de ella.'
+      : added.length + ' fotos entraron a ' + albumName(target) + '.';
+    if (notWide) msg += ' Ojo: ' + (notWide === 1 ? 'una no es' : notWide + ' no son') + ' 2:1 y puede verse deformada.';
+    if (skipped) msg += ' Se saltaron ' + skipped + ' archivos que no eran imagen.';
+    showToast(msg, 5200);
+  }
+
+  /* Créditos */
+  var panel = $('creditsPanel'), btnCredits = $('btnCredits');
+  function togglePanel(force) {
+    var show = typeof force === 'boolean' ? force : panel.hidden;
+    panel.hidden = !show;
+    btnCredits.setAttribute('aria-expanded', String(show));
+  }
+  btnCredits.addEventListener('click', function (e) { e.stopPropagation(); togglePanel(); });
+  $('btnCloseCredits').addEventListener('click', function () { togglePanel(false); });
+
+  /* ================= MODO VISOR ================= */
+  /* Pone una foto en el sky bajo demanda: primero la miniatura (que la
+     galería ya descargó, entra al instante) y en cuanto baja la versión
+     completa de 3840 px se cambia por ella, si sigues en esa foto. */
+  var skyToken = 0;
+  function showPhotoInSky(p, fade) {
+    var token = ++skyToken;
+    function applyFull() {
+      if (token !== skyToken || currentId !== p.id) return;
+      if (sky.getAttribute('src') !== p.full) sky.setAttribute('src', p.full);
+    }
+    if (p.thumb === p.full) { /* foto subida por ti: ya está en el dispositivo */
+      if (fade) fadeSkyTo(p.full, token); else sky.setAttribute('src', p.full);
+      return;
+    }
+    if (fade) fadeSkyTo(p.thumb, token); else sky.setAttribute('src', p.thumb);
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = applyFull;
+    img.onerror = function () {
+      if (token === skyToken && currentId === p.id) {
+        showToast('No pude cargar la versión completa de “' + p.name + '”; se queda la vista previa. Revisa tu conexión.');
+      }
+    };
+    img.src = p.full;
+  }
+  function fadeSkyTo(srcValue, token) {
+    var fadeId = ++fadeToken, start = null, phase = 'out';
+    function step(ts) {
+      if (fadeId !== fadeToken || (token && token !== skyToken)) return;
+      if (!start) start = ts;
+      var t = Math.min(1, (ts - start) / 240);
+      if (phase === 'out') {
+        sky.setAttribute('material', 'opacity', String(1 - t));
+        if (t >= 1) { sky.setAttribute('src', srcValue); phase = 'in'; start = null; }
+      } else {
+        sky.setAttribute('material', 'opacity', String(t));
+        if (t >= 1) { sky.setAttribute('material', 'opacity', '1'); return; }
+      }
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function updateNow() {
+    var p = photoById(currentId);
+    if (!p) return;
+    var list = albumPhotos(p.album);
+    $('nowName').textContent = p.name;
+    $('nowCount').textContent = (list.indexOf(p) + 1) + ' / ' + list.length;
+    $('nowAlbum').textContent = 'Álbum: ' + albumName(p.album);
+  }
+
+  function openStage(kind, id) {
+    stage = kind;
+    inViewer = true;
+    admin.hidden = true;
+    hud.hidden = false;
+    document.body.classList.add('in-viewer');
+    togglePanel(false);
+    if (kind === 'photo') {
+      var p = photoById(id || currentId) || photos[0];
+      if (!p) { showToast('Sube una foto 360 para entrar en ella.'); return; }
+      currentId = p.id;
+      vrAlbum = p.album; lobbyAlbum = p.album;
+      vrPage = Math.floor(albumPhotos(p.album).indexOf(p) / 12);
+      lobbyPage = Math.floor(albumPhotos(p.album).indexOf(p) / 8);
+      sky.setAttribute('material', 'opacity', '1');
+      showPhotoInSky(p, false);
+      buildPanel();
+    }
+    if (kind === 'lobby') buildLobby();
+    if (kind === 'orbit') buildOrbit();
+    applyStage();
+    fitStage();
+  }
+  function openViewer(id) { openStage('photo', id); }
+
+  function applyStage() {
+    var isPhoto = stage === 'photo';
+    sky.setAttribute('visible', isPhoto);
+    env.setAttribute('visible', !isPhoto);
+    lobby.setAttribute('visible', stage === 'lobby');
+    orbit.setAttribute('visible', stage === 'orbit');
+    setContainerClickable(lobby, stage === 'lobby');
+    setContainerClickable(orbit, stage === 'orbit');
+    if (!isPhoto) setMenu(false);
+    else setMenu(!inVR);
+    /* HUD plano según el modo */
+    $('btnPrev').hidden = $('btnNext').hidden = $('btnMenu').hidden = !isPhoto;
+    $('btnLobby').hidden = stage === 'lobby';
+    $('btnOrbit').hidden = stage === 'orbit';
+    $('btnViewerVR').hidden = inVR;
+    if (isPhoto) updateNow();
+    else {
+      $('nowName').textContent = stage === 'orbit' ? 'Modo órbita' : 'Lobby holográfico';
+      $('nowCount').textContent = '';
+      $('nowAlbum').textContent = stage === 'orbit'
+        ? photos.length + ' fotos girando a tu alrededor'
+        : 'Tus álbumes, flotando frente a ti';
+    }
+    $('viewerHint').innerHTML =
+      stage === 'lobby'
+        ? 'Arrastra para mirar alrededor · Toca un álbum y luego una foto para entrar en ella' +
+          '<span class="vr-line">En VR apunta con el <b>láser derecho</b> y dispara para elegir · <b>Modo órbita</b> pone tus fotos a girar a tu alrededor</span>'
+      : stage === 'orbit'
+        ? 'Tus fotos 360 orbitando como esferas · Toca una esfera para entrar en esa imagen' +
+          '<span class="vr-line">En VR apunta con el <b>láser derecho</b> a una esfera y dispara para entrar en ella</span>'
+        : 'Arrastra para mirar alrededor · Toca una miniatura para entrar en esa foto · Tecla <b>M</b>: álbumes' +
+          '<span class="vr-line">En VR la vista va limpia: <b>mantén apretado el gatillo izquierdo</b> para invocar el menú holográfico · apunta y dispara con el derecho</span>';
+    refreshRaycasters();
+  }
+  function setContainerClickable(container, on) {
+    container.querySelectorAll('.vr-click, .vr-off').forEach(function (el) {
+      el.classList.toggle('vr-click', on);
+      el.classList.toggle('vr-off', !on);
+    });
+  }
+  function refreshRaycasters() {
+    document.querySelectorAll('[raycaster]').forEach(function (el) {
+      if (el.components && el.components.raycaster) el.components.raycaster.refreshObjects();
+    });
+  }
+  function closeViewer() {
+    if (inVR && scene.exitVR) scene.exitVR();
+    inViewer = false;
+    hud.hidden = true;
+    admin.hidden = false;
+    document.body.classList.remove('in-viewer');
+    setMenu(false);
+    lobby.setAttribute('visible', false);
+    orbit.setAttribute('visible', false);
+    env.setAttribute('visible', false);
+    sky.setAttribute('visible', false);
+    setContainerClickable(lobby, false);
+    setContainerClickable(orbit, false);
+    renderAdmin();
+  }
+  $('btnBack').addEventListener('click', closeViewer);
+
+  function selectPhoto(id) {
+    var p = photoById(id);
+    if (!p) return;
+    blip();
+    if (stage !== 'photo') { openStage('photo', id); return; }
+    if (id === currentId) return;
+    currentId = id;
+    updateNow();
+    showPhotoInSky(p, true);
+    buildPanel(); /* refresca el marco de la foto actual */
+  }
+  function stepPhoto(dir) {
+    var p = photoById(currentId);
+    if (!p) return;
+    var list = albumPhotos(p.album);
+    if (list.length < 2) return;
+    var next = list[(list.indexOf(p) + dir + list.length) % list.length];
+    vrAlbum = next.album;
+    vrPage = Math.floor(list.indexOf(next) / 12);
+    selectPhoto(next.id);
+  }
+  $('btnPrev').addEventListener('click', function () { stepPhoto(-1); });
+  $('btnNext').addEventListener('click', function () { stepPhoto(1); });
+  window.addEventListener('keydown', function (e) {
+    if (!inViewer || !modalBack.hidden) return;
+    if (e.key === 'm' || e.key === 'M') { if (!inVR && stage === 'photo') setMenu(!menuVisible); }
+    else if (e.key === 'ArrowRight') stepPhoto(1);
+    else if (e.key === 'ArrowLeft') stepPhoto(-1);
+    else if (e.key === 'Escape') { if (stage === 'photo') openStage('lobby'); else closeViewer(); }
+  });
+
+  /* ---------- Panel curvo de álbumes (VR y pantalla) ---------- */
+  function textTexture(text, opts) {
+    opts = opts || {};
+    var w = opts.w || 512, h = opts.h || 64;
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d');
+    g.fillStyle = opts.color || '#eaf6fb';
+    g.font = (opts.weight || 600) + ' ' + (opts.size || 34) + 'px system-ui, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, w / 2, h / 2 + 1, w - 16);
+    return c.toDataURL('image/png');
+  }
+  function labelPlane(text, width, height, opts) {
+    var el = document.createElement('a-plane');
+    el.setAttribute('width', width);
+    el.setAttribute('height', height);
+    el.setAttribute('material', { shader: 'flat', transparent: true, src: textTexture(text, opts) });
+    return el;
+  }
+  /* Botón del panel: fondo + texto, clicable con láser o mouse */
+  function panelButton(text, w, h, opts, onClick) {
+    opts = opts || {};
+    var group = document.createElement('a-entity');
+    var bg = document.createElement('a-plane');
+    bg.setAttribute('width', w); bg.setAttribute('height', h);
+    var baseColor = opts.active ? '#0e7490' : '#0a2036';
+    var baseOpacity = opts.disabled ? 0.35 : (opts.active ? 0.95 : 0.85);
+    bg.setAttribute('material', { shader: 'flat', color: baseColor, transparent: true, opacity: baseOpacity });
+    if (!opts.disabled) bg.setAttribute('class', 'vr-click');
+    group.appendChild(bg);
+    var label = labelPlane(text, w, h * 0.92, {
+      w: Math.round(w * 320), h: Math.round(h * 320),
+      size: opts.size || 44, weight: opts.active ? 700 : 600,
+      color: opts.disabled ? '#5b7d92' : (opts.active ? '#ffffff' : '#cfe7f2')
+    });
+    label.setAttribute('position', '0 0 0.004');
+    group.appendChild(label);
+    if (!opts.disabled) {
+      bg.addEventListener('mouseenter', function () {
+        bg.setAttribute('material', { shader: 'flat', color: '#155e75', transparent: true, opacity: 0.98 });
+      });
+      bg.addEventListener('mouseleave', function () {
+        bg.setAttribute('material', { shader: 'flat', color: baseColor, transparent: true, opacity: baseOpacity });
+      });
+      bg.addEventListener('click', function () { if (!suppressClick) onClick(); });
+    }
+    return group;
+  }
+
+  function buildPanel() {
+    if (!window.AFRAME) return;
+    while (menu.firstChild) menu.removeChild(menu.firstChild);
+
+    var list = albumPhotos(vrAlbum);
+    var pages = Math.max(1, Math.ceil(list.length / 12));
+    if (vrPage >= pages) vrPage = pages - 1;
+    if (vrPage < 0) vrPage = 0;
+
+    var backdrop = document.createElement('a-plane');
+    backdrop.setAttribute('width', 3.86);
+    backdrop.setAttribute('height', 2.34);
+    backdrop.setAttribute('position', '0 0 -0.09');
+    backdrop.setAttribute('material', { shader: 'flat', color: '#06263d', transparent: true, opacity: 0.58 });
+    menu.appendChild(backdrop);
+    var halo = document.createElement('a-plane');
+    halo.setAttribute('width', 3.94); halo.setAttribute('height', 2.42);
+    halo.setAttribute('position', '0 0 -0.11');
+    halo.setAttribute('material', { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.28 });
+    menu.appendChild(halo);
+
+    var title = labelPlane('360cloud · Tus álbumes', 1.5, 0.16,
+      { w: 600, h: 64, size: 40, weight: 700, color: '#ffffff' });
+    title.setAttribute('position', '-1.08 1.02 0');
+    menu.appendChild(title);
+    var lobbyBtn = panelButton('Lobby', 0.46, 0.17, { size: 40 }, function () { blip(); openStage('lobby'); });
+    lobbyBtn.setAttribute('position', '1.02 1.02 0.01');
+    menu.appendChild(lobbyBtn);
+    var orbitBtn = panelButton('Órbita', 0.46, 0.17, { size: 40 }, function () { blip(); openStage('orbit'); });
+    orbitBtn.setAttribute('position', '1.56 1.02 0.01');
+    menu.appendChild(orbitBtn);
+
+    var pageInfo = labelPlane(
+      list.length ? albumName(vrAlbum) + ' · ' + list.length + (list.length === 1 ? ' foto' : ' fotos') : albumName(vrAlbum) + ' · vacío',
+      1.7, 0.13, { w: 680, h: 52, size: 31, weight: 550, color: '#8fd8ea' });
+    pageInfo.setAttribute('position', '0.18 1.02 0');
+    menu.appendChild(pageInfo);
+
+    /* Pestañas de álbumes (ventana de hasta 5 si hay muchos) */
+    var maxTabs = 5, startTab = 0;
+    var activeIdx = albums.findIndex(function (a) { return a.id === vrAlbum; });
+    if (albums.length > maxTabs) {
+      startTab = Math.min(Math.max(0, activeIdx - 2), albums.length - maxTabs);
+    }
+    var shown = albums.slice(startTab, startTab + maxTabs);
+    var tabW = Math.min(0.72, 3.62 / shown.length - 0.06);
+    var tabsWidth = shown.length * (tabW + 0.06) - 0.06;
+    shown.forEach(function (a, i) {
+      var x = -tabsWidth / 2 + tabW / 2 + i * (tabW + 0.06);
+      var tab = panelButton(a.name, tabW, 0.17, { active: a.id === vrAlbum, size: 40 }, function () {
+        vrAlbum = a.id; vrPage = 0; buildPanel();
+      });
+      tab.setAttribute('position', x.toFixed(3) + ' 0.82 0.01');
+      menu.appendChild(tab);
+    });
+    if (albums.length > maxTabs) {
+      var more = labelPlane('+' + (albums.length - maxTabs) + ' álbumes más en la galería', 1.6, 0.09,
+        { w: 640, h: 40, size: 26, weight: 500, color: '#7fa3b8' });
+      more.setAttribute('position', '0 0.68 0');
+      menu.appendChild(more);
+    }
+
+    /* Cuadrícula 4 x 3 de la página actual */
+    var colX = [-1.26, -0.42, 0.42, 1.26];
+    var rowY = [0.42, -0.08, -0.58];
+    var pagePhotos = list.slice(vrPage * 12, vrPage * 12 + 12);
+    if (!pagePhotos.length) {
+      var emptyLabel = labelPlane('Este álbum está vacío. Sube fotos desde la galería.', 2.6, 0.16,
+        { w: 1040, h: 64, size: 36, weight: 550, color: '#9fd8e8' });
+      emptyLabel.setAttribute('position', '0 -0.08 0');
+      menu.appendChild(emptyLabel);
+    }
+    pagePhotos.forEach(function (p, i) {
+      var col = i % 4, row = Math.floor(i / 4);
+      var x = colX[col], y = rowY[row];
+      var z = 0.2 * Math.pow(Math.abs(x) / 1.26, 2);
+      var rotY = -Math.atan2(x, 3.35) * 180 / Math.PI;
+
+      var group = document.createElement('a-entity');
+      group.setAttribute('position', x + ' ' + y + ' ' + z);
+      group.setAttribute('rotation', '0 ' + rotY.toFixed(2) + ' 0');
+
+      var isCurrent = p.id === currentId;
+      var frame = document.createElement('a-plane');
+      frame.setAttribute('width', 0.805);
+      frame.setAttribute('height', 0.425);
+      frame.setAttribute('position', '0 0 -0.006');
+      frame.setAttribute('material', {
+        shader: 'flat', transparent: true,
+        color: isCurrent ? '#2dd4ee' : '#94a3b8', opacity: isCurrent ? 1 : 0.5
+      });
+      group.appendChild(frame);
+
+      var thumb = document.createElement('a-plane');
+      thumb.setAttribute('width', 0.76);
+      thumb.setAttribute('height', 0.38);
+      thumb.setAttribute('class', 'vr-click');
+      thumb.setAttribute('material', { shader: 'flat', src: p.thumb });
+      group.appendChild(thumb);
+
+      var label = labelPlane(p.name, 0.76, 0.085,
+        { w: 608, h: 68, size: 33, weight: 600, color: '#eaf6fb' });
+      label.setAttribute('position', '0 -0.255 0');
+      group.appendChild(label);
+
+      thumb.addEventListener('mouseenter', function () {
+        group.setAttribute('scale', '1.07 1.07 1.07');
+        if (!isCurrent) frame.setAttribute('material', { shader: 'flat', color: '#ffffff', transparent: true, opacity: 0.95 });
+      });
+      thumb.addEventListener('mouseleave', function () {
+        group.setAttribute('scale', '1 1 1');
+        frame.setAttribute('material', {
+          shader: 'flat', transparent: true,
+          color: isCurrent ? '#2dd4ee' : '#94a3b8', opacity: isCurrent ? 1 : 0.5
+        });
+      });
+      thumb.addEventListener('click', function () { if (!suppressClick) selectPhoto(p.id); });
+
+      menu.appendChild(group);
+    });
+
+    /* Paginación */
+    var prevBtn = panelButton('‹ Anterior', 0.62, 0.17, { disabled: vrPage === 0, size: 40 }, function () {
+      vrPage--; buildPanel();
+    });
+    prevBtn.setAttribute('position', '-0.78 -1.0 0.01');
+    menu.appendChild(prevBtn);
+
+    var pageLabel = labelPlane('Página ' + (vrPage + 1) + ' de ' + pages, 0.8, 0.13,
+      { w: 400, h: 56, size: 34, weight: 600, color: '#cfe7f2' });
+    pageLabel.setAttribute('position', '0 -1.0 0');
+    menu.appendChild(pageLabel);
+
+    var nextBtn = panelButton('Siguiente ›', 0.62, 0.17, { disabled: vrPage >= pages - 1, size: 40 }, function () {
+      vrPage++; buildPanel();
+    });
+    nextBtn.setAttribute('position', '0.78 -1.0 0.01');
+    menu.appendChild(nextBtn);
+
+    applyMenuVisibility();
+  }
+
+  function applyMenuVisibility() {
+    menu.setAttribute('visible', menuVisible);
+    /* lo oculto no debe recibir el láser ni el clic */
+    menu.querySelectorAll('.vr-click, .vr-off').forEach(function (el) {
+      el.classList.toggle('vr-click', menuVisible);
+      el.classList.toggle('vr-off', !menuVisible);
+    });
+    refreshRaycasters();
+  }
+  function setMenu(visible) {
+    menuVisible = visible;
+    applyMenuVisibility();
+    $('btnMenu').setAttribute('aria-pressed', String(visible));
+    $('btnMenuLabel').textContent = visible ? 'Ocultar álbumes' : 'Mostrar álbumes';
+  }
+  $('btnMenu').addEventListener('click', function () { setMenu(!menuVisible); });
+
+  function fitMenu() { fitStage(); }
+  function fitStage() {
+    if (inVR) {
+      menu.setAttribute('scale', '1 1 1');
+      lobby.setAttribute('position', '0 0 0');
+      return;
+    }
+    var aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    var s = aspect >= 1.15 ? 1 : (aspect >= 0.8 ? 0.85 : 0.62);
+    menu.setAttribute('scale', s + ' ' + s + ' ' + s);
+    var back = aspect >= 1.15 ? 0 : (aspect >= 0.8 ? -1.5 : -3.1);
+    lobby.setAttribute('position', '0 0 ' + back);
+  }
+  window.addEventListener('resize', fitStage);
+
+  /* No seleccionar al terminar de arrastrar */
+  var downX = 0, downY = 0;
+  window.addEventListener('pointerdown', function (e) { downX = e.clientX; downY = e.clientY; }, true);
+  window.addEventListener('pointerup', function (e) {
+    suppressClick = Math.hypot(e.clientX - downX, e.clientY - downY) > 9;
+    if (suppressClick) setTimeout(function () { suppressClick = false; }, 120);
+  }, true);
+
+  /* ================= VR: gatillo izquierdo = panel, derecho = láser ================= */
+  function wireVR() {
+    var left = $('leftHand');
+    left.addEventListener('triggerdown', function () { if (inVR && inViewer && stage === 'photo') setMenu(true); });
+    left.addEventListener('triggerup', function () { if (inVR) setMenu(false); });
+    scene.addEventListener('enter-vr', function () {
+      inVR = true;
+      fitStage();
+      if (inViewer) applyStage(); /* en foto la vista empieza limpia */
+    });
+    scene.addEventListener('exit-vr', function () {
+      inVR = false;
+      scene.xrSession = undefined;
+      fitStage();
+      if (inViewer) applyStage();
+      updateDiag();
+    });
+  }
+
+  /* ================= Detección de lentes y entrada a VR =================
+     OJO con scene.enterVR() de A-Frame 1.8: si su detección interna de
+     lentes (checkHeadsetConnected, que se resuelve async) todavía no
+     marcó true y el navegador no cuenta como "móvil", enterVR NO pide
+     la sesión WebXR: cae a pantalla completa y resuelve sin error.
+     En los Quest eso se siente como "el modo VR no funcionó" y no deja
+     ningún mensaje. Por eso aquí la sesión immersive-vr se pide
+     directamente con navigator.xr.requestSession(), de forma síncrona
+     dentro del clic (activación del usuario), y se le entrega a la
+     escena de A-Frame replicando lo que enterVR hace por dentro. */
+  function detectHeadset() {
+    var ua = navigator.userAgent || '';
+    if (/OculusBrowser|Quest/i.test(ua)) return 'Meta Quest';
+    if (/Pico/i.test(ua)) return 'Pico';
+    if (/Wolvic|Vive/i.test(ua)) return 'HTC Vive / Wolvic';
+    if (/VR|Headset/i.test(ua)) return 'Lentes VR';
+    return null;
+  }
+  headsetName = detectHeadset();
+
+  function inIframe() {
+    try { return window.self !== window.top; } catch (e) { return true; }
+  }
+  function errInfo(err) {
+    if (!err) return { name: 'Error', message: 'sin detalle' };
+    return {
+      name: err.name || 'Error',
+      message: (err.cause && err.cause.message) || err.message || String(err)
+    };
+  }
+  function updateDiag() {
+    var xrPresent = !!(navigator.xr && navigator.xr.requestSession);
+    var supported = xrSupported === null ? 'comprobando…'
+      : xrSupportError ? 'error al comprobar'
+      : (xrSupported ? 'sí' : 'no');
+    var dev = headsetName ? headsetName + ' (lentes detectados)' : 'este navegador';
+    var canvas = scene && scene.canvas;
+    var sceneState = !window.AFRAME ? 'A-Frame no cargó'
+      : scene.hasLoaded ? 'escena lista'
+      : 'escena cargando';
+    if (canvas && canvas.clientWidth) {
+      sceneState += ' (' + canvas.clientWidth + '×' + canvas.clientHeight + ')';
+    }
+    var errLine = lastVRError
+      ? '<span class="diag-err">Último error VR: <b>' + esc(lastVRError.name) + '</b> — ' +
+        esc(lastVRError.message) + '</span>'
+      : 'Último error VR: ninguno';
+    /* Motivo exacto cuando WebXR no está disponible, para poder leerlo
+       desde los lentes y distinguir marco / navegador / HTTPS. */
+    var framed = inIframe();
+    var reason = '';
+    if (!window.isSecureContext) {
+      reason = 'Motivo: la página no está en un contexto seguro (HTTPS), y WebXR lo exige.';
+    } else if (!navigator.xr) {
+      reason = 'Motivo: navigator.xr no existe en este contexto' +
+        (framed ? ' (dentro de un iframe: probable bloqueo de Permissions Policy sin xr-spatial-tracking).'
+                : ' (este navegador no expone WebXR).');
+    } else if (xrSupportError) {
+      reason = 'Motivo: isSessionSupported rechazó con ' + xrSupportError.name +
+        ' — ' + xrSupportError.message +
+        (framed ? ' (dentro de un iframe: probable Permissions Policy sin xr-spatial-tracking).' : '.');
+    } else if (xrSupported === false) {
+      reason = 'Motivo: isSessionSupported(\'immersive-vr\') devolvió false' +
+        (framed ? ' dentro de un iframe (probable Permissions Policy sin xr-spatial-tracking: ' +
+                  'el marco bloquea WebXR aunque los lentes sí puedan).'
+                : ' (sin lentes disponibles para este navegador).');
+    }
+    var html =
+      'WebXR (navigator.xr): <b>' + (xrPresent ? 'sí' : 'no') + '</b> · ' +
+      'Sesión immersive-vr: <b>' + supported + '</b> · ' +
+      'HTTPS seguro: <b>' + (window.isSecureContext ? 'sí' : 'no') + '</b><br>' +
+      'Dispositivo: <b>' + esc(dev) + '</b> · ' +
+      'Dentro de un iframe: <b>' + (framed ? 'sí' : 'no') + '</b> · ' +
+      esc(sceneState) + '<br>' +
+      (reason ? '<span class="diag-err">' + esc(reason) + '</span><br>' : '') +
+      errLine +
+      '<span class="diag-ua">Navegador: ' + esc(navigator.userAgent || 'desconocido') + '</span>';
+    document.querySelectorAll('[data-diag]').forEach(function (el) { el.innerHTML = html; });
+    /* Aviso del marco: solo cuando el iframe es el sospechoso de bloquear
+       WebXR. Es texto, no un botón: navegar a la ventana superior desde el
+       enlace compartido cae en la dirección privada del prototipo y el
+       navegador muestra "unauthorized". Sin iframe (página directa, como
+       se alojará la versión final) el aviso nunca aparece y «Entrar en
+       VR» queda como la acción principal. */
+    var showFrameNotice = framed && xrSupported === false;
+    document.querySelectorAll('[data-frame-notice]').forEach(function (el) {
+      el.hidden = !showFrameNotice;
+    });
+  }
+  function maybeShowGate() {
+    if (gateDismissed || inViewer || inVR) return;
+    if (headsetName || xrSupported === true) $('vrGate').hidden = false;
+  }
+  /* Comprobación repetible: un false temprano no queda cacheado para
+     siempre. Se reintenta al volver a la pestaña/página, y el botón de
+     entrar en VR intenta la sesión igual, diga lo que diga esto. */
+  var xrCheckPending = false;
+  function checkXRSupport() {
+    if (xrCheckPending) return;
+    if (!navigator.xr || !navigator.xr.isSessionSupported) {
+      xrSupported = false; xrSupportError = null; updateDiag(); maybeShowGate();
+      return;
+    }
+    xrCheckPending = true;
+    navigator.xr.isSessionSupported('immersive-vr').then(function (ok) {
+      xrCheckPending = false;
+      xrSupported = !!ok; xrSupportError = null;
+      updateDiag(); maybeShowGate();
+    }).catch(function (err) {
+      xrCheckPending = false;
+      xrSupported = false; xrSupportError = errInfo(err);
+      updateDiag(); maybeShowGate();
+    });
+  }
+  checkXRSupport();
+  updateDiag();
+  maybeShowGate();
+  window.addEventListener('pageshow', checkXRSupport);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) checkXRSupport();
+  });
+  /* Error visible y persistente, en lenguaje simple + detalle técnico */
+  function friendlyVRError(info) {
+    if (info.name === 'NotSupportedError') {
+      return 'Este navegador no ofrece una sesión VR (immersive-vr). ' +
+        'Abre este mismo enlace en el navegador de tus lentes (Meta Quest, Pico…) y toca «Entrar en VR».';
+    }
+    if (info.name === 'SecurityError' || info.name === 'NotAllowedError') {
+      return 'El navegador bloqueó la sesión VR por permisos. Suele pasar si la página va dentro ' +
+        'de un iframe sin permiso xr-spatial-tracking o si no es HTTPS. Abre el enlace directo, ' +
+        'fuera de cualquier app, en el navegador de tus lentes.';
+    }
+    if (info.name === 'InvalidStateError') {
+      return 'Ya hay una sesión VR activa o el visor está ocupado. Sal del todo, vuelve a entrar ' +
+        'a la página y toca «Ver en VR» otra vez.';
+    }
+    if (info.name === 'AbortError') {
+      return 'La entrada a VR se canceló antes de empezar. Toca «Ver en VR» otra vez, sin salirte de la página.';
+    }
+    return 'No se pudo iniciar la sesión VR. Revisa que estés en el navegador de tus lentes y toca «Ver en VR» otra vez.';
+  }
+  function showVRError(err) {
+    lastVRError = errInfo(err);
+    $('vrErrorText').innerHTML = '<b>No entró en VR.</b> ' + esc(friendlyVRError(lastVRError)) +
+      '<span class="raw">Detalle para diagnóstico: ' + esc(lastVRError.name) + ' — ' +
+      esc(lastVRError.message) + '</span>';
+    $('vrError').hidden = false;
+    updateDiag();
+  }
+  function clearVRError() {
+    lastVRError = null;
+    $('vrError').hidden = true;
+    updateDiag();
+  }
+  $('vrErrorClose').addEventListener('click', function () { $('vrError').hidden = true; });
+
+  /* Deja la escena visible y con tamaño real antes de pedir la sesión,
+     sin construir todavía el lobby (eso es trabajo pesado y va después
+     de que requestSession ya se llamó dentro del gesto). */
+  function revealScene(kind) {
+    stage = kind || 'lobby';
+    inViewer = true;
+    $('vrGate').hidden = true;
+    admin.hidden = true;
+    hud.hidden = false;
+    document.body.classList.add('in-viewer');
+    scene.style.display = 'block';
+    if (scene.resize && (!scene.canvas || !scene.canvas.clientWidth)) {
+      try { scene.resize(); } catch (e) { /* la sesión igual se pide */ }
+    }
+  }
+
+  /* Entrega la sesión ya concedida a A-Frame, en el mismo orden que su
+     enterVR interno: xrSession asignada antes de emitir enter-vr (los
+     controles la leen de ahí) y estado vr-mode para que exitVR funcione. */
+  function attachSession(session) {
+    var renderer = scene.renderer;
+    if (!renderer || !renderer.xr) {
+      var noRenderer = new Error('La escena 3D todavía no tiene renderizador.');
+      noRenderer.name = 'InvalidStateError';
+      try { session.end(); } catch (e) { /* nada */ }
+      throw noRenderer;
+    }
+    var features = session.enabledFeatures || [];
+    var refType = features.indexOf('local-floor') !== -1 || !session.enabledFeatures
+      ? 'local-floor' : 'local';
+    if (scene.systems && scene.systems.webxr) {
+      scene.systems.webxr.sessionReferenceSpaceType = refType;
+    }
+    renderer.xr.enabled = true;
+    if (renderer.xr.setReferenceSpaceType) renderer.xr.setReferenceSpaceType(refType);
+    if ('layersEnabled' in renderer.xr) {
+      renderer.xr.layersEnabled = features.indexOf('layers') !== -1;
+    }
+    scene.xrSession = session;
+    if (scene.exitVRBound) session.addEventListener('end', scene.exitVRBound);
+    return renderer.xr.setSession(session).then(function () {
+      try {
+        var rendererData = scene.getAttribute && scene.getAttribute('renderer');
+        if (renderer.xr.setFoveation && rendererData) {
+          renderer.xr.setFoveation(rendererData.foveationLevel);
+        }
+        if (scene.systems && scene.systems.renderer &&
+            scene.systems.renderer.setWebXRFrameRate) {
+          scene.systems.renderer.setWebXRFrameRate(session);
+        }
+      } catch (e) { /* ajustes opcionales */ }
+      if (scene.addState) scene.addState('vr-mode');
+      if (scene.addFullScreenStyles) scene.addFullScreenStyles();
+      if (scene.emit) scene.emit('enter-vr', { target: scene });
+      if (scene.resize) scene.resize();
+      clearVRError();
+    }).catch(function (err) {
+      scene.xrSession = undefined;
+      try { session.end(); } catch (e) { /* nada */ }
+      throw err;
+    });
+  }
+
+  function enterImmersion(kind) {
+    kind = kind || 'lobby';
+    if (inVR || vrRequestPending) return;
+    if (!window.AFRAME || !scene.renderer) {
+      showVRError({
+        name: 'InvalidStateError',
+        message: 'A-Frame todavía no terminó de cargar; espera un segundo y toca «Ver en VR» otra vez.'
+      });
+      return;
+    }
+    $('vrError').hidden = true;
+    revealScene(kind);
+
+    if (!navigator.xr || !navigator.xr.requestSession) {
+      openStage(kind, currentId);
+      showVRError({
+        name: 'NotSupportedError',
+        message: 'navigator.xr no existe en este navegador.'
+      });
+      return;
+    }
+
+    /* Síncrono, dentro del clic: así lo exige la activación de WebXR.
+       Nada de await ni promesas antes de esta llamada. Aunque
+       isSessionSupported haya dicho que no, se intenta igual para que
+       el navegador dé el error real y quede en el diagnóstico. */
+    var sessionPromise;
+    try {
+      sessionPromise = navigator.xr.requestSession('immersive-vr', {
+        requiredFeatures: ['local-floor'],
+        optionalFeatures: ['bounded-floor']
+      });
+    } catch (err) {
+      openStage(kind, currentId);
+      showVRError(err);
+      return;
+    }
+    vrRequestPending = true;
+
+    /* La sesión ya se pidió; ahora sí se construye el escenario. Si la
+       sesión falla, el usuario queda en el lobby plano, no en blanco. */
+    openStage(kind, currentId);
+
+    sessionPromise.then(attachSession).catch(function (err) {
+      /* Algunos lentes no dan local-floor como obligatorio: reintento
+         sin exigirlo, todavía dentro de la ventana de activación. */
+      if (err && err.name === 'NotSupportedError') {
+        return navigator.xr.requestSession('immersive-vr', {
+          optionalFeatures: ['local-floor', 'bounded-floor']
+        }).then(attachSession);
+      }
+      throw err;
+    }).then(function () {
+      vrRequestPending = false;
+    }).catch(function (err) {
+      vrRequestPending = false;
+      showVRError(err);
+    });
+  }
+  $('btnEnterVR').addEventListener('click', function () { enterImmersion('lobby'); });
+  $('btnViewerVR').addEventListener('click', function () { enterImmersion(stage); });
+  $('btnGateVR').addEventListener('click', function () { gateDismissed = true; enterImmersion('lobby'); });
+  $('btnGateFlat').addEventListener('click', function () { gateDismissed = true; $('vrGate').hidden = true; });
+  $('btnOrbitAdmin').addEventListener('click', function () { openStage('orbit'); });
+  $('btnLobbyFlat').addEventListener('click', function () { openStage('lobby'); });
+  $('btnLobby').addEventListener('click', function () { openStage('lobby'); });
+  $('btnOrbit').addEventListener('click', function () { openStage('orbit'); });
+
+  /* Sonido sutil al seleccionar (se crea tras el primer gesto) */
+  var audioCtx = null;
+  function blip() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var t = audioCtx.currentTime;
+      var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(840, t);
+      osc.frequency.exponentialRampToValueAtTime(1320, t + 0.09);
+      gain.gain.setValueAtTime(0.035, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.18);
+    } catch (e) { /* sin sonido, no pasa nada */ }
+  }
+
+  /* ================= Componentes A-Frame propios ================= */
+  function registerComponents() {
+    if (!window.AFRAME || AFRAME.components['holo-float']) return;
+    AFRAME.registerComponent('holo-float', {
+      schema: { phase: { default: 0 }, amp: { default: 0.035 } },
+      init: function () { this.baseY = this.el.object3D.position.y; },
+      tick: function (time) {
+        var amp = reducedMotion ? this.data.amp * 0.25 : this.data.amp;
+        this.el.object3D.position.y = this.baseY + Math.sin(time * 0.0011 + this.data.phase) * amp;
+      }
+    });
+    AFRAME.registerComponent('slow-rotate', {
+      schema: { speed: { default: 5 } },
+      tick: function (time, delta) {
+        var f = reducedMotion ? 0.2 : 1;
+        this.el.object3D.rotation.y += this.data.speed * f * Math.min(delta, 50) / 1000 * Math.PI / 180;
+      }
+    });
+    AFRAME.registerComponent('face-camera', {
+      tick: function () {
+        var cam = scene.camera;
+        if (!cam) return;
+        var pos = new AFRAME.THREE.Vector3();
+        cam.getWorldPosition(pos);
+        this.el.object3D.lookAt(pos);
+      }
+    });
+    AFRAME.registerComponent('starfield', {
+      init: function () {
+        var THREE = AFRAME.THREE;
+        var count = 900, positions = new Float32Array(count * 3);
+        for (var i = 0; i < count; i++) {
+          var r = 7 + Math.random() * 20;
+          var theta = Math.random() * Math.PI * 2;
+          var y = -1 + Math.random() * 14;
+          positions[i * 3] = Math.cos(theta) * r;
+          positions[i * 3 + 1] = y;
+          positions[i * 3 + 2] = Math.sin(theta) * r;
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        var c = document.createElement('canvas'); c.width = c.height = 64;
+        var g = c.getContext('2d');
+        var grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, 'rgba(220,248,255,1)');
+        grad.addColorStop(0.4, 'rgba(103,232,249,.7)');
+        grad.addColorStop(1, 'rgba(103,232,249,0)');
+        g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+        var mat = new THREE.PointsMaterial({
+          size: 0.14, map: new THREE.CanvasTexture(c), transparent: true,
+          depthWrite: false, opacity: 0.9
+        });
+        this.el.setObject3D('points', new THREE.Points(geo, mat));
+      }
+    });
+  }
+
+  /* ================= Entorno futurista ================= */
+  function gradientTexture() {
+    var c = document.createElement('canvas'); c.width = 64; c.height = 512;
+    var g = c.getContext('2d');
+    var grad = g.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, '#02060f');
+    grad.addColorStop(0.42, '#04182e');
+    grad.addColorStop(0.52, '#063a5c');
+    grad.addColorStop(0.60, '#03182b');
+    grad.addColorStop(1, '#01040a');
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 512);
+    return c.toDataURL('image/png');
+  }
+  function gridTexture() {
+    var c = document.createElement('canvas'); c.width = c.height = 1024;
+    var g = c.getContext('2d');
+    g.translate(512, 512);
+    for (var r = 64; r <= 512; r += 64) {
+      g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2);
+      g.strokeStyle = 'rgba(45,212,238,' + (0.55 * (1 - r / 640)).toFixed(3) + ')';
+      g.lineWidth = r % 192 === 0 ? 3 : 1.5; g.stroke();
+    }
+    for (var i = 0; i < 36; i++) {
+      var a = i / 36 * Math.PI * 2;
+      g.beginPath(); g.moveTo(Math.cos(a) * 40, Math.sin(a) * 40);
+      g.lineTo(Math.cos(a) * 512, Math.sin(a) * 512);
+      g.strokeStyle = 'rgba(45,212,238,.16)'; g.lineWidth = 1.5; g.stroke();
+    }
+    return c.toDataURL('image/png');
+  }
+  function el(tag, attrs, parent) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function buildEnv() {
+    if (!window.AFRAME || env.firstChild) return;
+    el('a-sphere', { radius: 42, material: { shader: 'flat', side: 'back', src: gradientTexture() } }, env);
+    el('a-circle', { radius: 16, rotation: '-90 0 0', position: '0 -0.01 0',
+      material: { shader: 'flat', color: '#03101f' } }, env);
+    for (var gr = 1.2; gr <= 7.2; gr += 0.85) {
+      el('a-torus', { radius: gr.toFixed(2), 'radius-tubular': 0.008, rotation: '90 0 0',
+        position: '0 0.005 0',
+        material: { shader: 'flat', color: '#22d3ee', transparent: true, opacity: Math.max(0.08, 0.4 - gr * 0.04).toFixed(2) } }, env);
+    }
+    for (var sp = 0; sp < 24; sp++) {
+      var sa = sp / 24 * Math.PI * 2;
+      var spoke = el('a-plane', { width: 6.4, height: 0.02, rotation: '-90 0 0',
+        position: (Math.cos(sa) * 3.6).toFixed(2) + ' 0.004 ' + (Math.sin(sa) * 3.6).toFixed(2),
+        material: { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.13 } }, env);
+      spoke.setAttribute('rotation', '-90 ' + (-sa * 180 / Math.PI).toFixed(1) + ' 0');
+    }
+    el('a-circle', { radius: 1.15, rotation: '-90 0 0', position: '0 0.012 0',
+      material: { shader: 'flat', color: '#0e7490', transparent: true, opacity: 0.35 } }, env);
+    [[2.4, 0.85], [3.4, 0.5], [4.8, 0.3]].forEach(function (cfg, i) {
+      var ring = el('a-torus', { radius: cfg[0], 'radius-tubular': 0.014, rotation: '90 0 0',
+        position: '0 ' + (0.03 + i * 0.02) + ' 0',
+        material: { shader: 'flat', color: '#2dd4ee', transparent: true, opacity: cfg[1] } }, env);
+      ring.setAttribute('slow-rotate', { speed: (i % 2 ? -4 : 5) });
+    });
+    [[3.0, 0.4], [3.45, 0.2]].forEach(function (cfg) {
+      el('a-torus', { radius: cfg[0], 'radius-tubular': 0.018, position: '0 1.75 -5.2',
+        material: { shader: 'flat', color: '#22d3ee', transparent: true, opacity: cfg[1] } }, env);
+    });
+    for (var i = 0; i < 12; i++) {
+      var a = i / 12 * Math.PI * 2, h = 2.4 + (i % 4) * 0.8;
+      var x = Math.cos(a) * 8.5, z = Math.sin(a) * 8.5;
+      el('a-box', { width: 0.16, height: h, depth: 0.16, position: x.toFixed(2) + ' ' + (h / 2) + ' ' + z.toFixed(2),
+        material: { shader: 'flat', color: '#07304a', transparent: true, opacity: 0.6 } }, env);
+      el('a-sphere', { radius: 0.07, position: x.toFixed(2) + ' ' + (h + 0.1) + ' ' + z.toFixed(2),
+        material: { shader: 'flat', color: '#67e8f9', transparent: true, opacity: 0.95 } }, env);
+    }
+    var stars = el('a-entity', {}, env);
+    stars.setAttribute('starfield', '');
+    stars.setAttribute('slow-rotate', { speed: 1.2 });
+  }
+
+  /* Tarjeta holográfica flotante (álbum o foto) */
+  function holoCard(opts) {
+    var group = document.createElement('a-entity');
+    group.setAttribute('position', opts.position);
+    group.setAttribute('rotation', '0 ' + opts.rotY + ' 0');
+    var glow = el('a-plane', { width: opts.w + 0.16, height: opts.h + 0.16, position: '0 0 -0.02',
+      material: { shader: 'flat', color: '#22d3ee', transparent: true, opacity: opts.active ? 0.34 : 0.16 } }, group);
+    var frame = el('a-plane', { width: opts.w + 0.05, height: opts.h + 0.05, position: '0 0 -0.008',
+      material: { shader: 'flat', color: opts.active ? '#2dd4ee' : '#155e75', transparent: true, opacity: opts.active ? 1 : 0.75 } }, group);
+    var img = el('a-plane', { width: opts.w, height: opts.h, 'class': 'vr-click',
+      material: opts.src ? { shader: 'flat', src: opts.src, transparent: true, opacity: 0.96 }
+                         : { shader: 'flat', color: '#0a2a44', transparent: true, opacity: 0.9 } }, group);
+    var label = labelPlane(opts.label, opts.w, 0.13,
+      { w: 640, h: 72, size: 36, weight: opts.active ? 700 : 600, color: opts.active ? '#ffffff' : '#cfe7f2' });
+    label.setAttribute('position', '0 ' + (-(opts.h / 2) - 0.11) + ' 0.01');
+    group.appendChild(label);
+    img.addEventListener('mouseenter', function () {
+      group.setAttribute('scale', '1.09 1.09 1.09');
+      frame.setAttribute('material', { shader: 'flat', color: '#ffffff', transparent: true, opacity: 1 });
+      glow.setAttribute('material', { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.45 });
+    });
+    img.addEventListener('mouseleave', function () {
+      group.setAttribute('scale', '1 1 1');
+      frame.setAttribute('material', { shader: 'flat', color: opts.active ? '#2dd4ee' : '#155e75', transparent: true, opacity: opts.active ? 1 : 0.75 });
+      glow.setAttribute('material', { shader: 'flat', color: '#22d3ee', transparent: true, opacity: opts.active ? 0.34 : 0.16 });
+    });
+    img.addEventListener('click', function () { if (!suppressClick) opts.onClick(); });
+    group.setAttribute('holo-float', { phase: opts.phase || 0, amp: 0.03 });
+    return group;
+  }
+  function arcPos(angleDeg, radius, y) {
+    var a = angleDeg * Math.PI / 180;
+    return (Math.sin(a) * radius).toFixed(3) + ' ' + y + ' ' + (-Math.cos(a) * radius).toFixed(3);
+  }
+
+  /* ================= Lobby holográfico ================= */
+  function buildLobby() {
+    if (!window.AFRAME) return;
+    while (lobby.firstChild) lobby.removeChild(lobby.firstChild);
+    var title = labelPlane('360cloud', 2.0, 0.42, { w: 800, h: 168, size: 118, weight: 800, color: '#ffffff' });
+    title.setAttribute('position', '0 3.05 -4.4');
+    lobby.appendChild(title);
+    var sub = labelPlane('Elige un álbum y entra en tus fotos', 2.6, 0.2,
+      { w: 1040, h: 80, size: 44, weight: 550, color: '#8fd8ea' });
+    sub.setAttribute('position', '0 2.72 -4.4');
+    lobby.appendChild(sub);
+
+    /* Álbumes en arco */
+    var maxAlbums = 6, startA = 0;
+    var activeIdx = Math.max(0, albums.findIndex(function (a) { return a.id === lobbyAlbum; }));
+    if (albums.length > maxAlbums) startA = Math.min(Math.max(0, activeIdx - 2), albums.length - maxAlbums);
+    var shown = albums.slice(startA, startA + maxAlbums);
+    var step = shown.length > 1 ? Math.min(25, 132 / (shown.length - 1)) : 0;
+    shown.forEach(function (a, i) {
+      var angle = (i - (shown.length - 1) / 2) * step;
+      var list = albumPhotos(a.id);
+      var card = holoCard({
+        position: arcPos(angle, 3.7, 2.14), rotY: (-angle).toFixed(2),
+        w: 0.98, h: 0.56, src: list.length ? list[0].thumb : null,
+        label: a.name + ' · ' + list.length, active: a.id === lobbyAlbum, phase: i * 0.9,
+        onClick: function () { blip(); lobbyAlbum = a.id; lobbyPage = 0; buildLobby(); applyStage(); }
+      });
+      lobby.appendChild(card);
+    });
+
+    /* Fotos del álbum en arco, 4 x 2 */
+    var list = albumPhotos(lobbyAlbum);
+    var pages = Math.max(1, Math.ceil(list.length / 8));
+    if (lobbyPage >= pages) lobbyPage = pages - 1;
+    if (lobbyPage < 0) lobbyPage = 0;
+    var pagePhotos = list.slice(lobbyPage * 8, lobbyPage * 8 + 8);
+    if (!pagePhotos.length) {
+      var emptyLabel = labelPlane('Este álbum está vacío. Sube fotos desde la galería plana.', 3.0, 0.2,
+        { w: 1200, h: 80, size: 42, weight: 550, color: '#9fd8e8' });
+      emptyLabel.setAttribute('position', '0 1.2 -3.4');
+      lobby.appendChild(emptyLabel);
+    }
+    pagePhotos.forEach(function (p, i) {
+      var col = i % 4, row = Math.floor(i / 4);
+      var angle = (col - 1.5) * 19;
+      var card = holoCard({
+        position: arcPos(angle, 3.35, row === 0 ? 1.44 : 0.94), rotY: (-angle).toFixed(2),
+        w: 0.8, h: 0.42, src: p.thumb, label: p.name,
+        active: p.id === currentId, phase: 1.5 + i * 0.7,
+        onClick: function () { selectPhoto(p.id); }
+      });
+      lobby.appendChild(card);
+    });
+
+    /* Controles del lobby */
+    var controls = [
+      { text: '‹ Anterior', x: -1.55, disabled: lobbyPage === 0, fn: function () { lobbyPage--; buildLobby(); applyStage(); } },
+      { text: 'Siguiente ›', x: -0.82, disabled: lobbyPage >= pages - 1, fn: function () { lobbyPage++; buildLobby(); applyStage(); } },
+      { text: 'Modo órbita', x: 0.05, active: true, fn: function () { blip(); openStage('orbit'); } },
+      { text: 'Salir', x: 0.92, fn: function () { blip(); closeViewer(); } }
+    ];
+    controls.forEach(function (c) {
+      var btn = panelButton(c.text, c.text.length > 9 ? 0.78 : 0.62, 0.19,
+        { disabled: !!c.disabled, active: !!c.active, size: 42 }, c.fn);
+      btn.setAttribute('position', c.x + ' 0.44 -3.0');
+      lobby.appendChild(btn);
+    });
+    var pageLabel = labelPlane('Página ' + (lobbyPage + 1) + ' de ' + pages, 0.85, 0.13,
+      { w: 425, h: 65, size: 36, weight: 600, color: '#cfe7f2' });
+    pageLabel.setAttribute('position', '-1.18 0.64 -3.0');
+    lobby.appendChild(pageLabel);
+  }
+
+  /* ================= Modo órbita ================= */
+  function buildOrbit() {
+    if (!window.AFRAME) return;
+    while (orbit.firstChild) orbit.removeChild(orbit.firstChild);
+    var list = photos.slice(0, 24);
+    var rings = [
+      { r: 2.7, y: 1.02, speed: 7, size: 0.33 },
+      { r: 3.6, y: 1.78, speed: -5, size: 0.4 },
+      { r: 4.6, y: 2.5, speed: 3.4, size: 0.47 }
+    ];
+    var buckets = [[], [], []];
+    list.forEach(function (p, i) { buckets[i % 3].push(p); });
+    rings.forEach(function (cfg, ri) {
+      var ring = document.createElement('a-entity');
+      ring.setAttribute('slow-rotate', { speed: cfg.speed });
+      orbit.appendChild(ring);
+      var guide = el('a-torus', { radius: cfg.r, 'radius-tubular': 0.006, rotation: '90 0 0',
+        position: '0 ' + cfg.y + ' 0',
+        material: { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.28 } }, ring);
+      buckets[ri].forEach(function (p, i) {
+        var angle = i / Math.max(1, buckets[ri].length) * Math.PI * 2 + ri * 0.7;
+        var group = document.createElement('a-entity');
+        group.setAttribute('position',
+          (Math.sin(angle) * cfg.r).toFixed(3) + ' ' + cfg.y + ' ' + (-Math.cos(angle) * cfg.r).toFixed(3));
+        ring.appendChild(group);
+        var spinner = document.createElement('a-entity');
+        if (!reducedMotion) spinner.setAttribute('animation',
+          'property: rotation; from: 0 0 0; to: 0 360 0; dur: 42000; easing: linear; loop: true');
+        group.appendChild(spinner);
+        var sphere = el('a-sphere', { radius: cfg.size, 'class': 'vr-click',
+          material: { shader: 'flat', src: p.thumb, transparent: true, opacity: 0.97 } }, spinner);
+        el('a-sphere', { radius: cfg.size * 1.05,
+          material: { shader: 'flat', color: '#67e8f9', wireframe: true, transparent: true, opacity: 0.16 } }, spinner);
+        var halo = el('a-torus', { radius: cfg.size * 1.28, 'radius-tubular': 0.01, visible: false,
+          material: { shader: 'flat', color: '#a5f3fc', transparent: true, opacity: 0.95 } }, group);
+        halo.setAttribute('face-camera', '');
+        var label = labelPlane(p.name, 1.15, 0.16,
+          { w: 690, h: 96, size: 46, weight: 700, color: '#ffffff' });
+        label.setAttribute('position', '0 ' + (cfg.size + 0.24) + ' 0');
+        label.setAttribute('visible', false);
+        label.setAttribute('face-camera', '');
+        group.appendChild(label);
+        sphere.addEventListener('mouseenter', function () {
+          group.setAttribute('scale', '1.16 1.16 1.16');
+          halo.setAttribute('visible', true);
+          label.setAttribute('visible', true);
+        });
+        sphere.addEventListener('mouseleave', function () {
+          group.setAttribute('scale', '1 1 1');
+          halo.setAttribute('visible', false);
+          label.setAttribute('visible', false);
+        });
+        sphere.addEventListener('click', function () { if (!suppressClick) selectPhoto(p.id); });
+        group.setAttribute('holo-float', { phase: i * 1.3 + ri, amp: 0.05 });
+      });
+    });
+    var hint = labelPlane('Apunta a una esfera y dispara para entrar en esa foto', 2.9, 0.2,
+      { w: 1160, h: 80, size: 42, weight: 600, color: '#a5f0fb' });
+    hint.setAttribute('position', '0 0.66 -3.0');
+    orbit.appendChild(hint);
+    var lobbyBtn = panelButton('Volver al lobby', 0.95, 0.2, { active: true, size: 42 },
+      function () { blip(); openStage('lobby'); });
+    lobbyBtn.setAttribute('position', '0 0.38 -3.0');
+    orbit.appendChild(lobbyBtn);
+  }
+
+  /* ================= Arranque ================= */
+  renderAdmin();
+  var started = false;
+  function start() {
+    if (started || !window.AFRAME) return;
+    started = true;
+    registerComponents();
+    /* Botón VR integrado de A-Frame fuera: mandan los botones propios */
+    try { scene.setAttribute('xr-mode-ui', { enabled: false, XRMode: 'vr' }); } catch (e) { /* nada */ }
+    buildEnv();
+    wireVR();
+    fitStage();
+    updateDiag();
+    if (!scene.hasLoaded) scene.addEventListener('loaded', updateDiag);
+    if (inViewer) openStage(stage, currentId);
+    var enableLook = function () {
+      $('camera').setAttribute('look-controls', {
+        reverseMouseDrag: false, magicWindowTrackingEnabled: false
+      });
+    };
+    if (scene.hasLoaded) enableLook();
+    else scene.addEventListener('loaded', enableLook);
+  }
+  if (window.AFRAME) start();
+  else {
+    window.addEventListener('aframe-ready', start);
+    window.addEventListener('aframe-failed', function () {
+      updateDiag();
+      showToast('No se pudo cargar el visor 360 (A-Frame). La galería sí funciona; revisa tu conexión y recarga para entrar a las fotos.', 7000);
+    });
+  }
+})();
+</script>
+</body>
+</html>
