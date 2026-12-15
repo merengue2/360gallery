@@ -486,13 +486,13 @@
               wasd-controls="enabled: false" position="0 1.6 0"></a-entity>
     <!-- Control derecho: puntero láser para apuntar y seleccionar -->
     <a-entity id="rightHand" laser-controls="hand: right"
-              raycaster="objects: .vr-click; far: 10"
+              raycaster="objects: .vr-click; far: 12"
               line="color: #2dd4ee; opacity: 0.9"></a-entity>
     <!-- Control izquierdo: gatillo invoca el menú dentro de la foto y,
          con el menú abierto o en el lobby, también apunta con láser
          naranja. Grip/B/Y = atrás. -->
     <a-entity id="leftHand" laser-controls="hand: left"
-              raycaster="objects: .vr-click; far: 10; showLine: true"
+              raycaster="objects: .vr-click; far: 12; showLine: true"
               line="color: #fb923c; opacity: 0"></a-entity>
   </a-entity>
 
@@ -728,7 +728,7 @@
   var lobbyAlbum = '__all', lobbyPage = 0, homePage = 0;
   var lobbyView = 'home';         /* home (álbumes) | album (fotos del álbum) */
   var soundOn = true;
-  var pendingExitToGallery = false, transitioning = false, lastSelectAt = 0, lastBackAt = 0;
+  var pendingExitToGallery = false, lastSelectAt = 0, lastBackAt = 0;
   var xrSupported = null;         /* null=comprobando, true/false */
   var xrSupportError = null;      /* error de isSessionSupported, si lo hubo */
   var headsetName = null;
@@ -1100,22 +1100,47 @@
     };
     img.src = p.full;
   }
-  /* Fundido con temporizador, NO con requestAnimationFrame: dentro de
-     una sesión inmersiva el rAF de la ventana deja de correr (el que
-     manda es el del visor) y el fundido se quedaría a medias. */
+  /* Animaciones cortas (fundidos) bombeadas por DOS vías: el tick de
+     A-Frame, que corre con el render loop del visor dentro de la
+     sesión inmersiva, y un temporizador de respaldo en pantalla
+     plana. Nunca requestAnimationFrame de la ventana: en VR no corre.
+     Y ninguna animación bloquea la navegación: la foto se abre al
+     instante y el fundido es solo decoración encima. */
+  var tickJobs = [], tickTimer = null;
+  function pumpTickJobs() {
+    if (!tickJobs.length) {
+      if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+      return;
+    }
+    var now = Date.now();
+    tickJobs = tickJobs.filter(function (job) {
+      var t = Math.min(1, (now - job.start) / job.dur);
+      if (job.update) job.update(t);
+      if (t >= 1) { if (job.done) job.done(); return false; }
+      return true;
+    });
+    if (!tickJobs.length && tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+  }
+  function addTickJob(dur, update, done) {
+    tickJobs.push({ start: Date.now(), dur: dur, update: update, done: done });
+    if (!tickTimer) tickTimer = setInterval(pumpTickJobs, 16);
+    pumpTickJobs();
+  }
   function fadeSkyTo(srcValue, token) {
-    var fadeId = ++fadeToken, start = Date.now(), phase = 'out';
-    var timer = setInterval(function () {
-      if (fadeId !== fadeToken || (token && token !== skyToken)) { clearInterval(timer); return; }
-      var t = Math.min(1, (Date.now() - start) / 240);
-      if (phase === 'out') {
-        sky.setAttribute('material', 'opacity', String(1 - t));
-        if (t >= 1) { sky.setAttribute('src', srcValue); phase = 'in'; start = Date.now(); }
+    var fadeId = ++fadeToken, swapped = false;
+    addTickJob(480, function (t) {
+      if (fadeId !== fadeToken || (token && token !== skyToken)) return;
+      if (t < 0.5) {
+        sky.setAttribute('material', 'opacity', String(1 - t * 2));
       } else {
-        sky.setAttribute('material', 'opacity', String(t));
-        if (t >= 1) { sky.setAttribute('material', 'opacity', '1'); clearInterval(timer); }
+        if (!swapped) { swapped = true; sky.setAttribute('src', srcValue); }
+        sky.setAttribute('material', 'opacity', String((t - 0.5) * 2));
       }
-    }, 16);
+    }, function () {
+      if (fadeId !== fadeToken) return;
+      if (!swapped) sky.setAttribute('src', srcValue);
+      sky.setAttribute('material', 'opacity', '1');
+    });
   }
 
   function updateNow() {
@@ -1202,7 +1227,7 @@
     var left = $('leftHand');
     var leftActive = inVR && (stage !== 'photo' || menuVisible);
     left.setAttribute('line', { color: '#fb923c', opacity: leftActive ? 0.85 : 0 });
-    left.setAttribute('raycaster', { objects: leftActive ? '.vr-click' : '.sin-objetos', far: 10, showLine: true });
+    left.setAttribute('raycaster', { objects: leftActive ? '.vr-click' : '.sin-objetos', far: 12, showLine: true });
     refreshRaycasters();
   }
   function applyStage() {
@@ -1239,7 +1264,7 @@
         ? (lobbyView === 'home'
             ? 'Elige un álbum flotante para ver sus fotos'
             : 'Toca una foto para entrar en ella · <b>Inicio</b> vuelve a los álbumes') +
-          '<span class="vr-line">En VR apunta con el láser <b>cian</b> (derecho) o <b>naranja</b> (izquierdo) y dispara a una foto para entrar en ella · <b>grip</b> o <b>B/Y</b> = atrás · para salir, el botón <b>Salir de VR</b></span>'
+          '<span class="vr-line">En VR apunta con el láser <b>cian</b> (derecho) o <b>naranja</b> (izquierdo): la tarjeta se ilumina <b>naranja</b> al apuntarla y destella al disparar, y entras en la foto · <b>grip</b> o <b>B/Y</b> = atrás · para salir, el botón <b>Salir de VR</b></span>'
         : 'Arrastra para mirar alrededor · Teclas <b>← →</b> cambian de foto · <b>M</b> menú · <b>F</b> favorito · <b>Esc</b> atrás' +
           '<span class="vr-line">En VR la vista va limpia: <b>mantén el gatillo izquierdo</b> para el menú (o fíjalo con <b>A/X</b>) y elige con el láser derecho · <b>grip</b> o <b>B/Y</b> regresa a tu álbum</span>';
     updateLasers();
@@ -1262,7 +1287,13 @@
   function refreshRaycasters() {
     refreshRaycastersNow();
     if (window.requestAnimationFrame) requestAnimationFrame(refreshRaycastersNow);
+    /* Repeticiones escalonadas: las entidades nuevas pueden terminar de
+       montar su malla unos cuadros después de reconstruir la vista o de
+       entrar a VR (cuando los controles se conectan), y el raycaster
+       tiene que incluir las tarjetas de la vista actual sí o sí. */
+    setTimeout(refreshRaycastersNow, 0);
     setTimeout(refreshRaycastersNow, 60);
+    setTimeout(refreshRaycastersNow, 250);
   }
   function closeViewer() {
     if (inVR && scene.exitVR) scene.exitVR();
@@ -1286,7 +1317,7 @@
   }
   /* Atrás universal: grip / B / Y / Esc. Nunca te deja atrapado. */
   function goBack() {
-    if (!inViewer || transitioning) return;
+    if (!inViewer) return;
     var now = Date.now();
     if (now - lastBackAt < 450) return; /* grip y squeeze pueden llegar juntos */
     lastBackAt = now;
@@ -1316,46 +1347,27 @@
     showToast(p.fav ? '“' + p.name + '” quedó en Favoritos.' : '“' + p.name + '” salió de Favoritos.');
   });
 
-  /* Transición breve al entrar en una foto. Con red de seguridad: pase lo
-     que pase, el velo se retira y los clics vuelven a responder. */
+  /* Entrar en una foto: apertura INMEDIATA y síncrona dentro del clic,
+     igual que los botones del menú que sí funcionan. El velo oscuro es
+     solo un fundido de salida decorativo encima de la foto ya abierta;
+     si su animación se detuviera, la foto ya está abierta y ningún
+     clic queda bloqueado esperando una transición. */
   function transitionToPhoto(id) {
-    if (reducedMotion || !window.AFRAME) { openStage('photo', id); return; }
-    transitioning = true;
+    openStage('photo', id);
+    if (reducedMotion || !window.AFRAME) return;
     var fade = $('fadeSphere');
+    fade.setAttribute('material', 'opacity', '0.85');
     fade.setAttribute('visible', true);
-    var opened = false, done = false, start = Date.now(), phase = 'in';
-    function open() {
-      if (opened) return;
-      opened = true;
-      openStage('photo', id);
-    }
-    function finish() {
-      if (done) return;
-      done = true;
-      clearInterval(timer);
-      open(); /* pase lo que pase, el clic termina dentro de la foto */
+    addTickJob(340, function (t) {
+      fade.setAttribute('material', 'opacity', String(0.85 * (1 - t)));
+    }, function () {
       fade.setAttribute('material', 'opacity', '0');
       fade.setAttribute('visible', false);
-      transitioning = false;
-    }
-    /* Temporizador y no requestAnimationFrame: en sesión inmersiva el
-       rAF de la ventana no corre, y con rAF el clic en una foto no
-       hacía nada (la transición nunca llegaba a abrirla). */
-    var timer = setInterval(function () {
-      var t = Math.min(1, (Date.now() - start) / (phase === 'in' ? 260 : 340));
-      if (phase === 'in') {
-        fade.setAttribute('material', 'opacity', String(t * 0.92));
-        if (t >= 1) { open(); phase = 'out'; start = Date.now(); }
-      } else {
-        fade.setAttribute('material', 'opacity', String((1 - t) * 0.92));
-        if (t >= 1) finish();
-      }
-    }, 16);
-    setTimeout(finish, 1600);
+    });
   }
   function selectPhoto(id) {
     var p = photoById(id);
-    if (!p || transitioning) return;
+    if (!p) return;
     blip();
     if (stage !== 'photo') { transitionToPhoto(id); return; }
     if (id === currentId) return;
@@ -1442,13 +1454,54 @@
       transparent: true, opacity: opacity, blending: 'additive', depthWrite: false });
     return e;
   }
-  function guardedClick(fn) {
-    return function () {
-      var now = Date.now();
-      if (suppressClick || transitioning || now - lastSelectAt < 170) return;
-      lastSelectAt = now;
-      fn();
-    };
+  /* ===== Un solo mecanismo de clic para TODO lo clicable en VR =====
+     Botones del menú, botones del dock y tarjetas de álbum/foto se
+     registran por este mismo camino, con la misma superficie visible
+     y los mismos eventos. En VR se responde al APRETAR el gatillo
+     (mousedown sobre la entidad intersectada, que emite el cursor de
+     A-Frame) y también al click de soltarlo, con deduplicación por
+     tarjeta/botón para que una sola presión no dispare dos veces.
+     En pantalla plana manda el click normal (así arrastrar para mirar
+     no abre tarjetas). Cada superficie de la tarjeta (plano de
+     impacto, imagen, etiqueta y fondo) lleva el mismo registro con
+     un token compartido: si el rayo toca cualquiera, entra. */
+  function activateClickable(fn, event) {
+    var now = Date.now();
+    if (!inVR && suppressClick) return; /* fin de arrastre en plano */
+    if (now - lastSelectAt < 120) return;
+    lastSelectAt = now;
+    fn();
+  }
+  function isLeftMenuHand(event) {
+    /* Dentro de la foto el gatillo izquierdo invoca el menú; elegir es
+       con el derecho. Así soltar el izquierdo nunca dispara el botón
+       que quedó bajo su láser. En el lobby ambos láseres eligen. */
+    return inVR && stage === 'photo' && !menuPinned && event && event.detail &&
+      event.detail.cursorEl && event.detail.cursorEl.id === 'leftHand';
+  }
+  function registerClickable(el, fn, opts) {
+    opts = opts || {};
+    var token = opts.token || {};
+    el.classList.add('vr-click');
+    if (opts.label) { el.dataset.action = opts.label; el.dataset.label = opts.label; }
+    if (opts.onEnter) el.addEventListener('mouseenter', opts.onEnter);
+    if (opts.onLeave) el.addEventListener('mouseleave', opts.onLeave);
+    el.addEventListener('mousedown', function (event) {
+      if (!el.isConnected || !inVR || isLeftMenuHand(event)) return;
+      token.lastPress = Date.now();
+      if (opts.onPress) opts.onPress();
+      activateClickable(fn, event);
+    });
+    el.addEventListener('click', function (event) {
+      if (!el.isConnected || isLeftMenuHand(event)) return;
+      if (inVR && token.lastPress && Date.now() - token.lastPress < 1000) return;
+      if (opts.onPress) opts.onPress();
+      activateClickable(fn, event);
+    });
+    /* Al terminar de montar su malla, que el raycaster la incluya. */
+    el.addEventListener('loaded', refreshRaycasters);
+    el.addEventListener('object3dset', refreshRaycasters);
+    return token;
   }
   /* Botón holográfico Tron: panel negro translúcido, borde neón fino,
      línea superior, resplandor aditivo al apuntar y despliegue suave. */
@@ -1465,7 +1518,7 @@
     var bg = el('a-plane', { width: w, height: h,
       material: { shader: 'flat', color: opts.active ? '#07304a' : '#020a16',
         transparent: true, opacity: opts.disabled ? 0.45 : 0.9 } }, group);
-    if (!opts.disabled) { bg.setAttribute('class', 'vr-click'); bg.dataset.action = text; }
+
     el('a-plane', { width: w * 0.92, height: 0.012, position: '0 ' + (h / 2 - 0.014) + ' 0.004',
       material: { shader: 'flat', color: accent, transparent: true, opacity: opts.disabled ? 0.25 : 0.85 } }, group);
     if (opts.active) {
@@ -1482,14 +1535,14 @@
     label.setAttribute('position', '0 0 0.005');
     group.appendChild(label);
     if (!opts.disabled) {
-      bg.addEventListener('mouseenter', function () {
+      var hoverIn = function () {
         group.setAttribute('scale', '1.07 1.07 1.07');
         frame.setAttribute('material', { shader: 'flat', color: '#fb923c', transparent: true, opacity: 1 });
         bg.setAttribute('material', { shader: 'flat', color: '#0a3a56', transparent: true, opacity: 0.96 });
         glow.setAttribute('material', { shader: 'flat', src: glowTexture(), color: accent,
           transparent: true, opacity: 0.4, blending: 'additive', depthWrite: false });
-      });
-      bg.addEventListener('mouseleave', function () {
+      };
+      var hoverOut = function () {
         group.setAttribute('scale', '1 1 1');
         frame.setAttribute('material', { shader: 'flat', color: opts.active ? '#fb923c' : accent,
           transparent: true, opacity: 0.9 });
@@ -1497,8 +1550,19 @@
           transparent: true, opacity: 0.9 });
         glow.setAttribute('material', { shader: 'flat', src: glowTexture(), color: accent,
           transparent: true, opacity: 0, blending: 'additive', depthWrite: false });
-      });
-      bg.addEventListener('click', function () { if (bg.isConnected) guardedClick(onClick)(); });
+      };
+      var pressFlash = function () {
+        glow.setAttribute('material', { shader: 'flat', src: glowTexture(), color: '#fb923c',
+          transparent: true, opacity: 0.75, blending: 'additive', depthWrite: false });
+      };
+      /* Fondo y etiqueta comparten registro y token: mismo camino que
+         las tarjetas del lobby. */
+      var token = registerClickable(bg, onClick,
+        { label: text, onEnter: hoverIn, onLeave: hoverOut, onPress: pressFlash });
+      registerClickable(label, onClick,
+        { label: text, token: token, onEnter: hoverIn, onLeave: hoverOut, onPress: pressFlash });
+      registerClickable(frame, onClick,
+        { label: text, token: token, onEnter: hoverIn, onLeave: hoverOut, onPress: pressFlash });
     }
     if (!reducedMotion) group.setAttribute('pop-in', { delay: opts.delay || 0 });
     return group;
@@ -1593,6 +1657,7 @@
   var downX = 0, downY = 0;
   window.addEventListener('pointerdown', function (e) { downX = e.clientX; downY = e.clientY; }, true);
   window.addEventListener('pointerup', function (e) {
+    if (inVR) return; /* en VR no hay arrastre de ratón que suprimir */
     suppressClick = Math.hypot(e.clientX - downX, e.clientY - downY) > 9;
     if (suppressClick) setTimeout(function () { suppressClick = false; }, 120);
   }, true);
@@ -1600,19 +1665,14 @@
   /* ================= VR: gatillo izquierdo = panel, derecho = láser ================= */
   function wireVR() {
     var left = $('leftHand'), right = $('rightHand');
+    /* Sin supresión por tiempo: los clics del láser izquierdo dentro
+       de la foto se filtran por origen en registerClickable, así el
+       derecho responde al instante aunque el izquierdo siga apretado. */
     left.addEventListener('triggerdown', function () {
-      if (inVR && inViewer && stage === 'photo') {
-        suppressClick = true;
-        setTimeout(function () { suppressClick = false; }, 320);
-        setMenu(true);
-      }
+      if (inVR && inViewer && stage === 'photo') setMenu(true);
     });
     left.addEventListener('triggerup', function () {
-      if (inVR && stage === 'photo' && !menuPinned) {
-        suppressClick = true;
-        setTimeout(function () { suppressClick = false; }, 260);
-        setMenu(false);
-      }
+      if (inVR && stage === 'photo' && !menuPinned) setMenu(false);
     });
     /* Atrás con grip (lateral) o B/Y, en cualquier control */
     [left, right].forEach(function (hand) {
@@ -1647,6 +1707,10 @@
         if (stage === 'photo') { menuVisible = false; menuPinned = false; } /* vista limpia */
         rebuildCurrentView();
       }
+      /* Los controles se conectan tras entrar: refresco tardío para
+         que sus raycasters incluyan las tarjetas recién reconstruidas. */
+      setTimeout(refreshRaycasters, 350);
+      setTimeout(refreshRaycasters, 900);
     });
     scene.addEventListener('exit-vr', function () {
       inVR = false;
@@ -1982,6 +2046,11 @@
   /* ================= Componentes A-Frame propios ================= */
   function registerComponents() {
     if (!window.AFRAME || AFRAME.components['holo-float']) return;
+    /* Bombea los fundidos con el render loop de A-Frame, que en sesión
+       inmersiva es el del visor: así avanzan también dentro de VR. */
+    AFRAME.registerComponent('tick-pump', {
+      tick: function () { pumpTickJobs(); }
+    });
     AFRAME.registerComponent('holo-float', {
       schema: { phase: { default: 0 }, amp: { default: 0.035 } },
       init: function () { this.baseY = this.el.object3D.position.y; },
@@ -2252,18 +2321,20 @@
     var frame = el('a-plane', { width: opts.w + 0.045, height: opts.h + 0.045, position: '0 0 -0.008',
       material: { shader: 'flat', color: opts.active ? '#fb923c' : '#0e7490',
         transparent: true, opacity: opts.active ? 1 : 0.85 } }, group);
-    el('a-plane', { width: opts.w, height: opts.h, position: '0 0 -0.004',
+    var backing = el('a-plane', { width: opts.w, height: opts.h, position: '0 0 -0.004',
       material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.92 } }, group);
     var img = el('a-plane', { width: opts.w, height: opts.h,
       material: opts.src ? { shader: 'flat', src: opts.src, color: '#ffffff' }
                          : { shader: 'flat', color: '#07304a', transparent: true, opacity: 0.92 } }, group);
-    /* Plano de impacto invisible un poco más grande que la foto y que
-       cubre también la etiqueta: disparar a la imagen o a su nombre
-       entra igual, sin depender de acertar justo en la miniatura. */
+    /* Plano de impacto un poco más grande que la foto y que cubre
+       también la etiqueta: disparar a la imagen o a su nombre entra
+       igual. Es una superficie VISIBLE tipo cristal (tinte cian leve),
+       como el fondo de los botones que sí responden; nada de planos
+       con opacidad cero. Al apuntarla se tiñe naranja y al disparar
+       destella: se ve si el rayo la detecta. */
     var hit = el('a-plane', { width: opts.w + 0.1, height: opts.h + 0.26,
-      position: '0 -0.07 0.02', 'class': 'vr-click',
-      material: { shader: 'flat', color: '#ffffff', transparent: true, opacity: 0, depthWrite: false } }, group);
-    hit.dataset.label = opts.label;
+      position: '0 -0.07 0.02',
+      material: { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.05, depthWrite: false } }, group);
     addCorners(group, opts.w + 0.1, opts.h + 0.1, 0.008, opts.active ? '#fb923c' : '#22d3ee', 0.11, 0.014);
     if (opts.fav) {
       var star = labelPlane('★', 0.16, 0.16, { w: 128, h: 128, size: 84, weight: 800,
@@ -2276,27 +2347,44 @@
         font: '"Orbitron", "Rajdhani", sans-serif', upper: !!opts.upper, spacing: 1 });
     label.setAttribute('position', '0 ' + (-(opts.h / 2) - 0.12) + ' 0.01');
     group.appendChild(label);
+    var sub = null;
     if (opts.sub) {
-      var sub = labelPlane(opts.sub, opts.w + 0.12, 0.1,
+      sub = labelPlane(opts.sub, opts.w + 0.12, 0.1,
         { w: 760, h: 60, size: 36, weight: 600, color: '#8fd8ea' });
       sub.setAttribute('position', '0 ' + (-(opts.h / 2) - 0.245) + ' 0.01');
       group.appendChild(sub);
     }
-    hit.addEventListener('mouseenter', function () {
+    var hoverIn = function () {
       group.setAttribute('scale', '1.09 1.09 1.09');
       frame.setAttribute('material', { shader: 'flat', color: '#fb923c', transparent: true, opacity: 1 });
+      hit.setAttribute('material', { shader: 'flat', color: '#fb923c', transparent: true, opacity: 0.22, depthWrite: false });
       glow.setAttribute('material', { shader: 'flat', src: glowTexture(),
-        color: '#fb923c', transparent: true, opacity: 0.45, blending: 'additive', depthWrite: false });
-    });
-    hit.addEventListener('mouseleave', function () {
+        color: '#fb923c', transparent: true, opacity: 0.5, blending: 'additive', depthWrite: false });
+    };
+    var hoverOut = function () {
       group.setAttribute('scale', '1 1 1');
       frame.setAttribute('material', { shader: 'flat', color: opts.active ? '#fb923c' : '#0e7490',
         transparent: true, opacity: opts.active ? 1 : 0.85 });
+      hit.setAttribute('material', { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.05, depthWrite: false });
       glow.setAttribute('material', { shader: 'flat', src: glowTexture(),
         color: opts.active ? '#fb923c' : '#22d3ee', transparent: true,
         opacity: opts.active ? 0.34 : 0.15, blending: 'additive', depthWrite: false });
+    };
+    var pressFlash = function () {
+      hit.setAttribute('material', { shader: 'flat', color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false });
+      glow.setAttribute('material', { shader: 'flat', src: glowTexture(),
+        color: '#fb923c', transparent: true, opacity: 0.85, blending: 'additive', depthWrite: false });
+    };
+    /* Todas las superficies de la tarjeta comparten el mismo registro
+       y token que los botones: plano de impacto, imagen, etiqueta,
+       subtítulo, fondo y marco. Toque el rayo la que toque, entra. */
+    var regOpts = { label: opts.label, onEnter: hoverIn, onLeave: hoverOut, onPress: pressFlash };
+    var token = registerClickable(hit, opts.onClick, regOpts);
+    [img, label, sub, backing, frame].forEach(function (surface) {
+      if (!surface) return;
+      registerClickable(surface, opts.onClick,
+        { label: opts.label, token: token, onEnter: hoverIn, onLeave: hoverOut, onPress: pressFlash });
     });
-    hit.addEventListener('click', function () { if (hit.isConnected) guardedClick(opts.onClick)(); });
     group.setAttribute('holo-float', { phase: opts.phase || 0, amp: 0.028 });
     if (!reducedMotion) group.setAttribute('pop-in', { delay: opts.delay || 0 });
     return group;
@@ -2384,6 +2472,7 @@
       }
       dock.push(exitItem);
       buttonDock(lobby, dock, 0.72, -3.1);
+      refreshRaycasters();
       return;
     }
 
@@ -2425,6 +2514,7 @@
       fn: function () { blip(); openStage('lobby', 'home'); } });
     dock.push(exitItem);
     buttonDock(lobby, dock, 0.42, -3.0);
+    refreshRaycasters();
   }
 
   /* ================= Arranque ================= */
@@ -2434,6 +2524,7 @@
     if (started || !window.AFRAME) return;
     started = true;
     registerComponents();
+    $('fadeSphere').setAttribute('tick-pump', '');
     /* Botón VR integrado de A-Frame fuera: mandan los botones propios */
     try { scene.setAttribute('xr-mode-ui', { enabled: false, XRMode: 'vr' }); } catch (e) { /* nada */ }
     buildEnv();
