@@ -426,20 +426,6 @@
     border-color:rgba(34,211,238,.55); box-shadow:0 0 26px rgba(34,211,238,.22),0 18px 50px rgba(0,0,0,.6);
     clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px); }
   .main-head h1 { font-size:21px; text-shadow:0 0 14px rgba(34,211,238,.45); }
-  .breadcrumbs { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin:2px 0 10px;
-    font-family:"Orbitron",sans-serif; font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; }
-  .breadcrumbs button { background:none; border:none; color:#7de6f7; font:inherit; padding:5px 2px; }
-  .breadcrumbs button:hover { color:var(--ember); text-shadow:0 0 10px rgba(251,146,60,.7); }
-  .breadcrumbs .sep { color:#155e75; }
-  .breadcrumbs .here { color:#fff; text-shadow:0 0 10px rgba(34,211,238,.7); }
-  .toolbar { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin:0 0 18px; padding:10px 12px;
-    background:rgba(1,10,22,.78); border:1px solid rgba(34,211,238,.32);
-    clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px); }
-  .toolbar .t-label { font-family:"Orbitron",sans-serif; font-size:10.5px; letter-spacing:.16em;
-    text-transform:uppercase; color:#7fa3b8; margin:0 2px 0 6px; }
-  .toolbar .t-label:first-child { margin-left:0; }
-  .toolbar .t-sep { width:1px; align-self:stretch; background:linear-gradient(transparent,rgba(251,146,60,.7),transparent); margin:0 5px; }
-  .toolbar button { min-height:38px; padding:6px 14px; font-size:13.5px; }
   .controls { padding:9px 11px; background:rgba(1,8,18,.72); border:1px solid rgba(34,211,238,.4);
     clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);
     box-shadow:0 0 24px rgba(34,211,238,.25); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
@@ -457,7 +443,6 @@
   @media (max-width:760px) {
     .card .name { font-size:13px; }
     .search { max-width:none; }
-    .toolbar { padding:9px; } .toolbar .t-sep { display:none; }
     .controls { padding-right:11px; }
   }
 
@@ -470,27 +455,30 @@
 
 <!-- ============ Escena A-Frame (visor) ============ -->
 <a-scene id="scene"
-         renderer="antialias: true; colorManagement: true"
+         renderer="antialias: true; colorManagement: true; toneMapping: no"
          xr-mode-ui="enabled: false; XRMode: vr"
          webxr="referenceSpaceType: local-floor; requiredFeatures: local-floor; optionalFeatures: bounded-floor"
          device-orientation-permission-ui="enabled: false"
          loading-screen="enabled: false">
   <!-- Sin a-assets: ninguna foto se precarga. La miniatura se pide al
        mostrarla y la foto completa solo al entrar en ella. -->
+  <!-- Sky con el brillo original de la foto: shader flat y color blanco.
+       Un color oscuro aquí multiplica la textura y apaga la imagen. -->
   <a-sky id="sky" radius="30" rotation="0 -90 0" visible="false"
-         material="transparent: true; opacity: 1; color: #0a2036"></a-sky>
+         material="shader: flat; transparent: true; opacity: 1; color: #ffffff"></a-sky>
 
-  <!-- Entorno futurista del lobby y la órbita (se construye por JS) -->
+  <!-- Entorno futurista del lobby (se construye por JS, sin clicables) -->
   <a-entity id="env" visible="false"></a-entity>
-  <!-- Lobby holográfico: álbumes y fotos flotantes (se construye por JS) -->
+  <!-- Lobby holográfico: SOLO la vista actual (álbumes o fotos del álbum).
+       Al cambiar de vista se vacía por completo y se reconstruye; nunca
+       conviven dos vistas ni quedan clicables invisibles de la anterior.
+       Los controles viven en #rig, fuera de aquí, y persisten la sesión. -->
   <a-entity id="lobby" visible="false"></a-entity>
-  <!-- Modo órbita: esferas 360 orbitando (se construye por JS) -->
-  <a-entity id="orbit" position="0 0 0" visible="false"></a-entity>
 
   <!-- Fundido de transición al entrar en una foto (esfera negra) -->
   <a-sphere id="fadeSphere" radius="2.2" position="0 1.6 0" visible="false"
             material="shader: flat; side: back; color: #00040a; transparent: true; opacity: 0"></a-sphere>
-  <!-- Panel holográfico de álbumes dentro de la foto (se construye por JS) -->
+  <!-- Menú holográfico dentro de la foto (se construye por JS) -->
   <a-entity id="menu" position="0 1.58 -3.4" visible="false"></a-entity>
 
   <a-entity id="rig">
@@ -500,8 +488,9 @@
     <a-entity id="rightHand" laser-controls="hand: right"
               raycaster="objects: .vr-click; far: 10"
               line="color: #2dd4ee; opacity: 0.9"></a-entity>
-    <!-- Control izquierdo: gatillo invoca el panel y, con el panel o en
-         lobby/órbita, también apunta con láser naranja. Grip/B/Y = atrás. -->
+    <!-- Control izquierdo: gatillo invoca el menú dentro de la foto y,
+         con el menú abierto o en el lobby, también apunta con láser
+         naranja. Grip/B/Y = atrás. -->
     <a-entity id="leftHand" laser-controls="hand: left"
               raycaster="objects: .vr-click; far: 10; showLine: true"
               line="color: #fb923c; opacity: 0"></a-entity>
@@ -544,14 +533,13 @@
     <section class="immersion" aria-label="Modo inmersión">
       <div class="txt">
         <h2>Entra a tu nube en VR</h2>
-        <p>Inicio con tus carpetas flotando, álbumes con migas de pan y paginación, esferas en órbita con controles propios y la vista limpia dentro de cada foto. En pantalla plana también puedes explorarlo arrastrando.</p>
+        <p>Tus álbumes flotando frente a ti: eliges uno, ves sus fotos y entras a estar dentro de cada una. En pantalla plana también puedes explorarlo arrastrando.</p>
       </div>
       <div class="actions">
         <button id="btnEnterVR" class="btn vr big" type="button">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v6a2.5 2.5 0 0 1-2.5 2.5h-3.2a2 2 0 0 1-1.6-.8L12 14l-1.7 2.2a2 2 0 0 1-1.6.8H5.5A2.5 2.5 0 0 1 3 14.5Z"/><circle cx="8" cy="11.5" r=".6" fill="currentColor"/><circle cx="16" cy="11.5" r=".6" fill="currentColor"/></svg>
           Ver en VR · Modo inmersión
         </button>
-        <button id="btnOrbitAdmin" class="btn" type="button">Modo órbita</button>
         <button id="btnLobbyFlat" class="btn" type="button">Lobby holográfico</button>
         <p class="frame-notice" data-frame-notice hidden>Estás viendo el prototipo dentro de un marco que bloquea el modo VR. Ábrelo desde su enlace directo en el navegador de tus lentes.</p>
       </div>
@@ -567,22 +555,9 @@
       </aside>
 
       <main>
-        <nav class="breadcrumbs" id="breadcrumbs" aria-label="Ruta de navegación"></nav>
         <div class="main-head">
           <h1 id="viewTitle">Todas las fotos</h1>
           <span class="sub" id="viewSub"></span>
-        </div>
-        <div class="toolbar" aria-label="Orden y filtro de fotos">
-          <span class="t-label">Orden</span>
-          <button class="btn" type="button" data-sort="recent" aria-pressed="true">Recientes</button>
-          <button class="btn" type="button" data-sort="name" aria-pressed="false">Nombre</button>
-          <span class="t-sep" aria-hidden="true"></span>
-          <span class="t-label">Mostrar</span>
-          <button class="btn" type="button" data-viewfilter="all" aria-pressed="true">Todas</button>
-          <button class="btn" type="button" data-viewfilter="fav" aria-pressed="false">★ Favoritos</button>
-          <span class="t-sep" aria-hidden="true"></span>
-          <button class="btn" type="button" id="btnToolbarOrbit">Modo órbita</button>
-          <button class="btn" type="button" id="btnToolbarLobby">Lobby</button>
         </div>
         <div class="grid" id="grid"></div>
         <div class="empty" id="emptyState" hidden>
@@ -615,7 +590,7 @@
       </button>
       <button id="btnMenu" class="btn" type="button" aria-pressed="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
-        <span id="btnMenuLabel">Ocultar álbumes</span>
+        <span id="btnMenuLabel">Ocultar menú</span>
       </button>
       <button id="btnNext" class="btn icon-btn" type="button" aria-label="Foto siguiente del álbum">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6 6.5-6 6.5"/></svg>
@@ -623,8 +598,6 @@
       <button id="btnFavViewer" class="btn" type="button" aria-pressed="false">★ Favorito</button>
       <button id="btnReturn" class="btn" type="button">Volver al álbum</button>
       <button id="btnHomeViewer" class="btn" type="button">Inicio</button>
-      <button id="btnLobby" class="btn" type="button">Lobby</button>
-      <button id="btnOrbit" class="btn" type="button">Modo órbita</button>
       <button id="btnViewerVR" class="btn vr" type="button">Ver en VR</button>
     </div>
     <div class="hint" id="viewerHint"></div>
@@ -671,10 +644,10 @@
   <ul>
     <li><b>Administrar:</b> crea álbumes, sube fotos 360 al álbum que elijas, márcalas como favoritas, muévelas, renómbralas o elimínalas desde el menú de cada foto. Busca por nombre arriba.</li>
     <li><b>Visor:</b> toca una foto para entrar. Arrastra para mirar, usa las flechas para moverte dentro del álbum y «Galería» para volver.</li>
-    <li><b>En VR</b> (botón «Ver en VR» en Meta Quest y otros lentes con WebXR): llegas al <b>Inicio</b> del lobby holográfico, con Todas, Favoritos y tus álbumes como carpetas flotantes. Al elegir una carpeta entras a su vista con las fotos en arco, migas de pan (Inicio / Álbumes / carpeta), paginación, orden (recientes o nombre) y filtro de favoritos. Dentro de una foto la vista va limpia: mantén apretado el <b>gatillo izquierdo</b> para invocar el menú holográfico completo —anterior/siguiente, favorito, volver al álbum o a la órbita, lobby, órbita, sonido y salir— y apunta con el <b>láser derecho</b> (cian) o el <b>izquierdo</b> (naranja, activo con el menú invocado y en lobby/órbita). Suelta el gatillo y el menú desaparece.</li>
-    <li><b>Volver atrás en VR:</b> aprieta el <b>grip</b> (botón lateral) de cualquier control, o <b>B</b> en el derecho / <b>Y</b> en el izquierdo. Desde una foto regresas a donde venías (álbum u órbita), del álbum al Inicio y de la órbita al lobby. Nunca quedas atrapado: cada menú trae su botón de salida.</li>
-    <li><b>Modo órbita:</b> tus fotos 360 como esferas con anillos de neón girando a tu alrededor en tres órbitas, cada una con su nombre, como un protector de pantalla vivo. Al apuntar a una esfera la rotación se pausa y se resalta; dispara y entras en esa imagen con una transición de acercamiento, y desde ahí vuelves directo a la órbita. Su menú holográfico permite pausar/reanudar, cambiar la velocidad (lenta, normal o rápida), acercar o alejar los anillos, filtrar Todas/Favoritos, silenciar el sonido y volver al lobby o al Inicio.</li>
-    <li><b>Sonido:</b> clics sutiles de interfaz al seleccionar; se silencian con el botón «Sonido» de la galería, del lobby, del menú de la foto o de la órbita.</li>
+    <li><b>En VR</b> (botón «Ver en VR» en Meta Quest y otros lentes con WebXR): llegas al lobby con tus álbumes flotando —Todas, Favoritos y cada álbum—. Apunta con el <b>láser derecho</b> (cian) o el <b>izquierdo</b> (naranja) y dispara el gatillo para elegir un álbum; dentro verás sus fotos y al disparar a una entras en ella. Si un álbum tiene muchas fotos, abajo están los botones de página.</li>
+    <li><b>Dentro de una foto</b> la vista va limpia: mantén apretado el <b>gatillo izquierdo</b> para invocar el menú —anterior, siguiente, favorito, volver al álbum, inicio y salir de VR— y elige con el láser derecho. Suelta el gatillo y el menú desaparece. Si prefieres no mantenerlo apretado, <b>A</b> en el control derecho o <b>X</b> en el izquierdo fija el menú; apriétalo otra vez para soltarlo.</li>
+    <li><b>Volver atrás en VR:</b> aprieta el <b>grip</b> (botón lateral) de cualquier control, o <b>B</b> en el derecho / <b>Y</b> en el izquierdo. De la foto regresas a tu álbum, del álbum al inicio y del inicio sales a la galería. Nunca quedas atrapado.</li>
+    <li><b>Sonido:</b> clics sutiles de interfaz al seleccionar; se silencian con el botón «Sonido» de la galería.</li>
     <li>Próximamente, en un plan premium: moverte un poco <em>dentro</em> de la foto (Gaussian Splatting). Todavía no es una función actual.</li>
     <li>Es un prototipo: todo vive solo en esta pestaña, nada se sube a un servidor todavía.</li>
   </ul>
@@ -720,7 +693,7 @@
   ];
   var seq = 100;
   /* Fotos de ejemplo en Wikimedia Commons, bajo demanda como en la nube
-     real: miniatura de 960 px para galería, lobby, panel y órbita, y la
+     real: miniatura de 960 px para galería y lobby, y la
      versión de 3840 px solo cuando se entra en la foto. Nada se incrusta
      en la página ni se precarga. */
   function commonsThumb(path, width) {
@@ -749,23 +722,13 @@
   var filter = { type: 'all', id: null };   /* all | fav | album */
   var query = '';
   var currentId = null;                     /* foto abierta en el visor */
-  var vrAlbum = '__all';                   /* álbum mostrado en el panel VR */
-  var vrPage = 0;
-  var inVR = false, inViewer = false, menuVisible = false;
-  var stage = 'lobby';            /* lobby | photo | orbit */
-  var lobbyAlbum = '__all', lobbyPage = 0;   /* colección: __all | __fav | id de álbum */
-  var lobbyView = 'home';         /* home (carpetas) | album (fotos de la colección) */
-  var sortMode = 'recent';        /* recent | name — compartido plana / lobby / panel / órbita */
-  var favOnly = false;            /* filtro ★ compartido */
+  var vrAlbum = '__all';                   /* álbum de la foto abierta */
+  var inVR = false, inViewer = false, menuVisible = false, menuPinned = false;
+  var stage = 'lobby';            /* lobby | photo — solo álbumes */
+  var lobbyAlbum = '__all', lobbyPage = 0, homePage = 0;
+  var lobbyView = 'home';         /* home (álbumes) | album (fotos del álbum) */
   var soundOn = true;
-  var returnStage = 'lobby';      /* a dónde vuelve una foto: lobby | orbit */
-  var orbitCollection = '__all';
-  var orbitPaused = false, orbitSpeedIdx = 1, orbitZoom = 1, orbitHover = 0;
-  var orbitContentEl = null, orbitDockEl = null;
   var pendingExitToGallery = false, transitioning = false, lastSelectAt = 0, lastBackAt = 0;
-  var ORBIT_SPEEDS = [
-    { label: 'Lenta', factor: 0.45 }, { label: 'Normal', factor: 1 }, { label: 'Rápida', factor: 1.9 }
-  ];
   var xrSupported = null;         /* null=comprobando, true/false */
   var xrSupportError = null;      /* error de isSessionSupported, si lo hubo */
   var headsetName = null;
@@ -778,7 +741,7 @@
   /* ================= Referencias ================= */
   function $(id) { return document.getElementById(id); }
   var admin = $('admin'), hud = $('viewerHud'), scene = $('scene'), sky = $('sky'), menu = $('menu');
-  var env = $('env'), lobby = $('lobby'), orbit = $('orbit');
+  var env = $('env'), lobby = $('lobby');
   var grid = $('grid'), sideNav = $('sideNav'), uploadAlbum = $('uploadAlbum');
   var toast = $('toast'), toastTimer = null;
 
@@ -791,24 +754,17 @@
     return null;
   }
   function albumPhotos(id) { return photos.filter(function (p) { return p.album === id; }); }
-  /* Colecciones navegables: Todas, Favoritos y cada álbum, con el mismo
-     orden y filtro en la galería plana, el lobby, el panel y la órbita. */
+  /* Colecciones navegables: Todas, Favoritos y cada álbum. El mismo
+     orden (las subidas primero) en la galería plana y en el lobby. */
   function collectionName(id) {
     if (id === '__all') return 'Todas las fotos';
     if (id === '__fav') return 'Favoritos';
     return albumName(id);
   }
-  function sortedPhotos(list) {
-    var copy = list.slice();
-    if (sortMode === 'name') copy.sort(function (a, b) { return a.name.localeCompare(b.name, 'es'); });
-    return copy; /* 'recent': el orden de llegada (las subidas van primero) */
-  }
   function collectionPhotos(id) {
-    var list = id === '__all' ? photos.slice()
-      : id === '__fav' ? photos.filter(function (p) { return p.fav; })
-      : albumPhotos(id);
-    if (favOnly && id !== '__fav') list = list.filter(function (p) { return p.fav; });
-    return sortedPhotos(list);
+    if (id === '__all') return photos.slice();
+    if (id === '__fav') return photos.filter(function (p) { return p.fav; });
+    return albumPhotos(id);
   }
   function collections() {
     return [{ id: '__all', name: 'Todas' }, { id: '__fav', name: '★ Favoritos' }].concat(albums);
@@ -819,12 +775,12 @@
     else filter = { type: 'album', id: id };
   }
   function setCollection(id) {
-    lobbyAlbum = id; vrAlbum = id; lobbyPage = 0; vrPage = 0;
+    lobbyAlbum = id; vrAlbum = id; lobbyPage = 0;
     syncFlatFilter(id);
   }
   function contextList(p) {
     var list = collectionPhotos(vrAlbum);
-    if (list.indexOf(p) === -1) list = sortedPhotos(albumPhotos(p.album));
+    if (list.indexOf(p) === -1) list = albumPhotos(p.album);
     return list;
   }
   function esc(s) {
@@ -853,14 +809,13 @@
     var list = photos;
     if (filter.type === 'fav') list = list.filter(function (p) { return p.fav; });
     if (filter.type === 'album') list = list.filter(function (p) { return p.album === filter.id; });
-    if (favOnly && filter.type !== 'fav') list = list.filter(function (p) { return p.fav; });
     if (query) {
       var q = query.toLowerCase();
       list = list.filter(function (p) {
         return p.name.toLowerCase().indexOf(q) !== -1 || albumName(p.album).toLowerCase().indexOf(q) !== -1;
       });
     }
-    return sortedPhotos(list);
+    return list;
   }
 
   function navItem(type, id, icon, name, count) {
@@ -1010,29 +965,7 @@
     if (!e.target.closest('.card-menu') && !e.target.closest('.menu-btn')) closeCardMenus();
   });
 
-  function renderChrome() {
-    var here = filter.type === 'all' ? 'Todas las fotos'
-      : filter.type === 'fav' ? 'Favoritos' : albumName(filter.id);
-    $('breadcrumbs').innerHTML =
-      '<button type="button" data-crumb="home">Inicio</button><span class="sep">/</span>' +
-      '<button type="button" data-crumb="albums">Álbumes</button><span class="sep">/</span>' +
-      '<span class="here">' + esc(here) + (favOnly && filter.type !== 'fav' ? ' · ★' : '') + '</span>';
-    $('breadcrumbs').querySelectorAll('[data-crumb]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        filter = { type: 'all', id: null }; favOnly = false;
-        query = ''; $('searchInput').value = '';
-        renderAdmin();
-      });
-    });
-    document.querySelectorAll('[data-sort]').forEach(function (btn) {
-      btn.setAttribute('aria-pressed', String(btn.dataset.sort === sortMode));
-    });
-    document.querySelectorAll('[data-viewfilter]').forEach(function (btn) {
-      var favActive = favOnly || filter.type === 'fav';
-      btn.setAttribute('aria-pressed', String(btn.dataset.viewfilter === 'fav' ? favActive : !favActive));
-    });
-  }
-  function renderAdmin() { renderNav(); renderStorage(); renderGrid(); renderChrome(); }
+  function renderAdmin() { renderNav(); renderStorage(); renderGrid(); }
 
   /* ================= Modal ================= */
   var modalBack = $('modalBack'), modalInput = $('modalInput'), modalCallback = null;
@@ -1070,7 +1003,6 @@
         if (!v) { showToast('Ponle un nombre al álbum.'); return false; }
         var id = 'album-' + (++seq);
         albums.push({ id: id, name: v });
-        favOnly = false;
         filter = { type: 'album', id: id };
         renderAdmin();
         uploadAlbum.value = id;
@@ -1079,20 +1011,6 @@
     });
   });
 
-  document.querySelectorAll('[data-sort]').forEach(function (btn) {
-    btn.addEventListener('click', function () { sortMode = btn.dataset.sort; renderAdmin(); });
-  });
-  document.querySelectorAll('[data-viewfilter]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      if (btn.dataset.viewfilter === 'fav') {
-        if (filter.type !== 'fav') favOnly = !favOnly;
-      } else {
-        favOnly = false;
-        if (filter.type === 'fav') filter = { type: 'all', id: null };
-      }
-      renderAdmin();
-    });
-  });
   $('searchInput').addEventListener('input', function (e) {
     query = e.target.value.trim();
     renderGrid();
@@ -1135,7 +1053,6 @@
   function finishUpload(added, target, notWide, skipped) {
     if (!added.length) { showToast('No pude leer esas imágenes. Prueba con JPG o PNG equirectangulares (2:1).'); return; }
     photos = added.concat(photos);
-    favOnly = false;
     filter = { type: 'album', id: target };
     query = ''; $('searchInput').value = '';
     renderAdmin();
@@ -1211,7 +1128,31 @@
     var favBtn = $('btnFavViewer');
     favBtn.setAttribute('aria-pressed', String(p.fav));
     favBtn.textContent = p.fav ? '★ Favorita' : '☆ Favorito';
-    $('btnReturn').textContent = returnStage === 'orbit' ? 'Volver a órbita' : 'Volver al álbum';
+  }
+
+  /* Vacía de verdad los contenedores de vista. Nada de la vista anterior
+     queda en el DOM: ni visible, ni invisible interceptando el láser.
+     Los controles (#rig) viven fuera y nunca se recrean ni se apagan. */
+  function clearContainer(container) {
+    while (container.firstChild) container.removeChild(container.firstChild);
+  }
+  function clearViews() {
+    clearContainer(lobby);
+    clearContainer(menu);
+  }
+  /* Si el láser estaba apuntando a una entidad que acaba de desaparecer,
+     el cursor de A-Frame puede quedarse con esa referencia muerta y dejar
+     de responder. Al cambiar de vista se limpia ese estado. */
+  function resetPointers() {
+    document.querySelectorAll('[raycaster]').forEach(function (el) {
+      var cursor = el.components && el.components.cursor;
+      if (!cursor) return;
+      try {
+        if (cursor.clearCurrentIntersection) cursor.clearCurrentIntersection();
+      } catch (e) { /* seguimos limpiando a mano */ }
+      cursor.intersectedEl = null;
+      cursor.cursorDownEl = null;
+    });
   }
 
   function openStage(kind, id) {
@@ -1221,6 +1162,8 @@
     hud.hidden = false;
     document.body.classList.add('in-viewer');
     togglePanel(false);
+    clearViews();
+    resetPointers();
     if (kind === 'photo') {
       var p = photoById(id || currentId) || photos[0];
       if (!p) { showToast('Sube una foto 360 para entrar en ella.'); return; }
@@ -1228,21 +1171,21 @@
       if (collectionPhotos(vrAlbum).indexOf(p) === -1) vrAlbum = p.album;
       lobbyAlbum = vrAlbum;
       var list = contextList(p);
-      vrPage = Math.floor(Math.max(0, list.indexOf(p)) / 12);
       lobbyPage = Math.floor(Math.max(0, list.indexOf(p)) / 8);
+      /* Brillo original: blanco y opacidad completa, sin velo */
+      sky.setAttribute('material', 'color', '#ffffff');
       sky.setAttribute('material', 'opacity', '1');
       showPhotoInSky(p, false);
+      menuVisible = !inVR; /* en VR la vista empieza limpia */
+      menuPinned = false;
       buildPanel();
     }
     if (kind === 'lobby') {
+      menuVisible = false;
+      menuPinned = false;
       if (id === 'home') lobbyView = 'home';
       else if (id === 'album') lobbyView = 'album';
       buildLobby();
-    }
-    if (kind === 'orbit') {
-      if (id) orbitCollection = id;
-      orbitHover = 0;
-      buildOrbit();
     }
     applyStage();
     fitStage();
@@ -1252,7 +1195,6 @@
     vrAlbum = filter.type === 'fav' ? '__fav' : filter.type === 'album' ? filter.id : '__all';
     lobbyAlbum = vrAlbum;
     lobbyView = 'album';
-    returnStage = 'lobby';
     openStage('photo', id);
   }
 
@@ -1267,44 +1209,38 @@
     var isPhoto = stage === 'photo';
     sky.setAttribute('visible', isPhoto);
     env.setAttribute('visible', !isPhoto);
-    lobby.setAttribute('visible', stage === 'lobby');
-    orbit.setAttribute('visible', stage === 'orbit');
-    setContainerClickable(lobby, stage === 'lobby');
-    setContainerClickable(orbit, stage === 'orbit');
-    if (!isPhoto) setMenu(false);
-    else setMenu(!inVR);
-    /* HUD plano según el modo */
-    $('btnPrev').hidden = $('btnNext').hidden = $('btnMenu').hidden = !isPhoto;
+    lobby.setAttribute('visible', !isPhoto);
+    /* Solo los clicables de la vista actual existen; esto además apaga
+       los del menú cuando está oculto dentro de la foto. */
+    setContainerClickable(lobby, !isPhoto);
+    if (!isPhoto) setContainerClickable(menu, false);
+    else applyMenuVisibility();
+    $('btnMenu').setAttribute('aria-pressed', String(menuVisible));
+    $('btnMenuLabel').textContent = menuVisible ? 'Ocultar menú' : 'Mostrar menú';
+    /* HUD plano según el modo: solo botones que hacen algo aquí */
+    var p = photoById(currentId);
+    var many = isPhoto && p && contextList(p).length > 1;
+    $('btnPrev').hidden = $('btnNext').hidden = !many;
+    $('btnMenu').hidden = !isPhoto;
     $('btnFavViewer').hidden = $('btnReturn').hidden = !isPhoto;
-    $('btnHomeViewer').hidden = stage === 'lobby' && lobbyView === 'home';
-    $('btnLobby').hidden = stage === 'lobby' && lobbyView === 'home';
-    $('btnLobby').textContent = stage === 'lobby' ? 'Inicio' : 'Lobby';
-    $('btnOrbit').hidden = stage === 'orbit';
+    $('btnHomeViewer').hidden = !isPhoto && lobbyView === 'home';
     $('btnViewerVR').hidden = inVR;
     if (isPhoto) updateNow();
-    else if (stage === 'orbit') {
-      $('nowName').textContent = 'Modo órbita';
-      $('nowCount').textContent = '';
-      $('nowAlbum').textContent = 'Inicio / Órbita / ' + collectionName(orbitCollection);
-    } else {
-      $('nowName').textContent = lobbyView === 'home' ? 'Inicio' : collectionName(lobbyAlbum);
+    else {
+      $('nowName').textContent = lobbyView === 'home' ? 'Tus álbumes' : collectionName(lobbyAlbum);
       $('nowCount').textContent = '';
       $('nowAlbum').textContent = lobbyView === 'home'
         ? 'Inicio / Álbumes'
         : 'Inicio / Álbumes / ' + collectionName(lobbyAlbum);
     }
     $('viewerHint').innerHTML =
-      stage === 'lobby'
+      !isPhoto
         ? (lobbyView === 'home'
-            ? 'Elige una carpeta flotante: Todas, Favoritos o un álbum · <b>Modo órbita</b> pone tus fotos a girar a tu alrededor'
-            : 'Toca una foto para entrar en ella · abajo: página, orden y filtro · <b>Inicio</b> vuelve a las carpetas') +
+            ? 'Elige un álbum flotante para ver sus fotos'
+            : 'Toca una foto para entrar en ella · <b>Inicio</b> vuelve a los álbumes') +
           '<span class="vr-line">En VR apunta con el láser <b>cian</b> (derecho) o <b>naranja</b> (izquierdo) y dispara · <b>grip</b> o <b>B/Y</b> = atrás</span>'
-      : stage === 'orbit'
-        ? 'Tus fotos 360 orbitando como esferas con nombre · al apuntar a una, la rotación se pausa · tócala para entrar' +
-          '<span class="vr-line">Menú de abajo: pausa, velocidad, acercar/alejar, Todas/Favoritos · <b>grip</b> o <b>B/Y</b> vuelve al lobby</span>'
-        : 'Arrastra para mirar alrededor · Teclas <b>← →</b> cambian de foto · <b>M</b> álbumes · <b>F</b> favorito · <b>Esc</b> atrás' +
-          '<span class="vr-line">En VR la vista va limpia: <b>mantén el gatillo izquierdo</b> para el menú completo · <b>grip</b> o <b>B/Y</b> regresa a ' +
-          (returnStage === 'orbit' ? 'la órbita' : 'tu álbum') + '</span>';
+        : 'Arrastra para mirar alrededor · Teclas <b>← →</b> cambian de foto · <b>M</b> menú · <b>F</b> favorito · <b>Esc</b> atrás' +
+          '<span class="vr-line">En VR la vista va limpia: <b>mantén el gatillo izquierdo</b> para el menú (o fíjalo con <b>A/X</b>) y elige con el láser derecho · <b>grip</b> o <b>B/Y</b> regresa a tu álbum</span>';
     updateLasers();
     refreshRaycasters();
   }
@@ -1314,10 +1250,18 @@
       el.classList.toggle('vr-off', !on);
     });
   }
-  function refreshRaycasters() {
+  /* El raycaster cachea su lista de objetos: se refresca al momento y otra
+     vez en el siguiente cuadro, cuando A-Frame ya terminó de montar las
+     entidades nuevas. Así el láser siempre apunta a la vista actual. */
+  function refreshRaycastersNow() {
     document.querySelectorAll('[raycaster]').forEach(function (el) {
       if (el.components && el.components.raycaster) el.components.raycaster.refreshObjects();
     });
+  }
+  function refreshRaycasters() {
+    refreshRaycastersNow();
+    if (window.requestAnimationFrame) requestAnimationFrame(refreshRaycastersNow);
+    setTimeout(refreshRaycastersNow, 60);
   }
   function closeViewer() {
     if (inVR && scene.exitVR) scene.exitVR();
@@ -1326,12 +1270,12 @@
     admin.hidden = false;
     document.body.classList.remove('in-viewer');
     setMenu(false);
+    clearViews();
+    resetPointers();
     lobby.setAttribute('visible', false);
-    orbit.setAttribute('visible', false);
     env.setAttribute('visible', false);
     sky.setAttribute('visible', false);
-    setContainerClickable(lobby, false);
-    setContainerClickable(orbit, false);
+    refreshRaycasters();
     renderAdmin();
   }
   function exitToGallery() {
@@ -1347,11 +1291,8 @@
     lastBackAt = now;
     blip(620);
     if (stage === 'photo') {
-      if (returnStage === 'orbit') openStage('orbit', orbitCollection);
-      else { lobbyView = 'album'; openStage('lobby', 'album'); }
-    } else if (stage === 'orbit') {
-      lobbyAlbum = orbitCollection; vrAlbum = orbitCollection;
-      lobbyView = 'album'; openStage('lobby', 'album');
+      lobbyView = 'album';
+      openStage('lobby', 'album');
     } else if (lobbyView === 'album') {
       openStage('lobby', 'home');
     } else {
@@ -1370,43 +1311,56 @@
     showToast(p.fav ? '“' + p.name + '” quedó en Favoritos.' : '“' + p.name + '” salió de Favoritos.');
   });
 
-  /* Transición de acercamiento: fundido a negro breve y dentro de la foto */
-  function transitionToPhoto(id, fromStage) {
-    returnStage = fromStage || 'lobby';
+  /* Transición breve al entrar en una foto. Con red de seguridad: pase lo
+     que pase, el velo se retira y los clics vuelven a responder. */
+  function transitionToPhoto(id) {
     if (reducedMotion || !window.AFRAME) { openStage('photo', id); return; }
     transitioning = true;
     var fade = $('fadeSphere');
     fade.setAttribute('visible', true);
+    var done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      fade.setAttribute('material', 'opacity', '0');
+      fade.setAttribute('visible', false);
+      transitioning = false;
+    }
+    setTimeout(finish, 1400);
     var start = null;
     function fadeIn(ts) {
+      if (done) return;
       if (!start) start = ts;
-      var t = Math.min(1, (ts - start) / 340);
-      fade.setAttribute('material', 'opacity', String(t * 0.94));
+      var t = Math.min(1, (ts - start) / 300);
+      fade.setAttribute('material', 'opacity', String(t * 0.92));
       if (t < 1) { requestAnimationFrame(fadeIn); return; }
       openStage('photo', id);
       start = null;
       requestAnimationFrame(fadeOut);
     }
     function fadeOut(ts) {
+      if (done) return;
       if (!start) start = ts;
-      var t = Math.min(1, (ts - start) / 420);
-      fade.setAttribute('material', 'opacity', String((1 - t) * 0.94));
+      var t = Math.min(1, (ts - start) / 380);
+      fade.setAttribute('material', 'opacity', String((1 - t) * 0.92));
       if (t < 1) { requestAnimationFrame(fadeOut); return; }
-      fade.setAttribute('visible', false);
-      transitioning = false;
+      finish();
     }
     requestAnimationFrame(fadeIn);
   }
-  function selectPhoto(id, fromStage) {
+  function selectPhoto(id) {
     var p = photoById(id);
     if (!p || transitioning) return;
     blip();
-    if (stage !== 'photo') { transitionToPhoto(id, fromStage || stage); return; }
+    if (stage !== 'photo') { transitionToPhoto(id); return; }
     if (id === currentId) return;
     currentId = id;
+    var list = contextList(p);
+    lobbyPage = Math.floor(Math.max(0, list.indexOf(p)) / 8);
     updateNow();
     showPhotoInSky(p, true);
-    buildPanel(); /* refresca el marco de la foto actual */
+    buildPanel(); /* refresca el título y el favorito del menú */
+    applyStage();
   }
   function stepPhoto(dir) {
     var p = photoById(currentId);
@@ -1414,7 +1368,6 @@
     var list = contextList(p);
     if (list.length < 2) return;
     var next = list[(list.indexOf(p) + dir + list.length) % list.length];
-    vrPage = Math.floor(list.indexOf(next) / 12);
     selectPhoto(next.id);
   }
   $('btnPrev').addEventListener('click', function () { stepPhoto(-1); });
@@ -1428,7 +1381,7 @@
     else if (e.key === 'Escape') goBack();
   });
 
-  /* ---------- Panel curvo de álbumes (VR y pantalla) ---------- */
+  /* ---------- Piezas holográficas (VR y pantalla) ---------- */
   function textTexture(text, opts) {
     opts = opts || {};
     var w = opts.w || 512, h = opts.h || 64;
@@ -1507,7 +1460,7 @@
     var bg = el('a-plane', { width: w, height: h,
       material: { shader: 'flat', color: opts.active ? '#07304a' : '#020a16',
         transparent: true, opacity: opts.disabled ? 0.45 : 0.9 } }, group);
-    if (!opts.disabled) bg.setAttribute('class', 'vr-click');
+    if (!opts.disabled) { bg.setAttribute('class', 'vr-click'); bg.dataset.action = text; }
     el('a-plane', { width: w * 0.92, height: 0.012, position: '0 ' + (h / 2 - 0.014) + ' 0.004',
       material: { shader: 'flat', color: accent, transparent: true, opacity: opts.disabled ? 0.25 : 0.85 } }, group);
     if (opts.active) {
@@ -1540,168 +1493,59 @@
         glow.setAttribute('material', { shader: 'flat', src: glowTexture(), color: accent,
           transparent: true, opacity: 0, blending: 'additive', depthWrite: false });
       });
-      bg.addEventListener('click', guardedClick(onClick));
+      bg.addEventListener('click', function () { if (bg.isConnected) guardedClick(onClick)(); });
     }
     if (!reducedMotion) group.setAttribute('pop-in', { delay: opts.delay || 0 });
     return group;
   }
 
+  /* Menú holográfico dentro de la foto (gatillo izquierdo en VR, botón
+     «Menú» en pantalla plana): anterior/siguiente, favorito, volver al
+     álbum, inicio y salir. Nada más: cada botón funciona. */
   function buildPanel() {
     if (!window.AFRAME) return;
-    while (menu.firstChild) menu.removeChild(menu.firstChild);
+    clearContainer(menu);
     var current = photoById(currentId);
-    var list = collectionPhotos(vrAlbum);
-    var pages = Math.max(1, Math.ceil(list.length / 12));
-    if (vrPage >= pages) vrPage = pages - 1;
-    if (vrPage < 0) vrPage = 0;
+    if (!current) return;
+    var list = contextList(current);
+    var idx = list.indexOf(current);
 
-    var backdrop = el('a-plane', { width: 4.2, height: 3.0, position: '0 0 -0.1',
-      material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.72 } }, menu);
-    el('a-plane', { width: 4.26, height: 3.06, position: '0 0 -0.12',
-      material: { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.22 } }, menu);
-    addCorners(menu, 4.2, 3.0, -0.05, '#22d3ee', 0.22, 0.02);
-    addCorners(menu, 4.02, 2.82, -0.05, '#fb923c', 0.13, 0.012);
+    el('a-plane', { width: 3.3, height: 1.62, position: '0 0 -0.06',
+      material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.78 } }, menu);
+    addCorners(menu, 3.3, 1.62, -0.02, '#22d3ee', 0.18, 0.018);
+    var title = labelPlane(current.name, 3.0, 0.24, { w: 1500, h: 120, size: 64, weight: 800,
+      color: '#ffffff', font: '"Orbitron", "Rajdhani", sans-serif', upper: true, spacing: 2 });
+    title.setAttribute('position', '0 0.58 0');
+    menu.appendChild(title);
+    var sub = labelPlane(collectionName(vrAlbum) + (list.length > 1 ? ' · foto ' + (idx + 1) + ' de ' + list.length : ''),
+      2.6, 0.16, { w: 1300, h: 80, size: 46, weight: 650, color: '#8fd8ea' });
+    sub.setAttribute('position', '0 0.36 0');
+    menu.appendChild(sub);
 
-    /* Migas de pan + salidas siempre visibles */
-    var crumbHome = panelButton('⌂ Inicio', 0.66, 0.18, { size: 38 }, function () {
-      blip(); openStage('lobby', 'home');
-    });
-    crumbHome.setAttribute('position', '-1.68 1.32 0.01'); menu.appendChild(crumbHome);
-    var crumbAlbums = panelButton('Álbumes', 0.66, 0.18, { size: 38 }, function () {
-      blip(); lobbyView = 'album'; lobbyAlbum = vrAlbum; openStage('lobby', 'album');
-    });
-    crumbAlbums.setAttribute('position', '-0.95 1.32 0.01'); menu.appendChild(crumbAlbums);
-    var crumbHere = labelPlane('› ' + collectionName(vrAlbum) + (current ? ' › ' + current.name : ''),
-      1.55, 0.15, { w: 930, h: 90, size: 40, weight: 700, color: '#ffffff',
-        font: '"Orbitron", sans-serif', upper: true, spacing: 1 });
-    crumbHere.setAttribute('position', '0.28 1.32 0'); menu.appendChild(crumbHere);
-    var orbitBtn = panelButton('Órbita', 0.56, 0.18, { size: 38, accent: true }, function () {
-      blip(); openStage('orbit', vrAlbum);
-    });
-    orbitBtn.setAttribute('position', '1.72 1.32 0.01'); menu.appendChild(orbitBtn);
-
-    /* Pestañas: Todas, Favoritos y álbumes (ventana de 5) */
-    var tabs = collections();
-    var maxTabs = 5, startTab = 0;
-    var activeIdx = Math.max(0, tabs.findIndex(function (a) { return a.id === vrAlbum; }));
-    if (tabs.length > maxTabs) startTab = Math.min(Math.max(0, activeIdx - 2), tabs.length - maxTabs);
-    var shown = tabs.slice(startTab, startTab + maxTabs);
-    var tabW = 0.76, tabsWidth = shown.length * (tabW + 0.07) - 0.07;
-    shown.forEach(function (a, i) {
-      var x = -tabsWidth / 2 + tabW / 2 + i * (tabW + 0.07);
-      var count = a.id === '__all' ? photos.length
-        : a.id === '__fav' ? photos.filter(function (q) { return q.fav; }).length
-        : albumPhotos(a.id).length;
-      var tab = panelButton(a.name + ' · ' + count, tabW, 0.18,
-        { active: a.id === vrAlbum, size: 36, delay: i * 40 }, function () {
-          blip(); setCollection(a.id); buildPanel();
-        });
-      tab.setAttribute('position', x.toFixed(3) + ' 1.04 0.01');
-      menu.appendChild(tab);
-    });
-
-    /* Orden y filtro */
-    var sortBtns = [
-      { text: 'Recientes', active: sortMode === 'recent', fn: function () { sortMode = 'recent'; buildPanel(); } },
-      { text: 'Nombre', active: sortMode === 'name', fn: function () { sortMode = 'name'; buildPanel(); } }
-    ];
-    sortBtns.forEach(function (b, i) {
-      var btn = panelButton(b.text, 0.72, 0.16, { active: b.active, size: 36 }, function () { blip(); b.fn(); });
-      btn.setAttribute('position', (-1.62 + i * 0.8) + ' 0.79 0.01');
-      menu.appendChild(btn);
-    });
-    var favFilterBtn = panelButton(favOnly ? '★ Solo favoritos' : '☆ Solo favoritos', 0.98, 0.16,
-      { active: favOnly, size: 36, accent: true }, function () { blip(); favOnly = !favOnly; vrPage = 0; buildPanel(); });
-    favFilterBtn.setAttribute('position', '0.02 0.79 0.01'); menu.appendChild(favFilterBtn);
-    var info = labelPlane(list.length + (list.length === 1 ? ' foto' : ' fotos') + ' · página ' + (vrPage + 1) + ' de ' + pages,
-      1.25, 0.13, { w: 750, h: 78, size: 38, weight: 600, color: '#8fd8ea' });
-    info.setAttribute('position', '1.32 0.79 0'); menu.appendChild(info);
-
-    /* Cuadrícula 4 x 3 */
-    var colX = [-1.5, -0.5, 0.5, 1.5];
-    var rowY = [0.42, -0.1, -0.62];
-    var pagePhotos = list.slice(vrPage * 12, vrPage * 12 + 12);
-    if (!pagePhotos.length) {
-      var emptyLabel = labelPlane(favOnly ? 'Sin favoritos aquí. Quita el filtro ★ para ver todo.' : 'Esta carpeta está vacía. Sube fotos desde la galería.',
-        3.0, 0.18, { w: 1500, h: 90, size: 42, weight: 600, color: '#9fd8e8' });
-      emptyLabel.setAttribute('position', '0 -0.1 0');
-      menu.appendChild(emptyLabel);
-      if (favOnly) {
-        var clearBtn = panelButton('Ver todas', 0.8, 0.19, { active: true, size: 40 }, function () {
-          blip(); favOnly = false; buildPanel();
-        });
-        clearBtn.setAttribute('position', '0 -0.42 0.01'); menu.appendChild(clearBtn);
-      }
+    var rows = [];
+    var row1 = [];
+    if (list.length > 1) {
+      row1.push({ text: '‹ Anterior', w: 0.98, fn: function () { stepPhoto(-1); } });
+      row1.push({ text: 'Siguiente ›', w: 1.04, fn: function () { stepPhoto(1); } });
     }
-    pagePhotos.forEach(function (p, i) {
-      var col = i % 4, row = Math.floor(i / 4);
-      var x = colX[col], y = rowY[row];
-      var z = 0.16 * Math.pow(Math.abs(x) / 1.5, 2);
-      var rotY = -Math.atan2(x, 3.4) * 180 / Math.PI;
-      var group = document.createElement('a-entity');
-      group.setAttribute('position', x + ' ' + y + ' ' + z);
-      group.setAttribute('rotation', '0 ' + rotY.toFixed(2) + ' 0');
-      var isCurrent = p.id === currentId;
-      var frame = el('a-plane', { width: 0.9, height: 0.47, position: '0 0 -0.006',
-        material: { shader: 'flat', transparent: true,
-          color: isCurrent ? '#fb923c' : '#0e7490', opacity: isCurrent ? 1 : 0.8 } }, group);
-      var thumb = el('a-plane', { width: 0.86, height: 0.43, 'class': 'vr-click',
-        material: { shader: 'flat', src: p.thumb } }, group);
-      addCorners(group, 0.94, 0.51, 0.006, isCurrent ? '#fb923c' : '#22d3ee', 0.09, 0.012);
-      var label = labelPlane((p.fav ? '★ ' : '') + p.name, 0.86, 0.09,
-        { w: 688, h: 72, size: 36, weight: 650, color: isCurrent ? '#fed7aa' : '#eaf6fb' });
-      label.setAttribute('position', '0 -0.285 0');
-      group.appendChild(label);
-      thumb.addEventListener('mouseenter', function () {
-        group.setAttribute('scale', '1.08 1.08 1.08');
-        frame.setAttribute('material', { shader: 'flat', color: '#ffffff', transparent: true, opacity: 1 });
+    row1.push({ text: current.fav ? '★ Favorita' : '☆ Favorito', w: 1.0, accent: true,
+      active: current.fav, fn: function () { $('btnFavViewer').click(); } });
+    rows.push(row1);
+    rows.push([
+      { text: 'Volver al álbum', w: 1.24, active: true, fn: goBack },
+      { text: '⌂ Inicio', w: 0.86, fn: function () { blip(); openStage('lobby', 'home'); } },
+      { text: inVR ? 'Salir de VR' : 'Galería', w: 0.94, accent: true, fn: exitToGallery }
+    ]);
+    rows.forEach(function (items, r) {
+      var total = items.reduce(function (sum, it) { return sum + it.w + 0.08; }, -0.08);
+      var x = -total / 2, y = r === 0 ? 0.02 : -0.42;
+      items.forEach(function (it, i) {
+        var btn = panelButton(it.text, it.w, 0.26,
+          { size: 44, accent: !!it.accent, active: !!it.active, delay: i * 40 }, it.fn);
+        btn.setAttribute('position', (x + it.w / 2).toFixed(3) + ' ' + y + ' 0.01');
+        x += it.w + 0.08;
+        menu.appendChild(btn);
       });
-      thumb.addEventListener('mouseleave', function () {
-        group.setAttribute('scale', '1 1 1');
-        frame.setAttribute('material', { shader: 'flat', transparent: true,
-          color: isCurrent ? '#fb923c' : '#0e7490', opacity: isCurrent ? 1 : 0.8 });
-      });
-      thumb.addEventListener('click', guardedClick(function () { selectPhoto(p.id); }));
-      if (!reducedMotion) group.setAttribute('pop-in', { delay: i * 35 });
-      menu.appendChild(group);
-    });
-
-    /* Paginación */
-    var prevPage = panelButton('‹ Página', 0.72, 0.17, { disabled: vrPage === 0, size: 38 }, function () {
-      blip(); vrPage--; buildPanel();
-    });
-    prevPage.setAttribute('position', '-1.62 -1.02 0.01'); menu.appendChild(prevPage);
-    for (var d = 0; d < Math.min(pages, 9); d++) {
-      (function (page) {
-        var dot = el('a-circle', { radius: page === vrPage ? 0.035 : 0.024,
-          position: (-0.55 + d * 0.14) + ' -1.02 0.01', 'class': 'vr-click',
-          material: { shader: 'flat', color: page === vrPage ? '#fb923c' : '#155e75', transparent: true, opacity: 0.95 } }, menu);
-        dot.addEventListener('click', guardedClick(function () { blip(); vrPage = page; buildPanel(); }));
-      })(d);
-    }
-    var nextPage = panelButton('Página ›', 0.72, 0.17, { disabled: vrPage >= pages - 1, size: 38 }, function () {
-      blip(); vrPage++; buildPanel();
-    });
-    nextPage.setAttribute('position', '1.62 -1.02 0.01'); menu.appendChild(nextPage);
-
-    /* Acciones de la foto: nunca sin salida */
-    var actions = [
-      { text: '‹ Anterior', w: 0.72, fn: function () { stepPhoto(-1); } },
-      { text: 'Siguiente ›', w: 0.78, fn: function () { stepPhoto(1); } },
-      { text: current && current.fav ? '★ Favorita' : '☆ Favorito', w: 0.78, accent: true,
-        active: !!(current && current.fav), fn: function () { $('btnFavViewer').click(); } },
-      { text: returnStage === 'orbit' ? 'Volver a órbita' : 'Volver al álbum', w: 1.02, active: true, fn: goBack },
-      { text: soundOn ? 'Sonido sí' : 'Sonido no', w: 0.72, fn: function () { toggleSound(); buildPanel(); } },
-      { text: inVR ? 'Salir de VR' : 'Galería', w: 0.72, accent: true, fn: exitToGallery }
-    ];
-    var totalW = actions.reduce(function (sum, a) { return sum + a.w + 0.06; }, -0.06);
-    var ax = -totalW / 2;
-    actions.forEach(function (a, i) {
-      var btn = panelButton(a.text, a.w, 0.19,
-        { size: 36, accent: !!a.accent, active: !!a.active, delay: i * 40 }, a.fn);
-      btn.setAttribute('position', (ax + a.w / 2).toFixed(3) + ' -1.34 0.01');
-      ax += a.w + 0.06;
-      menu.appendChild(btn);
     });
 
     applyMenuVisibility();
@@ -1721,7 +1565,7 @@
     applyMenuVisibility();
     if (typeof updateLasers === 'function' && inViewer) updateLasers();
     $('btnMenu').setAttribute('aria-pressed', String(visible));
-    $('btnMenuLabel').textContent = visible ? 'Ocultar álbumes' : 'Mostrar álbumes';
+    $('btnMenuLabel').textContent = visible ? 'Ocultar menú' : 'Mostrar menú';
   }
   $('btnMenu').addEventListener('click', function () { setMenu(!menuVisible); });
 
@@ -1730,7 +1574,6 @@
     if (inVR) {
       menu.setAttribute('scale', '1 1 1');
       lobby.setAttribute('position', '0 0 0');
-      orbit.setAttribute('position', '0 0 0');
       return;
     }
     var aspect = window.innerWidth / Math.max(1, window.innerHeight);
@@ -1738,11 +1581,6 @@
     menu.setAttribute('scale', s + ' ' + s + ' ' + s);
     var back = aspect >= 1.15 ? 0 : (aspect >= 0.8 ? -1.5 : -3.1);
     lobby.setAttribute('position', '0 0 ' + back);
-    orbit.setAttribute('position', '0 0 ' + (back * 0.7));
-    if (orbitDockEl) {
-      var ds = aspect >= 0.8 ? 1 : 0.8;
-      orbitDockEl.setAttribute('scale', ds + ' ' + ds + ' ' + ds);
-    }
   }
   window.addEventListener('resize', fitStage);
 
@@ -1765,7 +1603,7 @@
       }
     });
     left.addEventListener('triggerup', function () {
-      if (inVR && stage === 'photo') {
+      if (inVR && stage === 'photo' && !menuPinned) {
         suppressClick = true;
         setTimeout(function () { suppressClick = false; }, 260);
         setMenu(false);
@@ -1778,10 +1616,23 @@
     });
     right.addEventListener('bbuttondown', function () { if (inVR) goBack(); });
     left.addEventListener('ybuttondown', function () { if (inVR) goBack(); });
+    /* A (derecho) / X (izquierdo): fija o suelta el menú dentro de la
+       foto, para no tener que mantener apretado el gatillo izquierdo. */
+    function togglePinnedMenu() {
+      if (!inVR || stage !== 'photo') return;
+      menuPinned = !menuPinned;
+      setMenu(menuPinned);
+      blip(menuPinned ? 980 : 700);
+    }
+    right.addEventListener('abuttondown', togglePinnedMenu);
+    left.addEventListener('xbuttondown', togglePinnedMenu);
     scene.addEventListener('enter-vr', function () {
       inVR = true;
       fitStage();
-      if (inViewer) applyStage(); /* en foto la vista empieza limpia */
+      if (inViewer) {
+        if (stage === 'photo') { menuVisible = false; menuPinned = false; } /* vista limpia */
+        applyStage();
+      }
     });
     scene.addEventListener('exit-vr', function () {
       inVR = false;
@@ -1790,7 +1641,10 @@
       if (pendingExitToGallery) {
         pendingExitToGallery = false;
         closeViewer();
-      } else if (inViewer) applyStage();
+      } else if (inViewer) {
+        if (stage === 'photo') menuVisible = true; /* en plano el menú se ve */
+        applyStage();
+      }
       updateDiag();
     });
   }
@@ -2078,19 +1932,7 @@
   $('btnViewerVR').addEventListener('click', function () { enterImmersion(stage); });
   $('btnGateVR').addEventListener('click', function () { gateDismissed = true; enterImmersion('lobby'); });
   $('btnGateFlat').addEventListener('click', function () { gateDismissed = true; $('vrGate').hidden = true; });
-  $('btnOrbitAdmin').addEventListener('click', function () { favOnly = false; openStage('orbit', '__all'); });
   $('btnLobbyFlat').addEventListener('click', function () { openStage('lobby', 'home'); });
-  $('btnToolbarOrbit').addEventListener('click', function () {
-    openStage('orbit', filter.type === 'fav' ? '__fav' : filter.type === 'album' ? filter.id : '__all');
-  });
-  $('btnToolbarLobby').addEventListener('click', function () { openStage('lobby', 'home'); });
-  $('btnLobby').addEventListener('click', function () {
-    if (stage === 'lobby') openStage('lobby', 'home');
-    else { lobbyAlbum = stage === 'photo' ? vrAlbum : orbitCollection; lobbyView = 'album'; openStage('lobby', 'album'); }
-  });
-  $('btnOrbit').addEventListener('click', function () {
-    openStage('orbit', stage === 'photo' ? vrAlbum : lobbyAlbum);
-  });
 
   /* Sonido sutil de interfaz al seleccionar, con botón para silenciar */
   var audioCtx = null;
@@ -2158,15 +2000,6 @@
         var ease = 1 + (c + 1) * u * u * u + c * u * u; /* easeOutBack */
         var sc = 0.55 + 0.45 * ease;
         this.el.object3D.scale.set(sc, sc, sc);
-      }
-    });
-    /* Rotación orbital: se pausa con el menú o al apuntar a una esfera */
-    AFRAME.registerComponent('orbit-spin', {
-      schema: { speed: { default: 5 } },
-      tick: function (time, delta) {
-        if (stage !== 'orbit' || orbitPaused || orbitHover > 0) return;
-        var f = (reducedMotion ? 0.25 : 1) * ORBIT_SPEEDS[orbitSpeedIdx].factor;
-        this.el.object3D.rotation.y += this.data.speed * f * Math.min(delta, 50) / 1000 * Math.PI / 180;
       }
     });
     AFRAME.registerComponent('glow-pulse', {
@@ -2408,13 +2241,9 @@
     el('a-plane', { width: opts.w, height: opts.h, position: '0 0 -0.004',
       material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.92 } }, group);
     var img = el('a-plane', { width: opts.w, height: opts.h, 'class': 'vr-click',
-      material: opts.src ? { shader: 'flat', src: opts.src, transparent: true, opacity: 0.97 }
+      material: opts.src ? { shader: 'flat', src: opts.src, color: '#ffffff' }
                          : { shader: 'flat', color: '#07304a', transparent: true, opacity: 0.92 } }, group);
-    el('a-plane', { width: opts.w, height: opts.h, position: '0 0 0.003',
-      material: { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.06,
-        blending: 'additive', depthWrite: false } }, group);
-    el('a-plane', { width: opts.w, height: 0.13, position: '0 ' + (-opts.h / 2 + 0.065) + ' 0.004',
-      material: { shader: 'flat', color: '#00040a', transparent: true, opacity: 0.55 } }, group);
+    img.dataset.label = opts.label;
     addCorners(group, opts.w + 0.1, opts.h + 0.1, 0.008, opts.active ? '#fb923c' : '#22d3ee', 0.11, 0.014);
     if (opts.fav) {
       var star = labelPlane('★', 0.16, 0.16, { w: 128, h: 128, size: 84, weight: 800,
@@ -2447,7 +2276,7 @@
         color: opts.active ? '#fb923c' : '#22d3ee', transparent: true,
         opacity: opts.active ? 0.34 : 0.15, blending: 'additive', depthWrite: false });
     });
-    img.addEventListener('click', guardedClick(opts.onClick));
+    img.addEventListener('click', function () { if (img.isConnected) guardedClick(opts.onClick)(); });
     group.setAttribute('holo-float', { phase: opts.phase || 0, amp: 0.028 });
     if (!reducedMotion) group.setAttribute('pop-in', { delay: opts.delay || 0 });
     return group;
@@ -2473,447 +2302,109 @@
     });
     return total;
   }
-  /* Menú lateral holográfico (paredes de la Grid) */
-  function sideMenu(parent, x, rotY, title, items) {
-    var group = document.createElement('a-entity');
-    group.setAttribute('position', x + ' 1.52 -1.7');
-    group.setAttribute('rotation', '0 ' + rotY + ' 0');
-    var hgt = items.length * 0.26 + 0.42;
-    el('a-plane', { width: 1.02, height: hgt, position: '0 0 -0.05',
-      material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.7 } }, group);
-    addCorners(group, 1.02, hgt, -0.02, '#22d3ee', 0.13, 0.013);
-    var head = labelPlane(title, 0.92, 0.14, { w: 640, h: 84, size: 42, weight: 700,
-      color: '#a5f3fc', font: '"Orbitron", sans-serif', upper: true, spacing: 2 });
-    head.setAttribute('position', '0 ' + (hgt / 2 - 0.17) + ' 0');
-    group.appendChild(head);
-    items.forEach(function (it, i) {
-      var btn = panelButton(it.text, 0.86, 0.19,
-        { size: 37, active: !!it.active, accent: !!it.accent, delay: i * 45 }, it.fn);
-      btn.setAttribute('position', '0 ' + (hgt / 2 - 0.46 - i * 0.26) + ' 0.01');
-      group.appendChild(btn);
-    });
-    parent.appendChild(group);
-    return group;
+  function rebuildLobby() {
+    menuVisible = false;
+    menuPinned = false;
+    clearContainer(menu);
+    resetPointers();
+    buildLobby();
+    applyStage();
   }
-  function rebuildLobby() { buildLobby(); applyStage(); }
-  function randomPhoto() {
-    var list = collectionPhotos(lobbyAlbum);
-    if (!list.length) list = photos;
-    if (!list.length) return;
-    var p = list[Math.floor(Math.random() * list.length)];
-    vrAlbum = lobbyAlbum;
-    selectPhoto(p.id, 'lobby');
-  }
-  function lobbySideMenus() {
-    sideMenu(lobby, -3.15, 62, 'Navegación', [
-      { text: '⌂ Inicio', active: lobbyView === 'home', fn: function () { blip(); openStage('lobby', 'home'); } },
-      { text: 'Todas', active: lobbyView === 'album' && lobbyAlbum === '__all',
-        fn: function () { blip(); setCollection('__all'); lobbyView = 'album'; rebuildLobby(); } },
-      { text: '★ Favoritos', active: lobbyView === 'album' && lobbyAlbum === '__fav', accent: true,
-        fn: function () { blip(); setCollection('__fav'); lobbyView = 'album'; rebuildLobby(); } },
-      { text: 'Modo órbita', accent: true, fn: function () { blip(); openStage('orbit', lobbyAlbum); } },
-      { text: inVR ? 'Salir de VR' : 'Galería', fn: exitToGallery }
-    ]);
-    sideMenu(lobby, 3.15, -62, 'Vista', [
-      { text: 'Recientes', active: sortMode === 'recent',
-        fn: function () { blip(); sortMode = 'recent'; rebuildLobby(); } },
-      { text: 'Por nombre', active: sortMode === 'name',
-        fn: function () { blip(); sortMode = 'name'; rebuildLobby(); } },
-      { text: favOnly ? '★ Filtro sí' : '☆ Filtro fav', active: favOnly, accent: true,
-        fn: function () { blip(); favOnly = !favOnly; lobbyPage = 0; rebuildLobby(); } },
-      { text: soundOn ? 'Sonido sí' : 'Sonido no',
-        fn: function () { toggleSound(); rebuildLobby(); } },
-      { text: 'Aleatoria', fn: function () { randomPhoto(); } }
-    ]);
-  }
-  function lobbyHeader() {
-    var title = labelPlane('360cloud', 1.9, 0.4, { w: 900, h: 190, size: 122, weight: 800,
-      color: '#ffffff', font: '"Orbitron", sans-serif', spacing: 6, glowBlur: 18 });
-    title.setAttribute('position', '0 3.22 -4.5');
+
+  /* ================= Lobby holográfico (solo álbumes) =================
+     Inicio: tarjetas de álbum en arco + salir.
+     Álbum: fotos en arco + paginación + inicio + salir.
+     Sin menús laterales, sin riel de carpetas, sin docks apilados:
+     nada se superpone y cada clicable pertenece a esta vista. */
+  function lobbyTitle(text, subText) {
+    var title = labelPlane(text, 2.6, 0.36, { w: 1300, h: 180, size: 104, weight: 800,
+      color: '#ffffff', font: '"Orbitron", sans-serif', upper: true, spacing: 5, glowBlur: 16 });
+    title.setAttribute('position', '0 2.95 -4.4');
     lobby.appendChild(title);
-    el('a-plane', { width: 2.3, height: 0.018, position: '0 2.98 -4.5',
+    el('a-plane', { width: 2.2, height: 0.018, position: '0 2.72 -4.4',
       material: { shader: 'flat', color: '#fb923c', transparent: true, opacity: 0.9,
         blending: 'additive', depthWrite: false } }, lobby);
-    var crumbs = [
-      { text: '⌂ Inicio', w: 0.68, active: lobbyView === 'home',
-        fn: function () { blip(); openStage('lobby', 'home'); } },
-      { text: 'Álbumes', w: 0.68, active: lobbyView === 'album',
-        fn: function () { blip(); lobbyView = 'album'; rebuildLobby(); } }
-    ];
-    if (lobbyView === 'album') {
-      crumbs.push({ text: collectionName(lobbyAlbum), w: 0.92, active: true, fn: function () { blip(); } });
-    }
-    buttonDock(lobby, crumbs, 2.78, -4.3);
+    var sub = labelPlane(subText, 3.4, 0.18, { w: 1500, h: 80, size: 46, weight: 650, color: '#a5f3fc' });
+    sub.setAttribute('position', '0 2.52 -4.4');
+    lobby.appendChild(sub);
   }
-
-  /* ================= Lobby holográfico =================
-     Inicio (carpetas) > álbum (fotos en arco) > foto, con migas,
-     menús laterales, dock inferior, orden, filtro y paginación. */
   function buildLobby() {
     if (!window.AFRAME) return;
-    while (lobby.firstChild) lobby.removeChild(lobby.firstChild);
-    lobbyHeader();
-    lobbySideMenus();
-    var tabs = collections();
+    clearContainer(lobby);
+    var exitItem = { text: inVR ? 'Salir de VR' : 'Galería', w: 0.92, accent: true, fn: exitToGallery };
 
     if (lobbyView === 'home') {
-      var maxCards = 6, startA = 0;
-      var activeIdx = Math.max(0, tabs.findIndex(function (a) { return a.id === lobbyAlbum; }));
-      if (tabs.length > maxCards) startA = Math.min(Math.max(0, activeIdx - 2), tabs.length - maxCards);
-      var shown = tabs.slice(startA, startA + maxCards);
-      var step = shown.length > 1 ? Math.min(20, 104 / (shown.length - 1)) : 0;
+      lobbyTitle('360cloud', 'Elige un álbum para ver sus fotos 360');
+      var tabs = collections();
+      var perPage = 6;
+      var pages = Math.max(1, Math.ceil(tabs.length / perPage));
+      if (homePage >= pages) homePage = pages - 1;
+      if (homePage < 0) homePage = 0;
+      var shown = tabs.slice(homePage * perPage, homePage * perPage + perPage);
+      var step = shown.length > 1 ? Math.min(21, 110 / (shown.length - 1)) : 0;
       shown.forEach(function (a, i) {
         var angle = (i - (shown.length - 1) / 2) * step;
-        var list = a.id === '__all' ? photos
-          : a.id === '__fav' ? photos.filter(function (q) { return q.fav; })
-          : albumPhotos(a.id);
+        var list = collectionPhotos(a.id);
         var card = holoCard({
-          position: arcPos(angle, 3.9, 1.92), rotY: (-angle).toFixed(2),
-          w: 1.06, h: 0.62, src: list.length ? list[0].thumb : null,
+          position: arcPos(angle, 3.9, 1.78), rotY: (-angle).toFixed(2),
+          w: 1.08, h: 0.62, src: list.length ? list[0].thumb : null,
           label: a.name, upper: true,
           sub: list.length + (list.length === 1 ? ' foto 360' : ' fotos 360'),
-          active: a.id === lobbyAlbum, phase: i * 0.9, delay: i * 70,
+          active: a.id === lobbyAlbum, phase: i * 0.9, delay: i * 60,
           onClick: function () { blip(); setCollection(a.id); lobbyView = 'album'; rebuildLobby(); }
         });
         lobby.appendChild(card);
       });
-      if (tabs.length > maxCards) {
-        buttonDock(lobby, [
-          { text: '‹ Carpetas', w: 0.85, fn: function () {
-              var idx = (activeIdx - 1 + tabs.length) % tabs.length;
-              blip(); setCollection(tabs[idx].id); rebuildLobby(); } },
-          { text: 'Carpetas ›', w: 0.85, fn: function () {
-              var idx = (activeIdx + 1) % tabs.length;
-              blip(); setCollection(tabs[idx].id); rebuildLobby(); } }
-        ], 1.18, -3.4);
+      var dock = [];
+      if (pages > 1) {
+        dock.push({ text: '‹ Álbumes', w: 0.92, fn: function () {
+          blip(); homePage = (homePage - 1 + pages) % pages; rebuildLobby(); } });
+        dock.push({ text: 'Álbumes ›', w: 0.92, fn: function () {
+          blip(); homePage = (homePage + 1) % pages; rebuildLobby(); } });
       }
-      var favCount = photos.filter(function (q) { return q.fav; }).length;
-      var info = labelPlane(photos.length + ' fotos · ' + albums.length + ' álbumes · ' + favCount +
-          ' favoritos — elige una carpeta para entrar',
-        3.4, 0.2, { w: 1500, h: 88, size: 44, weight: 600, color: '#a5f3fc' });
-      info.setAttribute('position', '0 1.14 -3.6');
-      lobby.appendChild(info);
-      buttonDock(lobby, [
-        { text: 'Modo órbita', w: 0.92, accent: true, active: true,
-          fn: function () { blip(); openStage('orbit', lobbyAlbum); } },
-        { text: '★ Favoritos', w: 0.92, accent: true,
-          fn: function () { blip(); setCollection('__fav'); lobbyView = 'album'; rebuildLobby(); } },
-        { text: 'Todas', w: 0.68, fn: function () { blip(); setCollection('__all'); lobbyView = 'album'; rebuildLobby(); } },
-        { text: 'Aleatoria', w: 0.82, fn: randomPhoto },
-        { text: soundOn ? 'Sonido sí' : 'Sonido no', w: 0.82, fn: function () { toggleSound(); rebuildLobby(); } },
-        { text: inVR ? 'Salir de VR' : 'Galería', w: 0.82, fn: exitToGallery }
-      ], 0.62, -3.15);
+      dock.push(exitItem);
+      buttonDock(lobby, dock, 0.72, -3.1);
       return;
     }
 
-    /* Vista de álbum: riel de carpetas + fotos en arco */
-    var maxRail = 6, startR = 0;
-    var railIdx = Math.max(0, tabs.findIndex(function (a) { return a.id === lobbyAlbum; }));
-    if (tabs.length > maxRail) startR = Math.min(Math.max(0, railIdx - 2), tabs.length - maxRail);
-    var rail = tabs.slice(startR, startR + maxRail);
-    var railStep = rail.length > 1 ? Math.min(18, 92 / (rail.length - 1)) : 0;
-    rail.forEach(function (a, i) {
-      var angle = (i - (rail.length - 1) / 2) * railStep;
-      var list = a.id === '__all' ? photos
-        : a.id === '__fav' ? photos.filter(function (q) { return q.fav; })
-        : albumPhotos(a.id);
-      var card = holoCard({
-        position: arcPos(angle, 3.75, 2.38), rotY: (-angle).toFixed(2),
-        w: 0.8, h: 0.42, src: list.length ? list[0].thumb : null,
-        label: a.name + ' · ' + list.length, upper: true,
-        active: a.id === lobbyAlbum, phase: i * 0.8, delay: i * 50,
-        onClick: function () { blip(); setCollection(a.id); rebuildLobby(); }
-      });
-      lobby.appendChild(card);
-    });
-
+    /* Vista de álbum: solo sus fotos */
     var list = collectionPhotos(lobbyAlbum);
     var pages = Math.max(1, Math.ceil(list.length / 8));
     if (lobbyPage >= pages) lobbyPage = pages - 1;
     if (lobbyPage < 0) lobbyPage = 0;
+    lobbyTitle(collectionName(lobbyAlbum),
+      list.length + (list.length === 1 ? ' foto 360' : ' fotos 360') +
+      (pages > 1 ? ' · página ' + (lobbyPage + 1) + ' de ' + pages : '') +
+      ' · dispara a una foto para entrar');
     var pagePhotos = list.slice(lobbyPage * 8, lobbyPage * 8 + 8);
     if (!pagePhotos.length) {
-      var emptyLabel = labelPlane(favOnly ? 'Sin favoritos en esta carpeta. Quita el filtro ★ en el menú Vista.'
-          : 'Esta carpeta está vacía. Sube fotos 360 desde la galería plana.',
-        3.4, 0.22, { w: 1500, h: 96, size: 44, weight: 600, color: '#9fd8e8' });
-      emptyLabel.setAttribute('position', '0 1.3 -3.5');
+      var emptyLabel = labelPlane('Este álbum está vacío. Sube fotos 360 desde la galería plana.',
+        3.4, 0.22, { w: 1500, h: 96, size: 46, weight: 600, color: '#9fd8e8' });
+      emptyLabel.setAttribute('position', '0 1.45 -3.5');
       lobby.appendChild(emptyLabel);
-      if (favOnly) {
-        buttonDock(lobby, [
-          { text: 'Ver todas', w: 0.85, active: true, fn: function () { blip(); favOnly = false; rebuildLobby(); } }
-        ], 0.95, -3.3);
-      }
     }
     pagePhotos.forEach(function (p, i) {
       var col = i % 4, row = Math.floor(i / 4);
-      var angle = (col - 1.5) * 19;
+      var angle = (col - 1.5) * 20;
       var card = holoCard({
-        position: arcPos(angle, 3.35, row === 0 ? 1.56 : 1.0), rotY: (-angle).toFixed(2),
-        w: 0.84, h: 0.44, src: p.thumb, label: p.name, fav: p.fav,
-        active: p.id === currentId, phase: 1.5 + i * 0.7, delay: 120 + i * 60,
-        onClick: function () { vrAlbum = lobbyAlbum; selectPhoto(p.id, 'lobby'); }
+        position: arcPos(angle, 3.45, row === 0 ? 1.82 : 1.08), rotY: (-angle).toFixed(2),
+        w: 0.96, h: 0.5, src: p.thumb, label: p.name, fav: p.fav,
+        active: p.id === currentId, phase: 1.5 + i * 0.7, delay: i * 50,
+        onClick: function () { vrAlbum = lobbyAlbum; selectPhoto(p.id); }
       });
       lobby.appendChild(card);
     });
-
-    /* Paginación visible: flechas, página y puntos */
-    var pageInfo = labelPlane(collectionName(lobbyAlbum) + ' · ' + list.length +
-        (list.length === 1 ? ' foto' : ' fotos') + ' · página ' + (lobbyPage + 1) + ' de ' + pages +
-        (favOnly ? ' · ★' : '') + ' · ' + (sortMode === 'name' ? 'por nombre' : 'recientes'),
-      2.6, 0.16, { w: 1300, h: 80, size: 42, weight: 650, color: '#a5f3fc',
-        font: '"Orbitron", sans-serif', upper: true, spacing: 1 });
-    pageInfo.setAttribute('position', '0 0.74 -3.2');
-    lobby.appendChild(pageInfo);
-    for (var d = 0; d < Math.min(pages, 9); d++) {
-      (function (page) {
-        var dot = el('a-circle', { radius: page === lobbyPage ? 0.038 : 0.026,
-          position: (-(Math.min(pages, 9) - 1) * 0.075 + d * 0.15) + ' 0.6 -3.2', 'class': 'vr-click',
-          material: { shader: 'flat', color: page === lobbyPage ? '#fb923c' : '#155e75',
-            transparent: true, opacity: 0.95 } }, lobby);
-        dot.addEventListener('click', guardedClick(function () {
-          blip(); lobbyPage = page; rebuildLobby();
-        }));
-      })(d);
+    var dock = [];
+    if (pages > 1) {
+      dock.push({ text: '‹ Página', w: 0.88, fn: function () {
+        blip(); lobbyPage = (lobbyPage - 1 + pages) % pages; rebuildLobby(); } });
+      dock.push({ text: 'Página ›', w: 0.88, fn: function () {
+        blip(); lobbyPage = (lobbyPage + 1) % pages; rebuildLobby(); } });
     }
-    buttonDock(lobby, [
-      { text: '‹ Anterior', w: 0.82, disabled: lobbyPage === 0,
-        fn: function () { blip(); lobbyPage--; rebuildLobby(); } },
-      { text: 'Siguiente ›', w: 0.88, disabled: lobbyPage >= pages - 1,
-        fn: function () { blip(); lobbyPage++; rebuildLobby(); } },
-      { text: '⌂ Inicio', w: 0.78, fn: function () { blip(); openStage('lobby', 'home'); } },
-      { text: 'Modo órbita', w: 0.92, accent: true, active: true,
-        fn: function () { blip(); openStage('orbit', lobbyAlbum); } },
-      { text: 'Aleatoria', w: 0.82, fn: randomPhoto },
-      { text: inVR ? 'Salir de VR' : 'Galería', w: 0.82, fn: exitToGallery }
-    ], 0.34, -3.05);
-  }
-
-  /* ================= Modo órbita completo =================
-     Esferas 360 en tres anillos de neón, nombre bajo cada una,
-     pausa al apuntar, dock con pausa/velocidad/distancia/filtro y
-     entrada con acercamiento y regreso directo a la órbita. */
-  function refreshOrbitDock() {
-    if (!orbitDockEl) return;
-    while (orbitDockEl.firstChild) orbitDockEl.removeChild(orbitDockEl.firstChild);
-    var rows = [
-      [
-        { text: orbitPaused ? '▶ Reanudar' : '❚❚ Pausar', w: 0.92, active: orbitPaused,
-          fn: function () { blip(); orbitPaused = !orbitPaused; refreshOrbitDock(); refreshRaycasters(); } },
-        { text: 'Velocidad: ' + ORBIT_SPEEDS[orbitSpeedIdx].label, w: 1.18,
-          fn: function () { blip(); orbitSpeedIdx = (orbitSpeedIdx + 1) % ORBIT_SPEEDS.length; refreshOrbitDock(); refreshRaycasters(); } },
-        { text: 'Acercar', w: 0.74, disabled: orbitZoom <= 0.73,
-          fn: function () { blip(); setOrbitZoom(orbitZoom - 0.12); } },
-        { text: 'Alejar', w: 0.74, disabled: orbitZoom >= 1.29,
-          fn: function () { blip(); setOrbitZoom(orbitZoom + 0.12); } },
-        { text: 'Orden: ' + (sortMode === 'name' ? 'Nombre' : 'Recientes'), w: 1.08,
-          fn: function () { blip(); sortMode = sortMode === 'name' ? 'recent' : 'name'; buildOrbit(); applyStage(); } }
-      ],
-      [
-        { text: 'Lobby', w: 0.7, active: true,
-          fn: function () { blip(); lobbyAlbum = orbitCollection; vrAlbum = orbitCollection; lobbyView = 'album'; openStage('lobby', 'album'); } },
-        { text: '⌂ Inicio', w: 0.78, fn: function () { blip(); openStage('lobby', 'home'); } },
-        { text: 'Todas', w: 0.7, active: orbitCollection === '__all' && !favOnly,
-          fn: function () { blip(); favOnly = false; openStage('orbit', '__all'); } },
-        { text: '★ Favoritos', w: 0.95, accent: true, active: orbitCollection === '__fav' || favOnly,
-          fn: function () { blip(); favOnly = false; openStage('orbit', '__fav'); } },
-        { text: soundOn ? 'Sonido sí' : 'Sonido no', w: 0.82,
-          fn: function () { toggleSound(); refreshOrbitDock(); refreshRaycasters(); } },
-        { text: inVR ? 'Salir de VR' : 'Galería', w: 0.82, accent: true, fn: exitToGallery }
-      ]
-    ];
-    el('a-plane', { width: 5.15, height: 0.72, position: '0 0.4 -0.06',
-      material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.68 } }, orbitDockEl);
-    addCorners(orbitDockEl, 5.15, 0.72, -0.02, '#22d3ee', 0.14, 0.013, 0, 0.4);
-    rows.forEach(function (items, r) {
-      var total = items.reduce(function (sum, it) { return sum + it.w + 0.07; }, -0.07);
-      var x = -total / 2, y = r === 0 ? 0.55 : 0.26;
-      items.forEach(function (it, i) {
-        var btn = panelButton(it.text, it.w, 0.2,
-          { size: 37, active: !!it.active, accent: !!it.accent, disabled: !!it.disabled, delay: i * 40 }, it.fn);
-        btn.setAttribute('position', (x + it.w / 2).toFixed(3) + ' ' + y + ' 0');
-        x += it.w + 0.07;
-        orbitDockEl.appendChild(btn);
-      });
-    });
-    var dist = labelPlane('Anillos al ' + Math.round(orbitZoom * 100) + '%', 1.1, 0.12,
-      { w: 660, h: 72, size: 40, weight: 650, color: '#8fd8ea',
-        font: '"Orbitron", sans-serif', upper: true, spacing: 1 });
-    dist.setAttribute('position', '0 0.84 0');
-    orbitDockEl.appendChild(dist);
-    setContainerClickable(orbit, stage === 'orbit');
-  }
-  function setOrbitZoom(z) {
-    orbitZoom = Math.min(1.3, Math.max(0.72, z));
-    if (orbitContentEl) {
-      if (reducedMotion) orbitContentEl.setAttribute('scale', orbitZoom + ' ' + orbitZoom + ' ' + orbitZoom);
-      else orbitContentEl.setAttribute('animation__zoom',
-        'property: scale; to: ' + orbitZoom + ' ' + orbitZoom + ' ' + orbitZoom +
-        '; dur: 450; easing: easeOutQuad');
-    }
-    refreshOrbitDock();
-    refreshRaycasters();
-  }
-  function buildOrbit() {
-    if (!window.AFRAME) return;
-    while (orbit.firstChild) orbit.removeChild(orbit.firstChild);
-    orbitHover = 0;
-    var list = collectionPhotos(orbitCollection).slice(0, 24);
-
-    var title = labelPlane('Modo órbita', 2.2, 0.36, { w: 1100, h: 180, size: 104, weight: 800,
-      color: '#ffffff', font: '"Orbitron", sans-serif', upper: true, spacing: 5, glowBlur: 16 });
-    title.setAttribute('position', '0 3.3 -4.6');
-    orbit.appendChild(title);
-    var sub = labelPlane('Inicio / Órbita / ' + collectionName(orbitCollection) + ' · ' + list.length +
-        (list.length === 1 ? ' esfera' : ' esferas') + ' · apunta a una y dispara para entrar',
-      3.6, 0.18, { w: 1600, h: 80, size: 42, weight: 600, color: '#a5f3fc' });
-    sub.setAttribute('position', '0 3.02 -4.6');
-    orbit.appendChild(sub);
-    el('a-plane', { width: 2.6, height: 0.018, position: '0 3.13 -4.6',
-      material: { shader: 'flat', color: '#fb923c', transparent: true, opacity: 0.9,
-        blending: 'additive', depthWrite: false } }, orbit);
-
-    orbitContentEl = document.createElement('a-entity');
-    orbitContentEl.setAttribute('scale', orbitZoom + ' ' + orbitZoom + ' ' + orbitZoom);
-    orbit.appendChild(orbitContentEl);
-
-    if (!list.length) {
-      var emptyLabel = labelPlane('No hay esferas aquí todavía. Prueba con Todas o marca favoritos ★.',
-        3.6, 0.22, { w: 1600, h: 96, size: 46, weight: 600, color: '#9fd8e8' });
-      emptyLabel.setAttribute('position', '0 1.7 -3.6');
-      orbitContentEl.appendChild(emptyLabel);
-    }
-
-    var rings = [
-      { r: 2.6, y: 1.22, speed: 6, size: 0.32 },
-      { r: 3.55, y: 1.94, speed: -4.4, size: 0.4 },
-      { r: 4.6, y: 2.66, speed: 2.9, size: 0.47 }
-    ];
-    var buckets = [[], [], []];
-    list.forEach(function (p, i) { buckets[i % 3].push(p); });
-    rings.forEach(function (cfg, ri) {
-      var ring = document.createElement('a-entity');
-      ring.setAttribute('orbit-spin', { speed: cfg.speed });
-      orbitContentEl.appendChild(ring);
-      /* Anillo guía doble + segmento naranja + marcas */
-      el('a-torus', { radius: cfg.r, 'radius-tubular': 0.007, rotation: '90 0 0',
-        position: '0 ' + cfg.y + ' 0',
-        material: { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.4,
-          blending: 'additive', depthWrite: false } }, ring);
-      el('a-torus', { radius: cfg.r, 'radius-tubular': 0.02, arc: 55, rotation: '90 0 0',
-        position: '0 ' + cfg.y + ' 0',
-        material: { shader: 'flat', color: ri === 1 ? '#fb923c' : '#67e8f9', transparent: true,
-          opacity: 0.85, blending: 'additive', depthWrite: false } }, ring);
-      for (var tk = 0; tk < 24; tk++) {
-        var ta = tk / 24 * Math.PI * 2;
-        var tick = el('a-box', { width: 0.018, height: 0.018, depth: tk % 6 === 0 ? 0.16 : 0.08,
-          position: (Math.sin(ta) * cfg.r).toFixed(3) + ' ' + cfg.y + ' ' + (-Math.cos(ta) * cfg.r).toFixed(3),
-          material: { shader: 'flat', color: tk % 6 === 0 ? '#fb923c' : '#22d3ee',
-            transparent: true, opacity: 0.65, blending: 'additive', depthWrite: false } }, ring);
-        tick.setAttribute('rotation', '0 ' + (ta * 180 / Math.PI).toFixed(1) + ' 0');
-      }
-      buckets[ri].forEach(function (p, i) {
-        var angle = i / Math.max(1, buckets[ri].length) * Math.PI * 2 + ri * 0.75;
-        var group = document.createElement('a-entity');
-        group.setAttribute('position',
-          (Math.sin(angle) * cfg.r).toFixed(3) + ' ' + cfg.y + ' ' + (-Math.cos(angle) * cfg.r).toFixed(3));
-        ring.appendChild(group);
-
-        var glow = glowPlane(cfg.size * 3.4, p.fav ? '#fb923c' : '#22d3ee', 0.16);
-        glow.setAttribute('face-camera', '');
-        group.appendChild(glow);
-
-        var spinner = document.createElement('a-entity');
-        if (!reducedMotion) spinner.setAttribute('animation',
-          'property: rotation; from: 0 0 0; to: 0 360 0; dur: 46000; easing: linear; loop: true');
-        group.appendChild(spinner);
-        var sphere = el('a-sphere', { radius: cfg.size, 'class': 'vr-click',
-          material: { shader: 'flat', src: p.thumb, transparent: true, opacity: 0.98 } }, spinner);
-        el('a-sphere', { radius: cfg.size * 1.06, 'segments-width': 18, 'segments-height': 12,
-          material: { shader: 'flat', color: '#67e8f9', wireframe: true, transparent: true, opacity: 0.14 } }, spinner);
-        /* Anillo ecuatorial tipo Saturno + satélite */
-        var equator = document.createElement('a-entity');
-        equator.setAttribute('rotation', '72 0 18');
-        group.appendChild(equator);
-        el('a-torus', { radius: cfg.size * 1.26, 'radius-tubular': 0.009,
-          material: { shader: 'flat', color: p.fav ? '#fb923c' : '#22d3ee', transparent: true,
-            opacity: 0.8, blending: 'additive', depthWrite: false } }, equator);
-        var sat = document.createElement('a-entity');
-        if (!reducedMotion) sat.setAttribute('animation',
-          'property: rotation; from: 0 0 0; to: 0 0 360; dur: 9000; easing: linear; loop: true');
-        equator.appendChild(sat);
-        el('a-sphere', { radius: 0.032, position: (cfg.size * 1.26) + ' 0 0',
-          material: { shader: 'flat', color: '#ffffff', transparent: true, opacity: 0.95,
-            blending: 'additive', depthWrite: false } }, sat);
-
-        var halo = el('a-torus', { radius: cfg.size * 1.42, 'radius-tubular': 0.013, visible: false,
-          material: { shader: 'flat', color: '#fb923c', transparent: true, opacity: 0.98,
-            blending: 'additive', depthWrite: false } }, group);
-        halo.setAttribute('face-camera', '');
-        var halo2 = el('a-torus', { radius: cfg.size * 1.58, 'radius-tubular': 0.007, visible: false,
-          material: { shader: 'flat', color: '#a5f3fc', transparent: true, opacity: 0.8,
-            blending: 'additive', depthWrite: false } }, group);
-        halo2.setAttribute('face-camera', '');
-
-        /* Nombre siempre visible bajo la esfera */
-        var labelGroup = document.createElement('a-entity');
-        labelGroup.setAttribute('position', '0 ' + (-(cfg.size + 0.24)) + ' 0');
-        labelGroup.setAttribute('face-camera', '');
-        group.appendChild(labelGroup);
-        var labelFrame = el('a-plane', { width: 1.06, height: 0.27, position: '0 0 -0.006',
-          material: { shader: 'flat', color: p.fav ? '#fb923c' : '#0e7490', transparent: true, opacity: 0.75 } }, labelGroup);
-        el('a-plane', { width: 1.02, height: 0.23, position: '0 0 -0.003',
-          material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.78 } }, labelGroup);
-        var nameLabel = labelPlane((p.fav ? '★ ' : '') + p.name, 1.0, 0.13,
-          { w: 800, h: 104, size: 52, weight: 700, color: '#ffffff',
-            font: '"Orbitron", "Rajdhani", sans-serif', upper: true, spacing: 1 });
-        nameLabel.setAttribute('position', '0 0.042 0.004');
-        labelGroup.appendChild(nameLabel);
-        var albumLabel = labelPlane(albumName(p.album), 1.0, 0.09,
-          { w: 800, h: 72, size: 42, weight: 600, color: '#8fd8ea' });
-        albumLabel.setAttribute('position', '0 -0.062 0.004');
-        labelGroup.appendChild(albumLabel);
-
-        sphere.addEventListener('mouseenter', function () {
-          orbitHover++;
-          group.setAttribute('scale', '1.18 1.18 1.18');
-          halo.setAttribute('visible', true);
-          halo2.setAttribute('visible', true);
-          labelFrame.setAttribute('material', { shader: 'flat', color: '#fb923c', transparent: true, opacity: 1 });
-          glow.setAttribute('material', { shader: 'flat', src: glowTexture(),
-            color: '#fb923c', transparent: true, opacity: 0.42, blending: 'additive', depthWrite: false });
-        });
-        sphere.addEventListener('mouseleave', function () {
-          orbitHover = Math.max(0, orbitHover - 1);
-          if (!transitioning) group.setAttribute('scale', '1 1 1');
-          halo.setAttribute('visible', false);
-          halo2.setAttribute('visible', false);
-          labelFrame.setAttribute('material', { shader: 'flat', color: p.fav ? '#fb923c' : '#0e7490',
-            transparent: true, opacity: 0.75 });
-          glow.setAttribute('material', { shader: 'flat', src: glowTexture(),
-            color: p.fav ? '#fb923c' : '#22d3ee', transparent: true, opacity: 0.16,
-            blending: 'additive', depthWrite: false });
-        });
-        sphere.addEventListener('click', guardedClick(function () {
-          blip(1040);
-          vrAlbum = orbitCollection;
-          lobbyAlbum = orbitCollection;
-          if (reducedMotion) { selectPhoto(p.id, 'orbit'); return; }
-          /* Acercamiento: la esfera crece hacia ti y entras en ella */
-          labelGroup.setAttribute('visible', false);
-          halo.setAttribute('visible', true);
-          group.setAttribute('animation__zoom',
-            'property: scale; from: 1.18 1.18 1.18; to: 2.7 2.7 2.7; dur: 480; easing: easeInQuad');
-          setTimeout(function () { selectPhoto(p.id, 'orbit'); }, 500);
-        }));
-        group.setAttribute('holo-float', { phase: i * 1.3 + ri, amp: 0.045 });
-        if (!reducedMotion) group.setAttribute('pop-in', { delay: 100 + (ri * 4 + i) * 60 });
-      });
-    });
-
-    orbitDockEl = document.createElement('a-entity');
-    orbitDockEl.setAttribute('position', '0 0 -2.9');
-    orbit.appendChild(orbitDockEl);
-    refreshOrbitDock();
+    dock.push({ text: '⌂ Inicio', w: 0.88, active: true,
+      fn: function () { blip(); openStage('lobby', 'home'); } });
+    dock.push(exitItem);
+    buttonDock(lobby, dock, 0.42, -3.0);
   }
 
   /* ================= Arranque ================= */
