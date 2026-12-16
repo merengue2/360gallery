@@ -656,7 +656,7 @@
     <li><b>En VR</b> (botón «Ver en VR» en Meta Quest y otros lentes con WebXR): llegas al lobby con tus álbumes flotando —Todas, Favoritos y cada álbum—. Apunta con el <b>láser derecho</b> (cian) o el <b>izquierdo</b> (naranja) y dispara el gatillo para elegir un álbum; dentro verás sus fotos y al disparar a una entras en ella. Si un álbum tiene muchas fotos, abajo están los botones de página.</li>
     <li><b>Dentro de una foto</b> la vista va limpia: mantén apretado el <b>gatillo izquierdo</b> para invocar el menú —anterior, siguiente, favorito, volver al álbum, inicio y salir de VR— y elige con el láser derecho. Suelta el gatillo y el menú desaparece. Si prefieres no mantenerlo apretado, <b>A</b> en el control derecho o <b>X</b> en el izquierdo fija el menú; apriétalo otra vez para soltarlo.</li>
     <li><b>Volver atrás en VR:</b> aprieta el <b>grip</b> (botón lateral) de cualquier control, o <b>B</b> en el derecho / <b>Y</b> en el izquierdo. De la foto regresas a tu álbum y del álbum al inicio; en el inicio el grip no te expulsa: para salir está el botón «Salir de VR». Nunca quedas atrapado.</li>
-    <li><b>Rotar y acercar la foto con los joysticks</b> (solo dentro de una foto): el <b>joystick derecho</b> hacia la izquierda o la derecha gira la foto solo en horizontal, con el horizonte siempre nivelado, imposible inclinarlo; hacia <b>arriba acerca</b> lo que estás mirando, como dar un paso hacia ello dentro de la esfera, y hacia <b>abajo aleja</b> hasta regresar a la vista normal (no se aleja más allá ni se deforma). El zoom tiene un tope suave y no inclina el horizonte; en diagonal puedes girar y acercar a la vez. El <b>joystick izquierdo</b> gira en todas direcciones, también hacia arriba y abajo (con un tope de inclinación para no dar la vuelta completa); ojo, con esa libertad sí puedes perder el horizonte. En horizontal se siente en primera persona: empujar a la derecha gira la vista hacia la derecha, y si empujas <b>ambos joysticks hacia el mismo lado</b>, gira más rápido que con uno solo a fondo. Empuja suave para moverte despacio y a fondo para ir más rápido. Si te pierdes, <b>aprieta el joystick</b> (clic, cualquiera de los dos) y la foto regresa a su orientación original, con el horizonte nivelado y el zoom normal. Al cambiar de foto, orientación y zoom también regresan solos a lo normal. En pantalla plana, la tecla <b>C</b> centra la foto y el zoom.</li>
+    <li><b>Rotar y acercar la foto con los joysticks</b> (solo dentro de una foto): el <b>joystick derecho</b> hacia la izquierda o la derecha gira la foto solo en horizontal, con el horizonte siempre nivelado, imposible inclinarlo; hacia <b>arriba acerca</b> lo que estás mirando, como dar un paso hacia ello dentro de la esfera, y hacia <b>abajo aleja</b> hasta regresar a la vista normal (no se aleja más allá ni se deforma). El zoom tiene un tope suave y no inclina el horizonte; en diagonal puedes girar y acercar a la vez. El <b>joystick izquierdo</b> a los lados gira igual que el derecho, y hacia <b>arriba mira hacia arriba</b> y hacia <b>abajo mira hacia abajo</b>, como asentir con la cabeza: el horizonte se desplaza pero permanece horizontal, sin ladearse, estés mirando hacia donde estés (con un tope de ±60° para no dar la vuelta completa). En primera persona en ambos ejes: empujar a la derecha gira la vista hacia la derecha y empujar arriba la sube, y si empujas <b>ambos joysticks hacia el mismo lado</b>, gira más rápido que con uno solo a fondo. Empuja suave para moverte despacio y a fondo para ir más rápido. Si te pierdes, <b>aprieta el joystick</b> (clic, cualquiera de los dos) y la foto regresa a su orientación original, con el horizonte nivelado y el zoom normal. Al cambiar de foto, orientación y zoom también regresan solos a lo normal. En pantalla plana, la tecla <b>C</b> centra la foto y el zoom.</li>
     <li><b>Sonido:</b> clics sutiles de interfaz al seleccionar; se silencian con el botón «Sonido» de la galería.</li>
     <li>Próximamente, en un plan premium: moverte un poco <em>dentro</em> de la foto (Gaussian Splatting). Todavía no es una función actual.</li>
     <li>Es un prototipo: todo vive solo en esta pestaña, nada se sube a un servidor todavía.</li>
@@ -749,7 +749,8 @@
   var fadeToken = 0, suppressClick = false;
   /* Rotación y zoom de la foto con los joysticks: derecho = giro solo
      horizontal (horizonte siempre nivelado) y zoom con arriba/abajo;
-     izquierdo = giro en todas direcciones con tope de inclinación.
+     izquierdo = giro a los lados y mirada arriba/abajo (pitch con
+     el horizonte siempre horizontal, tope de ±60°).
      Grados de desplazamiento respecto a la orientación original, y
      zoom como factor (1 = vista normal). */
   var photoYaw = 0, photoPitch = 0, photoZoom = 1;
@@ -1136,15 +1137,20 @@
        miras; como el desplazamiento va justo en contra de la mirada
        y nunca de lado, no introduce inclinación ni giro del horizonte.
        Tope de 1.6×: acercamiento claro sin deformar de más ni marear.
-     - Joystick IZQUIERDO: yaw + pitch, libertad total pero con tope
-       de ±60° de inclinación para no dar la vuelta ni quedar de cabeza.
+     - Joystick IZQUIERDO: yaw a los lados y pitch arriba/abajo, como
+       asentir con la cabeza, con tope de ±60° para no dar la vuelta
+       ni quedar de cabeza. El pitch nunca ladea el horizonte: gira
+       sobre el eje horizontal de tu mirada (tu derecha), no sobre un
+       eje fijo del mundo, así que funciona igual estés mirando hacia
+       donde estés con los lentes y lleves el yaw que lleves acumulado.
      - Ambos hacia el mismo lado suman y giran más rápido que uno
        solo a fondo: es el toque que Juan descubrió, se conserva.
      - Clic del joystick (cualquiera): centra orientación y zoom.
-     En horizontal se siente en primera persona, como en un videojuego:
-     empujar a la derecha gira la vista hacia la derecha (la imagen
-     pasa hacia la izquierda), no como arrastrar la foto. El eje
-     vertical del izquierdo queda como estaba. La velocidad
+     Se siente en primera persona, como en un videojuego, en ambos
+     ejes: empujar a la derecha gira la vista hacia la derecha (la
+     imagen pasa hacia la izquierda), no como arrastrar la foto, y
+     empujar arriba mira hacia arriba (el horizonte baja frente a
+     ti, pero sigue horizontal). La velocidad
      es proporcional a la inclinación del stick, con zona muerta para
      que un stick con deriva no mueva la foto solo. Solo actúa dentro
      de una foto; en el lobby los joysticks no mueven nada.
@@ -1254,6 +1260,8 @@
     var zoomIn = -stickCurve(right.y);
     view.yaw += yawIn * STICK_YAW_SPEED * speedFactor * dtSec; /* primera persona: derecha = vista a la derecha */
     view.yaw = ((view.yaw + 540) % 360) - 180;
+    /* Arriba en el gamepad es Y negativa y pitch positivo = mirar
+       arriba: empujar arriba sube la vista, abajo la baja. */
     view.pitch -= pitchIn * STICK_PITCH_SPEED * speedFactor * dtSec;
     view.pitch = Math.max(-PHOTO_PITCH_MAX, Math.min(PHOTO_PITCH_MAX, view.pitch));
     /* Zoom exponencial (se siente parejo) entre 1× y el tope: abajo
@@ -1266,6 +1274,11 @@
      pose de la cabeza, en plano el arrastre). Vectores reutilizados:
      esto corre cada cuadro y no debe generar basura. */
   var gazeDir = null, gazeQuat = null;
+  /* Cuaterniones y ejes reutilizados para componer la vista cada
+     cuadro sin generar basura, y último yaw de la cabeza conocido
+     (para cuando miras casi al cenit y el yaw no se puede leer). */
+  var skyQ1 = null, skyQ2 = null, skyQ3 = null, axisX = null, axisY = null;
+  var lastHeadYawDeg = 0;
   function currentGazeDir() {
     var cam = $('camera');
     if (!cam || !cam.object3D || !window.AFRAME || !window.AFRAME.THREE) return null;
@@ -1279,11 +1292,48 @@
   function applyPhotoView() {
     if (!sky.object3D) return;
     var rad = Math.PI / 180;
-    /* Orden XYZ de three.js: primero yaw de la foto y encima el pitch
-       respecto al mundo, para que empujar arriba/abajo siempre suba o
-       baje el horizonte frente a ti y nunca lo tuerza de lado. La base
-       -90° es la orientación original del sky. */
-    sky.object3D.rotation.set(photoPitch * rad, (-90 + photoYaw) * rad, 0);
+    var gaze = (photoPitch !== 0 || photoZoom > 1.0001) ? currentGazeDir() : null;
+    /* Pitch verdadero, sin ladear el horizonte. La vista equivalente
+       es la de una cámara en orden YXZ: yaw sobre el eje vertical del
+       mundo y luego pitch sobre el eje horizontal ya girado (tu
+       derecha). Como quien se mueve es el sky y no la cámara, se
+       aplica la rotación inversa, compuesta con cuaterniones:
+         R_sky = Ry(-yawCabeza) · Rx(-pitch) · Ry(yawCabeza + yawFoto - 90°)
+       El Rx queda "conjugado" por el yaw de tu cabeza, así que el
+       pitch siempre gira sobre tu eje derecha actual. Antes el pitch
+       iba sobre el eje X fijo del mundo: si girabas la cabeza con los
+       lentes, empujar arriba/abajo ladeaba el horizonte como ladear
+       la cabeza en vez de mirar arriba/abajo. Con esta composición,
+       con cualquier yaw de cabeza y de foto, la mirada gana la
+       elevación del pitch y el vector derecha sigue horizontal
+       (verificado en simulación: yaw 0/45/90/180°, pitch ±30°).
+       Pitch positivo = mirar arriba, por eso Rx lleva signo menos:
+       el horizonte baja frente a ti, pero permanece horizontal.
+       La base -90° es la orientación original del sky. */
+    if (photoPitch !== 0 && gaze && window.AFRAME && window.AFRAME.THREE) {
+      var THREE = window.AFRAME.THREE;
+      if (!skyQ1) {
+        skyQ1 = new THREE.Quaternion();
+        skyQ2 = new THREE.Quaternion();
+        skyQ3 = new THREE.Quaternion();
+        axisX = new THREE.Vector3(1, 0, 0);
+        axisY = new THREE.Vector3(0, 1, 0);
+      }
+      /* Yaw de la cabeza a la derecha: 0 mirando a -Z, +90° a +X.
+         Mirando casi al cenit o al nadir la proyección horizontal se
+         anula y se conserva el último yaw conocido. */
+      if (Math.abs(gaze.x) + Math.abs(gaze.z) > 0.001) {
+        lastHeadYawDeg = Math.atan2(gaze.x, -gaze.z) / rad;
+      }
+      skyQ1.setFromAxisAngle(axisY, -lastHeadYawDeg * rad);
+      skyQ2.setFromAxisAngle(axisX, -photoPitch * rad);
+      skyQ3.setFromAxisAngle(axisY, (lastHeadYawDeg + photoYaw - 90) * rad);
+      sky.object3D.quaternion.copy(skyQ1).multiply(skyQ2).multiply(skyQ3);
+    } else {
+      /* Sin pitch (o sin mirada legible) basta el Euler: yaw de la
+         foto y, en su caso, pitch sobre X con el signo de arriba. */
+      sky.object3D.rotation.set(-photoPitch * rad, (-90 + photoYaw) * rad, 0);
+    }
     /* Zoom moviendo el centro de la esfera en contra de la mirada: la
        pared frontal queda a SKY_RADIUS/photoZoom de ti y lo que miras
        se ve photoZoom veces más grande. Sin zoom, centro en el origen,
@@ -1292,12 +1342,9 @@
        hacia donde miras y nunca de lado: el horizonte no se inclina. */
     if (photoZoom <= 1.0001) {
       sky.object3D.position.set(0, 0, 0);
-    } else {
-      var gaze = currentGazeDir();
-      if (gaze) {
-        var d = SKY_RADIUS * (1 - 1 / photoZoom);
-        sky.object3D.position.set(-gaze.x * d, -gaze.y * d, -gaze.z * d);
-      }
+    } else if (gaze) {
+      var d = SKY_RADIUS * (1 - 1 / photoZoom);
+      sky.object3D.position.set(-gaze.x * d, -gaze.y * d, -gaze.z * d);
     }
   }
   /* Indicador sutil del zoom: barra que solo se ve mientras el nivel
@@ -1794,7 +1841,7 @@
           '<span class="vr-line">En VR apunta con el láser <b>cian</b> (derecho) o <b>naranja</b> (izquierdo): la tarjeta se ilumina <b>naranja</b> al apuntarla y destella al disparar, y entras en la foto · <b>grip</b> o <b>B/Y</b> = atrás · para salir, el botón <b>Salir de VR</b></span>'
         : 'Arrastra para mirar alrededor · Teclas <b>← →</b> cambian de foto · <b>C</b> centra la foto y el zoom · <b>M</b> menú · <b>F</b> favorito · <b>Esc</b> atrás' +
           '<span class="vr-line">En VR la vista va limpia: <b>mantén el gatillo izquierdo</b> para el menú (o fíjalo con <b>A/X</b>) y elige con el láser derecho · <b>grip</b> o <b>B/Y</b> regresa a tu álbum</span>' +
-          '<span class="vr-line">Joysticks: el <b>derecho</b> a los lados gira sin perder el horizonte y <b>arriba acerca / abajo aleja</b> · el <b>izquierdo</b> gira en todas direcciones · ambos al mismo lado giran más rápido · <b>clic del joystick</b> centra foto y zoom</span>';
+          '<span class="vr-line">Joysticks: el <b>derecho</b> a los lados gira sin perder el horizonte y <b>arriba acerca / abajo aleja</b> · el <b>izquierdo</b> a los lados gira y <b>arriba/abajo mira arriba/abajo</b> sin ladear el horizonte · ambos al mismo lado giran más rápido · <b>clic del joystick</b> centra foto y zoom</span>';
     updateLasers();
     refreshRaycasters();
   }
@@ -2150,7 +2197,7 @@
       });
     });
     /* Recordatorio de los joysticks, para probarlos sin salir de la foto */
-    var stickHint = labelPlane('Derecho: lados gira, arriba zoom · izquierdo: libre · clic: centrar',
+    var stickHint = labelPlane('Derecho: gira + zoom · izquierdo: gira y mira arriba/abajo · clic: centrar',
       3.0, 0.11, { w: 1800, h: 66, size: 40, weight: 650, color: '#7fa3b8' });
     stickHint.setAttribute('position', '0 -0.69 0');
     menu.appendChild(stickHint);
