@@ -598,7 +598,7 @@
 <div id="admin">
   <div class="admin-wrap">
     <header class="admin-head">
-      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">Prototipo · v1.0 base</span></div>
+      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">Prototipo · v1.1 base</span></div>
       <label class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
         <input id="searchInput" type="search" placeholder="Buscar en tus fotos 360…" aria-label="Buscar fotos por nombre">
@@ -703,7 +703,7 @@
 <div id="vrGate" hidden>
   <div class="gate-card">
     <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span></div>
-    <div class="version-seal">v1.0 base</div>
+    <div class="version-seal">v1.1 base</div>
     <p>Detectamos tus lentes VR. Entra al lobby holográfico y camina dentro de tus fotos 360, con tus álbumes flotando frente a ti.</p>
     <button id="btnGateVR" class="btn vr" type="button">Entrar en VR</button>
     <p class="frame-notice" data-frame-notice hidden>Estás viendo el prototipo dentro de un marco que bloquea el modo VR. Ábrelo desde su enlace directo en el navegador de tus lentes.</p>
@@ -741,7 +741,7 @@
     <li><b>Administrar:</b> crea álbumes, sube fotos 360 al álbum que elijas, márcalas como favoritas, muévelas, renómbralas o elimínalas desde el menú de cada foto. Busca por nombre arriba.</li>
     <li><b>Visor:</b> toca una foto para entrar. Arrastra para mirar, usa las flechas para moverte dentro del álbum y «Salir del visor» para volver. Cada foto entra en vista previa y se afina sola a alta calidad —abajo verás «Cargando alta calidad…» mientras tanto—, también al llegar con anterior o siguiente; la anterior y la siguiente se precargan para que el cambio ya venga en alta calidad.</li>
     <li><b>En VR</b> (botón «Ver en VR» en Meta Quest y otros lentes con WebXR): llegas al lobby con tus álbumes flotando —Todas, Favoritos y cada álbum—. Apunta con el <b>láser derecho</b> (cian) o el <b>izquierdo</b> (naranja) y dispara el gatillo para elegir un álbum; dentro verás sus fotos y al disparar a una entras en ella. Si un álbum tiene muchas fotos, abajo están los botones de página.</li>
-    <li><b>Dentro de una foto</b> la vista va limpia: mantén apretado el <b>gatillo izquierdo</b> para invocar el menú —anterior, siguiente, favorito, volver al álbum, inicio y salir de VR— y elige con el láser derecho. Suelta el gatillo y el menú desaparece. Si prefieres no mantenerlo apretado, <b>A</b> en el control derecho o <b>X</b> en el izquierdo fija el menú; apriétalo otra vez para soltarlo.</li>
+    <li><b>Dentro de una foto</b> la vista va limpia, sin líneas láser, solo la imagen: mantén apretado el <b>gatillo izquierdo</b> para invocar el menú —anterior, siguiente, favorito, volver al álbum, inicio y salir de VR— y los láseres reaparecen para elegir con el derecho. Suelta el gatillo y el menú y los láseres desaparecen. Si prefieres no mantenerlo apretado, <b>A</b> en el control derecho o <b>X</b> en el izquierdo fija el menú; apriétalo otra vez para soltarlo. En el lobby y en el álbum los láseres se ven siempre.</li>
     <li><b>Volver atrás en VR:</b> aprieta el <b>grip</b> (botón lateral) de cualquier control, o <b>B</b> en el derecho / <b>Y</b> en el izquierdo. De la foto regresas a tu álbum y del álbum al inicio; en el inicio el grip no te expulsa: para salir está el botón «Salir de VR». Nunca quedas atrapado.</li>
     <li><b>Rotar y acercar la foto con los joysticks</b> (solo dentro de una foto): el <b>joystick derecho</b> hacia la izquierda o la derecha gira la foto solo en horizontal, con el horizonte siempre nivelado, imposible inclinarlo; hacia <b>arriba acerca</b> lo que estás mirando, como dar un paso hacia ello dentro de la esfera, y hacia <b>abajo aleja</b> hasta regresar a la vista normal (no se aleja más allá ni se deforma). El zoom tiene un tope suave y no inclina el horizonte; en diagonal puedes girar y acercar a la vez. El <b>joystick izquierdo</b> a los lados gira igual que el derecho, y hacia <b>arriba mira hacia arriba</b> y hacia <b>abajo mira hacia abajo</b>, como asentir con la cabeza: el horizonte se desplaza pero permanece horizontal, sin ladearse, estés mirando hacia donde estés (con un tope de ±60° para no dar la vuelta completa). En primera persona en ambos ejes: empujar a la derecha gira la vista hacia la derecha y empujar arriba la sube, y si empujas <b>ambos joysticks hacia el mismo lado</b>, gira más rápido que con uno solo a fondo. Empuja suave para moverte despacio y a fondo para ir más rápido. Si te pierdes, <b>aprieta el joystick</b> (clic, cualquiera de los dos) y la foto regresa a su orientación original, con el horizonte nivelado y el zoom normal. Al cambiar de foto, orientación y zoom también regresan solos a lo normal. En pantalla plana, la tecla <b>C</b> centra la foto y el zoom.</li>
     <li><b>Sonido:</b> clics sutiles de interfaz al seleccionar; se silencian con el botón «Sonido» de la galería.</li>
@@ -1887,11 +1887,50 @@
     openStage('photo', id);
   }
 
+  /* Líneas láser: visibles en lobby y álbum, y dentro de una foto solo
+     mientras el menú está abierto (gatillo izquierdo mantenido o menú
+     fijado con A/X). Con el menú cerrado desaparecen con un fundido
+     suave para disfrutar la imagen limpia. Solo cambia la opacidad de
+     la línea: el raycaster derecho queda siempre activo, así al abrir
+     el menú los clics responden al instante, y grip y joysticks no
+     dependen de la línea. */
+  var laserOpacity = { left: 0, right: 0.55 };
+  var laserFadeRaf = 0;
+  function paintLasers() {
+    $('leftHand').setAttribute('line', { color: '#fb923c', opacity: laserOpacity.left });
+    $('rightHand').setAttribute('line', { color: '#2dd4ee', opacity: laserOpacity.right });
+  }
+  function fadeLasers(leftTarget, rightTarget) {
+    if (laserFadeRaf) cancelAnimationFrame(laserFadeRaf);
+    laserFadeRaf = 0;
+    var fromLeft = laserOpacity.left, fromRight = laserOpacity.right;
+    if (reducedMotion || !window.requestAnimationFrame ||
+        (fromLeft === leftTarget && fromRight === rightTarget)) {
+      laserOpacity.left = leftTarget;
+      laserOpacity.right = rightTarget;
+      paintLasers();
+      return;
+    }
+    /* Aparecen rápido para apuntar ya; se desvanecen más despacio */
+    var showing = leftTarget > fromLeft || rightTarget > fromRight;
+    var duration = showing ? 150 : 280;
+    var start = null;
+    function step(ts) {
+      if (start === null) start = ts;
+      var t = Math.min(1, (ts - start) / duration);
+      var e = 1 - Math.pow(1 - t, 3);
+      laserOpacity.left = fromLeft + (leftTarget - fromLeft) * e;
+      laserOpacity.right = fromRight + (rightTarget - fromRight) * e;
+      paintLasers();
+      laserFadeRaf = t < 1 ? requestAnimationFrame(step) : 0;
+    }
+    laserFadeRaf = requestAnimationFrame(step);
+  }
   function updateLasers() {
     var left = $('leftHand');
-    var leftActive = inVR && (stage !== 'photo' || menuVisible);
-    left.setAttribute('line', { color: '#fb923c', opacity: leftActive ? 0.55 : 0 });
-    left.setAttribute('raycaster', { objects: leftActive ? '.vr-click' : '.sin-objetos', far: 12, showLine: true });
+    var lasersActive = inVR && (stage !== 'photo' || menuVisible);
+    fadeLasers(lasersActive ? 0.55 : 0, lasersActive ? 0.55 : 0);
+    left.setAttribute('raycaster', { objects: lasersActive ? '.vr-click' : '.sin-objetos', far: 12, showLine: true });
     refreshRaycasters();
   }
   function applyStage() {
@@ -1931,7 +1970,7 @@
             : 'Toca una foto para entrar en ella · <b>Inicio</b> vuelve a los álbumes') +
           '<span class="vr-line">En VR apunta con el láser <b>cian</b> (derecho) o <b>naranja</b> (izquierdo): la tarjeta se ilumina <b>naranja</b> al apuntarla y destella al disparar, y entras en la foto · <b>grip</b> o <b>B/Y</b> = atrás · para salir, el botón <b>Salir de VR</b></span>'
         : 'Arrastra para mirar alrededor · Teclas <b>← →</b> cambian de foto · <b>C</b> centra la foto y el zoom · <b>M</b> menú · <b>F</b> favorito · <b>Esc</b> atrás' +
-          '<span class="vr-line">En VR la vista va limpia: <b>mantén el gatillo izquierdo</b> para el menú (o fíjalo con <b>A/X</b>) y elige con el láser derecho · <b>grip</b> o <b>B/Y</b> regresa a tu álbum</span>' +
+          '<span class="vr-line">En VR la vista va limpia, sin líneas láser: <b>mantén el gatillo izquierdo</b> para el menú (o fíjalo con <b>A/X</b>) y los láseres reaparecen para elegir · <b>grip</b> o <b>B/Y</b> regresa a tu álbum</span>' +
           '<span class="vr-line">Joysticks: el <b>derecho</b> a los lados gira sin perder el horizonte y <b>arriba acerca / abajo aleja</b> · el <b>izquierdo</b> a los lados gira y <b>arriba/abajo mira arriba/abajo</b> sin ladear el horizonte · ambos al mismo lado giran más rápido · <b>clic del joystick</b> centra foto y zoom</span>';
     updateLasers();
     refreshRaycasters();
@@ -1970,6 +2009,7 @@
     setHqIndicator(false);
     hideZoomIndicator();
     setMenu(false);
+    updateLasers(); /* fuera del visor/VR los láseres quedan apagados */
     clearViews();
     resetPointers();
     lobby.setAttribute('visible', false);
@@ -3574,7 +3614,7 @@
       dock.push(exitItem);
       buttonDock(lobby, dock, 0.72, -3.1);
       /* Sello de versión: confirma en los lentes que cargó esta base */
-      var seal = labelPlane('360cloud · v1.0 base', 0.95, 0.075,
+      var seal = labelPlane('360cloud · v1.1 base', 0.95, 0.075,
         { w: 760, h: 60, size: 36, weight: 600, color: '#5f87a0', upper: true, spacing: 3, glow: false });
       seal.setAttribute('position', '0 0.30 -3.1');
       lobby.appendChild(seal);
