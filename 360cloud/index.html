@@ -446,6 +446,92 @@
     .controls { padding-right:11px; }
   }
 
+
+  /* ===== Pulido elegante: mismo Tron (negro, cian, naranja), sin
+     esquinas cortadas ni rejillas duras: vidrio oscuro, radios suaves,
+     bordes finos y sombras difusas. Solo piel, no huesos. ===== */
+  .chip, .btn, .search, .upload-target select, .modal input[type="text"],
+  .immersion, .nav-item, .storage, .empty, .card .fav, .card .menu-btn,
+  .card-menu, .panel, .modal, #toast, #vrError, .controls, .hint {
+    clip-path: none;
+  }
+  #admin {
+    background:
+      radial-gradient(1000px 420px at 50% -8%, rgba(34,211,238,.16), transparent 62%),
+      radial-gradient(700px 300px at 88% 0%, rgba(251,146,60,.07), transparent 60%),
+      linear-gradient(rgba(34,211,238,.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(34,211,238,.028) 1px, transparent 1px),
+      linear-gradient(180deg,#020812 0%,#010409 46%,#000207 100%);
+    background-size:auto,auto,56px 56px,56px 56px,auto;
+  }
+  .wordmark { text-shadow:0 0 22px rgba(34,211,238,.38); }
+  .chip { border-radius:999px; border-color:rgba(251,146,60,.55); background:rgba(20,12,4,.45); }
+  .version-seal {
+    display:inline-block; margin-top:14px; padding:4px 14px; border-radius:999px;
+    border:1px solid rgba(251,146,60,.55); background:rgba(20,12,4,.5);
+    color:#fed7aa; font-size:12.5px; font-weight:700; letter-spacing:.16em; text-transform:uppercase;
+  }
+  .btn {
+    border-radius:999px; border-color:rgba(103,232,249,.34);
+    background:linear-gradient(180deg, rgba(12,38,60,.72), rgba(3,15,28,.82));
+    letter-spacing:.045em; font-weight:650;
+    box-shadow:0 8px 24px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.08);
+    transition:background .2s, border-color .2s, box-shadow .2s, transform .15s;
+  }
+  .btn:hover { border-color:rgba(251,146,60,.65); transform:translateY(-1px);
+    box-shadow:0 10px 28px rgba(0,0,0,.36), 0 0 22px rgba(34,211,238,.22), inset 0 1px 0 rgba(255,255,255,.10); }
+  .btn:active { transform:scale(.98); }
+  .btn.primary { background:linear-gradient(135deg,#0a4a63,#0e7490); border-color:rgba(103,232,249,.6); }
+  .btn.vr { border-color:rgba(165,243,252,.75);
+    background:linear-gradient(120deg,#083344,#0e7490 58%,#7c2d12 140%);
+    box-shadow:0 12px 34px rgba(0,0,0,.4), 0 0 30px rgba(34,211,238,.30), inset 0 1px 0 rgba(255,255,255,.16); }
+  .btn.vr.big, #btnGateVR { border-radius:999px; }
+  .btn[aria-pressed="true"] { border-color:rgba(251,146,60,.7);
+    box-shadow:0 0 20px rgba(34,211,238,.28), inset 0 1px 0 rgba(255,255,255,.12); }
+  .icon-btn { border-radius:50%; }
+  .search, .upload-target select { border-radius:999px; border-color:rgba(103,232,249,.30);
+    background:rgba(3,15,28,.72); box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
+  .modal input[type="text"] { border-radius:14px; border-color:rgba(103,232,249,.35); }
+  .immersion { border-radius:24px; border-color:rgba(103,232,249,.38);
+    background:
+      radial-gradient(560px 200px at 12% 0%, rgba(34,211,238,.20), transparent 65%),
+      linear-gradient(120deg, rgba(6,30,50,.92), rgba(2,10,20,.95));
+    box-shadow:0 18px 44px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.08); }
+  .immersion h2 { text-shadow:0 0 16px rgba(34,211,238,.4); }
+  .nav-item { border-radius:14px; }
+  .nav-item:hover { background:rgba(10,42,66,.55); box-shadow:none; }
+  .nav-item.active { border-color:rgba(251,146,60,.5);
+    background:linear-gradient(90deg, rgba(10,66,88,.8), rgba(4,24,42,.85));
+    box-shadow:0 8px 22px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.07); }
+  .nav-item .nav-count { border-radius:999px; }
+  .storage, .empty { border-radius:18px; border-color:rgba(103,232,249,.26);
+    box-shadow:0 12px 30px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.05); }
+  .storage .bar, .storage .bar i { border-radius:999px; }
+  .card { border-radius:20px; border-color:rgba(103,232,249,.26);
+    background:linear-gradient(180deg, rgba(6,24,42,.9), rgba(2,12,24,.94));
+    box-shadow:0 14px 34px rgba(0,0,0,.36);
+    transition:border-color .22s, transform .22s, box-shadow .22s; }
+  .card:hover { border-color:rgba(251,146,60,.55); transform:translateY(-2px);
+    box-shadow:0 20px 44px rgba(0,0,0,.46), 0 0 26px rgba(34,211,238,.20); }
+  .card .thumb-btn { border-radius:20px 20px 0 0; }
+  .card .badge360 { border-radius:999px; border-color:rgba(251,146,60,.65); }
+  .card .fav, .card .menu-btn { border-radius:50%; border-color:rgba(165,243,252,.4); }
+  .card-menu, .panel, #toast, #vrError { border-radius:18px; border-color:rgba(103,232,249,.34);
+    box-shadow:0 22px 54px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06); }
+  .modal { border-radius:22px; border-color:rgba(103,232,249,.38);
+    box-shadow:0 26px 64px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.07); }
+  .card-menu button { border-radius:11px; }
+  .controls { border-radius:26px; border-color:rgba(103,232,249,.32);
+    background:rgba(2,12,24,.68); box-shadow:0 16px 40px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.07); }
+  .hint { border-radius:16px; border-color:rgba(103,232,249,.26); }
+  .main-head h1 { text-shadow:0 0 16px rgba(34,211,238,.34); }
+  #vrGate { background:
+      linear-gradient(rgba(0,3,10,.62),rgba(0,3,10,.88)),
+      linear-gradient(rgba(34,211,238,.04) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(34,211,238,.04) 1px,transparent 1px),
+      url('https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Panorama_esf%C3%A9rico_de_Eje_Central_y_Avenida_Madero.jpg/960px-Panorama_esf%C3%A9rico_de_Eje_Central_y_Avenida_Madero.jpg') center / cover no-repeat, #010409;
+    background-size:auto,56px 56px,56px 56px,cover,auto; }
+
   @media (prefers-reduced-motion: reduce) {
     #toast, .btn, .card { transition: none; }
   }
@@ -496,7 +582,7 @@
     <!-- Control derecho: puntero láser para apuntar y seleccionar -->
     <a-entity id="rightHand" laser-controls="hand: right"
               raycaster="objects: .vr-click; far: 12"
-              line="color: #2dd4ee; opacity: 0.9"></a-entity>
+              line="color: #2dd4ee; opacity: 0.55"></a-entity>
     <!-- Control izquierdo: gatillo invoca el menú dentro de la foto y,
          con el menú abierto o en el lobby, también apunta con láser
          naranja. Grip/B/Y = atrás. -->
@@ -512,7 +598,7 @@
 <div id="admin">
   <div class="admin-wrap">
     <header class="admin-head">
-      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">Prototipo</span></div>
+      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">Prototipo · v1.0 base</span></div>
       <label class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
         <input id="searchInput" type="search" placeholder="Buscar en tus fotos 360…" aria-label="Buscar fotos por nombre">
@@ -617,6 +703,7 @@
 <div id="vrGate" hidden>
   <div class="gate-card">
     <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span></div>
+    <div class="version-seal">v1.0 base</div>
     <p>Detectamos tus lentes VR. Entra al lobby holográfico y camina dentro de tus fotos 360, con tus álbumes flotando frente a ti.</p>
     <button id="btnGateVR" class="btn vr" type="button">Entrar en VR</button>
     <p class="frame-notice" data-frame-notice hidden>Estás viendo el prototipo dentro de un marco que bloquea el modo VR. Ábrelo desde su enlace directo en el navegador de tus lentes.</p>
@@ -1358,10 +1445,11 @@
     function renderOrder(node, value) {
       if (node.object3D) node.object3D.renderOrder = value;
     }
-    var bg = el('a-plane', { width: 0.46, height: 0.09, position: '0 0 -0.01',
-      material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.55, depthTest: false } }, ind);
+    var bg = glassPanelPlane(0.46, 0.09, { pill: true });
+    bg.setAttribute('position', '0 0 -0.01');
+    bg.setAttribute('material', 'depthTest', false);
+    ind.appendChild(bg);
     renderOrder(bg, 998);
-    addCorners(ind, 0.46, 0.09, 0, '#22d3ee', 0.04, 0.006);
     var label = labelPlane('ZOOM', 0.15, 0.055,
       { w: 300, h: 110, size: 62, weight: 700, color: '#a5f3fc',
         font: '"Orbitron", "Rajdhani", sans-serif', spacing: 3 });
@@ -1590,18 +1678,21 @@
       function renderOrder(node, value) {
         if (node.object3D) node.object3D.renderOrder = value;
       }
-      var bg = el('a-plane', { width: 0.56, height: 0.105, position: '0 0 -0.01',
-        material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.55, depthTest: false } }, ind);
-      renderOrder(bg, 998);
-      addCorners(ind, 0.56, 0.105, 0, '#22d3ee', 0.045, 0.006);
+    var bg = glassPanelPlane(0.56, 0.105, { pill: true });
+    bg.setAttribute('position', '0 0 -0.01');
+    bg.setAttribute('material', 'depthTest', false);
+    ind.appendChild(bg);
+    renderOrder(bg, 998);
       var label = labelPlane('Cargando alta calidad…', 0.52, 0.082,
         { w: 1040, h: 164, size: 62, weight: 700, color: '#a5f3fc' });
       label.setAttribute('position', '0 0.008 0.01');
       label.setAttribute('material', 'depthTest', false);
       renderOrder(label, 999);
       ind.appendChild(label);
-      var line = el('a-plane', { width: 0.34, height: 0.007, position: '0 -0.036 0.01',
-        material: { shader: 'flat', color: '#fb923c', transparent: true, opacity: 0.9, depthTest: false } }, ind);
+      var line = fadeLinePlane(0.38, 0.016, '#fb923c', 0.9);
+      line.setAttribute('position', '0 -0.036 0.01');
+      line.setAttribute('material', 'depthTest', false);
+      ind.appendChild(line);
       renderOrder(line, 999);
       if (window.AFRAME && AFRAME.components['glow-pulse'] && !reducedMotion) {
         line.setAttribute('glow-pulse', { base: 0.9 });
@@ -1799,7 +1890,7 @@
   function updateLasers() {
     var left = $('leftHand');
     var leftActive = inVR && (stage !== 'photo' || menuVisible);
-    left.setAttribute('line', { color: '#fb923c', opacity: leftActive ? 0.85 : 0 });
+    left.setAttribute('line', { color: '#fb923c', opacity: leftActive ? 0.55 : 0 });
     left.setAttribute('raycaster', { objects: leftActive ? '.vr-click' : '.sin-objetos', far: 12, showLine: true });
     refreshRaycasters();
   }
@@ -1982,48 +2073,70 @@
   function textTexture(text, opts) {
     opts = opts || {};
     var w = opts.w || 512, h = opts.h || 64;
-    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    /* Sobremuestreo: el canvas se dibuja 2.6x más grande que el tamaño
+       lógico y la textura se filtra suave en VR. Antes la etiqueta de
+       un botón rondaba los 340 px por metro y en los lentes se veía
+       pixelada, como imagen de 8 bits. */
+    var SS = Math.min(2.6, 4096 / Math.max(w, h));
+    if (SS < 1) SS = 1;
+    var c = document.createElement('canvas');
+    c.width = Math.round(w * SS); c.height = Math.round(h * SS);
     var g = c.getContext('2d');
+    g.scale(SS, SS);
+    var weight = opts.weight || 600;
+    var family = opts.font || '"Rajdhani", system-ui, sans-serif';
+    if (family.indexOf('Rajdhani') !== -1) weight = weight >= 700 ? 700 : (weight >= 600 ? 600 : 500);
     g.fillStyle = opts.color || '#eaf6fb';
-    g.font = (opts.weight || 600) + ' ' + (opts.size || 34) + 'px ' +
-      (opts.font || '"Rajdhani", system-ui, sans-serif');
+    g.font = weight + ' ' + (opts.size || 34) + 'px ' + family;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     if (opts.glow !== false) {
-      g.shadowColor = opts.glowColor || 'rgba(34,211,238,.85)';
-      g.shadowBlur = opts.glowBlur || 10;
+      g.shadowColor = opts.glowColor || 'rgba(34,211,238,.55)';
+      g.shadowBlur = (opts.glowBlur || 7) * SS;
     }
     try { if (opts.spacing) g.letterSpacing = opts.spacing + 'px'; } catch (e) { /* sin tracking */ }
     g.fillText(opts.upper ? String(text).toUpperCase() : text, w / 2, h / 2 + 1, w - 16);
     return c.toDataURL('image/png');
   }
+  /* Anisotropía máxima razonable: las texturas en ángulo (tarjetas del
+     arco, rejilla del suelo) dejan de verse dentadas o borrosas. */
+  function applyAniso(node) {
+    function fix() {
+      try {
+        var mesh = node.getObject3D && node.getObject3D('mesh');
+        if (mesh && mesh.material && mesh.material.map) {
+          var max = 8;
+          if (scene.renderer && scene.renderer.capabilities) {
+            max = Math.min(8, scene.renderer.capabilities.getMaxAnisotropy());
+          }
+          if (mesh.material.map.anisotropy !== max) {
+            mesh.material.map.anisotropy = max;
+            mesh.material.map.needsUpdate = true;
+          }
+        }
+      } catch (e) { /* la textura sigue viéndose, solo menos fina */ }
+    }
+    node.addEventListener('object3dset', fix);
+    node.addEventListener('materialtextureloaded', fix);
+  }
   function labelPlane(text, width, height, opts) {
     var el = document.createElement('a-plane');
     el.setAttribute('width', width);
     el.setAttribute('height', height);
-    el.setAttribute('material', { shader: 'flat', transparent: true, src: textTexture(text, opts) });
+    el.setAttribute('material', { shader: 'flat', transparent: true, depthWrite: false,
+      src: textTexture(text, opts) });
+    applyAniso(el);
     return el;
-  }
-  /* Esquinas HUD tipo Tron: cuatro ángulos de neón */
-  function addCorners(parent, w, h, z, color, len, thick, ox, oy) {
-    len = len || 0.09; thick = thick || 0.012; ox = ox || 0; oy = oy || 0;
-    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (s) {
-      var hx = ox + s[0] * (w / 2 - len / 2), hy = oy + s[1] * (h / 2 - thick / 2);
-      var vx = ox + s[0] * (w / 2 - thick / 2), vy = oy + s[1] * (h / 2 - len / 2);
-      el('a-plane', { width: len, height: thick, position: hx + ' ' + hy + ' ' + z,
-        material: { shader: 'flat', color: color, transparent: true, opacity: 0.95 } }, parent);
-      el('a-plane', { width: thick, height: len, position: vx + ' ' + vy + ' ' + z,
-        material: { shader: 'flat', color: color, transparent: true, opacity: 0.95 } }, parent);
-    });
   }
   function glowTexture() {
     if (glowTexture.cache) return glowTexture.cache;
-    var c = document.createElement('canvas'); c.width = c.height = 128;
+    var c = document.createElement('canvas'); c.width = c.height = 256;
     var g = c.getContext('2d');
-    var grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    grad.addColorStop(0, 'rgba(255,255,255,.9)');
-    grad.addColorStop(0.35, 'rgba(255,255,255,.35)');
+    var grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    grad.addColorStop(0, 'rgba(255,255,255,.85)');
+    grad.addColorStop(0.32, 'rgba(255,255,255,.32)');
+    grad.addColorStop(0.62, 'rgba(255,255,255,.10)');
     grad.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
     glowTexture.cache = c.toDataURL('image/png');
     return glowTexture.cache;
   }
@@ -2032,7 +2145,378 @@
     e.setAttribute('width', size); e.setAttribute('height', size);
     e.setAttribute('material', { shader: 'flat', src: glowTexture(), color: color,
       transparent: true, opacity: opacity, blending: 'additive', depthWrite: false });
+    applyAniso(e);
     return e;
+  }
+  /* Línea de luz que se desvanece en los extremos (subrayados, radios
+     del suelo, indicador de carga): nada de rectángulos duros. */
+  function fadeLineTexture() {
+    if (fadeLineTexture.cache) return fadeLineTexture.cache;
+    var c = document.createElement('canvas'); c.width = 512; c.height = 32;
+    var g = c.getContext('2d');
+    var grad = g.createLinearGradient(0, 0, 512, 0);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,1)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 512, 32);
+    fadeLineTexture.cache = c.toDataURL('image/png');
+    return fadeLineTexture.cache;
+  }
+  function fadeLinePlane(width, height, color, opacity) {
+    var e = document.createElement('a-plane');
+    e.setAttribute('width', width); e.setAttribute('height', height);
+    e.setAttribute('material', { shader: 'flat', src: fadeLineTexture(), color: color,
+      transparent: true, opacity: opacity, blending: 'additive', depthWrite: false });
+    applyAniso(e);
+    return e;
+  }
+  /* Desvanecido radial para la rejilla del suelo: se pierde en el
+     horizonte en vez de cortarse en un cuadrado. */
+  function radialFadeTexture() {
+    if (radialFadeTexture.cache) return radialFadeTexture.cache;
+    var c = document.createElement('canvas'); c.width = c.height = 512;
+    var g = c.getContext('2d');
+    var grad = g.createRadialGradient(256, 256, 0, 256, 256, 256);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.55, '#b8b8b8');
+    grad.addColorStop(0.85, '#2a2a2a');
+    grad.addColorStop(1, '#000000');
+    g.fillStyle = grad; g.fillRect(0, 0, 512, 512);
+    radialFadeTexture.cache = c.toDataURL('image/png');
+    return radialFadeTexture.cache;
+  }
+  /* Transiciones suaves de hover: escala y resplandor con easing,
+     bombeadas por el mismo tick que los fundidos (corre en VR). */
+  function setMeshOpacity(node, v) {
+    var mesh = node.getObject3D && node.getObject3D('mesh');
+    if (mesh && mesh.material) mesh.material.opacity = v;
+    else node.setAttribute('material', 'opacity', String(v));
+  }
+  function meshOpacity(node) {
+    var mesh = node.getObject3D && node.getObject3D('mesh');
+    return mesh && mesh.material ? mesh.material.opacity : null;
+  }
+  function tweenOpacity(node, to, dur) {
+    var from = meshOpacity(node);
+    if (from === null || reducedMotion) { setMeshOpacity(node, to); return; }
+    var token = (node._opToken = (node._opToken || 0) + 1);
+    addTickJob(dur || 260, function (t) {
+      if (node._opToken !== token) return;
+      var e = 1 - Math.pow(1 - t, 3);
+      setMeshOpacity(node, from + (to - from) * e);
+    });
+  }
+  function tweenScale(group, to, dur) {
+    if (!group.object3D || reducedMotion) {
+      group.setAttribute('scale', to + ' ' + to + ' ' + to); return;
+    }
+    var from = group.object3D.scale.x;
+    var token = (group._scToken = (group._scToken || 0) + 1);
+    addTickJob(dur || 240, function (t) {
+      if (group._scToken !== token) return;
+      var e = 1 - Math.pow(1 - t, 3);
+      var v = from + (to - from) * e;
+      group.object3D.scale.set(v, v, v);
+    });
+  }
+  /* ===== Paneles de vidrio dibujados en canvas de alta resolución =====
+     Botones, menú, dock y tarjetas ya no son planos cuadrados apilados:
+     cada uno es una textura con esquinas redondeadas, degradado de
+     vidrio, borde neón fino, brillo superior e iconos vectoriales.
+     Se cachean por clave para no redibujar al reconstruir vistas. */
+  var texCache = {};
+  function roundRectPath(g, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.lineTo(x + w - r, y); g.arcTo(x + w, y, x + w, y + r, r);
+    g.lineTo(x + w, y + h - r); g.arcTo(x + w, y + h, x + w - r, y + h, r);
+    g.lineTo(x + r, y + h); g.arcTo(x, y + h, x, y + h - r, r);
+    g.lineTo(x, y + r); g.arcTo(x, y, x + r, y, r);
+    g.closePath();
+  }
+  function drawIcon(g, type, cx, cy, size, color, filled) {
+    var s = size / 2;
+    g.save();
+    g.strokeStyle = color; g.fillStyle = color;
+    g.lineWidth = Math.max(2.5, size * 0.11);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.shadowColor = color; g.shadowBlur = size * 0.16;
+    g.beginPath();
+    if (type === 'chevL') { g.moveTo(cx + s * 0.45, cy - s * 0.8); g.lineTo(cx - s * 0.5, cy); g.lineTo(cx + s * 0.45, cy + s * 0.8); g.stroke(); }
+    else if (type === 'chevR') { g.moveTo(cx - s * 0.45, cy - s * 0.8); g.lineTo(cx + s * 0.5, cy); g.lineTo(cx - s * 0.45, cy + s * 0.8); g.stroke(); }
+    else if (type === 'star') {
+      for (var i = 0; i < 10; i++) {
+        var r = i % 2 === 0 ? s : s * 0.44;
+        var a = -Math.PI / 2 + i * Math.PI / 5;
+        var px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.closePath();
+      if (filled) g.fill(); else g.stroke();
+    }
+    else if (type === 'home') {
+      g.moveTo(cx - s * 0.85, cy - s * 0.05); g.lineTo(cx, cy - s * 0.85); g.lineTo(cx + s * 0.85, cy - s * 0.05);
+      g.moveTo(cx - s * 0.58, cy - s * 0.28); g.lineTo(cx - s * 0.58, cy + s * 0.8);
+      g.lineTo(cx + s * 0.58, cy + s * 0.8); g.lineTo(cx + s * 0.58, cy - s * 0.28);
+      g.stroke();
+    }
+    else if (type === 'exit') {
+      g.moveTo(cx + s * 0.25, cy - s * 0.85); g.lineTo(cx - s * 0.7, cy - s * 0.85);
+      g.lineTo(cx - s * 0.7, cy + s * 0.85); g.lineTo(cx + s * 0.25, cy + s * 0.85);
+      g.moveTo(cx - s * 0.15, cy); g.lineTo(cx + s * 0.8, cy);
+      g.moveTo(cx + s * 0.42, cy - s * 0.38); g.lineTo(cx + s * 0.82, cy); g.lineTo(cx + s * 0.42, cy + s * 0.38);
+      g.stroke();
+    }
+    else if (type === 'album') {
+      roundRectPath(g, cx - s * 0.85, cy - s * 0.7, size * 0.85, size * 0.7, size * 0.14);
+      g.stroke();
+      g.beginPath(); g.arc(cx - s * 0.38, cy - s * 0.28, size * 0.09, 0, Math.PI * 2); g.fill();
+      g.beginPath();
+      g.moveTo(cx - s * 0.85, cy + s * 0.55); g.lineTo(cx - s * 0.2, cy - s * 0.05);
+      g.lineTo(cx + s * 0.25, cy + s * 0.35); g.lineTo(cx + s * 0.55, cy + s * 0.08);
+      g.lineTo(cx + s * 0.85, cy + s * 0.55);
+      g.stroke();
+    }
+    g.restore();
+  }
+  /* El texto del botón manda (dataset y comportamiento intactos); los
+     símbolos que ya traía se dibujan como iconos vectoriales nítidos
+     en vez de caracteres pixelados. */
+  function parseButtonText(text) {
+    var t = String(text);
+    if (t.indexOf('‹ ') === 0) return { icon: 'chevL', pos: 'left', label: t.slice(2) };
+    if (t.slice(-2) === ' ›') return { icon: 'chevR', pos: 'right', label: t.slice(0, -2) };
+    if (t.indexOf('★ ') === 0) return { icon: 'star', filled: true, pos: 'left', label: t.slice(2) };
+    if (t.indexOf('☆ ') === 0) return { icon: 'star', filled: false, pos: 'left', label: t.slice(2) };
+    if (t.indexOf('⌂ ') === 0) return { icon: 'home', pos: 'left', label: t.slice(2) };
+    if (t.indexOf('Salir') === 0) return { icon: 'exit', pos: 'left', label: t };
+    if (t.indexOf('Volver') === 0) return { icon: 'album', pos: 'left', label: t };
+    return { icon: null, pos: 'left', label: t };
+  }
+  function fitCanvasFont(g, text, weight, family, size, maxW, spacing) {
+    var s = size;
+    while (s > 18) {
+      g.font = weight + ' ' + s + 'px ' + family;
+      var w = g.measureText(text).width + (spacing || 0) * Math.max(0, text.length - 1);
+      if (w <= maxW) break;
+      s *= 0.94;
+    }
+    g.font = weight + ' ' + s + 'px ' + family;
+    return s;
+  }
+  var BTN_PAD = 0.045; /* margen del plano para que el resplandor no se corte */
+  function buttonTexture(text, w, h, opts, state) {
+    var key = 'btn|' + text + '|' + w + '|' + h + '|' + state + '|' +
+      (opts.active ? 1 : 0) + (opts.accent ? 1 : 0) + (opts.disabled ? 1 : 0);
+    if (texCache[key]) return texCache[key];
+    var pw = w + BTN_PAD * 2, ph = h + BTN_PAD * 2;
+    var S = Math.min(1200, 1600 / pw); /* ~1200 px por metro: nítido en Quest */
+    var c = document.createElement('canvas');
+    c.width = Math.round(pw * S); c.height = Math.round(ph * S);
+    var g = c.getContext('2d');
+    var pad = BTN_PAD * S, rw = w * S, rh = h * S, r = rh * 0.30;
+    var hover = state === 'hover';
+    var accent = opts.accent || hover ? '#fb923c' : '#22d3ee';
+    /* Vidrio con resplandor difuso */
+    roundRectPath(g, pad, pad, rw, rh, r);
+    g.shadowColor = hover ? 'rgba(251,146,60,.55)' : 'rgba(34,211,238,.40)';
+    g.shadowBlur = (hover ? 36 : 20) * S / 1000;
+    g.shadowOffsetY = 5 * S / 1000;
+    var grad = g.createLinearGradient(0, pad, 0, pad + rh);
+    if (opts.disabled) { grad.addColorStop(0, 'rgba(10,26,40,.82)'); grad.addColorStop(1, 'rgba(4,12,22,.86)'); }
+    else if (hover) { grad.addColorStop(0, 'rgba(14,64,94,.97)'); grad.addColorStop(1, 'rgba(5,28,48,.97)'); }
+    else if (opts.active) { grad.addColorStop(0, 'rgba(10,62,90,.96)'); grad.addColorStop(1, 'rgba(4,30,50,.96)'); }
+    else { grad.addColorStop(0, 'rgba(8,34,56,.94)'); grad.addColorStop(1, 'rgba(2,12,24,.95)'); }
+    g.fillStyle = grad; g.fill();
+    g.shadowBlur = 0; g.shadowOffsetY = 0;
+    /* Brillo superior de vidrio */
+    g.save();
+    roundRectPath(g, pad, pad, rw, rh, r); g.clip();
+    var sheen = g.createLinearGradient(0, pad, 0, pad + rh * 0.62);
+    sheen.addColorStop(0, 'rgba(255,255,255,.13)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = sheen; g.fillRect(pad, pad, rw, rh * 0.62);
+    g.restore();
+    /* Borde neón fino + filo interior */
+    roundRectPath(g, pad, pad, rw, rh, r);
+    g.strokeStyle = opts.disabled ? 'rgba(100,150,175,.35)'
+      : hover ? 'rgba(251,146,60,.95)'
+      : opts.active ? 'rgba(251,146,60,.8)'
+      : opts.accent ? 'rgba(251,146,60,.65)' : 'rgba(103,232,249,.62)';
+    g.lineWidth = Math.max(2, 2.6 * S / 1000); g.stroke();
+    roundRectPath(g, pad + 3 * S / 1000, pad + 3 * S / 1000, rw - 6 * S / 1000, rh - 6 * S / 1000, r * 0.92);
+    g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = Math.max(1, 1.4 * S / 1000); g.stroke();
+    /* Indicador activo: píldora naranja bajo el texto */
+    if (opts.active && !opts.disabled) {
+      var pillW = rw * 0.30, pillH = Math.max(4, rh * 0.035);
+      roundRectPath(g, pad + (rw - pillW) / 2, pad + rh - rh * 0.16, pillW, pillH, pillH / 2);
+      g.fillStyle = 'rgba(251,146,60,.95)';
+      g.shadowColor = 'rgba(251,146,60,.8)'; g.shadowBlur = 12 * S / 1000;
+      g.fill(); g.shadowBlur = 0;
+    }
+    /* Icono vectorial + etiqueta */
+    var parsed = parseButtonText(text);
+    var label = parsed.label.toUpperCase();
+    var family = '"Rajdhani", system-ui, sans-serif';
+    var size = rh * 0.37;
+    var spacing = size * 0.055;
+    var iconSize = parsed.icon ? size * 0.80 : 0;
+    var gap = parsed.icon ? size * 0.36 : 0;
+    size = fitCanvasFont(g, label, 700, family, size, rw - rh * 0.62 - iconSize - gap, spacing);
+    spacing = size * 0.055;
+    iconSize = parsed.icon ? size * 0.80 : 0;
+    gap = parsed.icon ? size * 0.36 : 0;
+    try { g.letterSpacing = spacing + 'px'; } catch (e) { /* sin tracking */ }
+    var textW = g.measureText(label).width + spacing * Math.max(0, label.length - 1);
+    var totalW = textW + iconSize + gap;
+    var startX = pad + (rw - totalW) / 2;
+    var cy = pad + rh / 2 - (opts.active ? rh * 0.035 : 0);
+    var ink = opts.disabled ? '#527a8f' : (hover || opts.active ? '#ffffff' : '#d9f4fd');
+    var iconInk = opts.disabled ? '#527a8f' : accent;
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillStyle = ink;
+    g.shadowColor = hover ? 'rgba(251,146,60,.5)' : 'rgba(34,211,238,.45)';
+    g.shadowBlur = 10 * S / 1000;
+    if (parsed.icon && parsed.pos === 'left') {
+      drawIcon(g, parsed.icon, startX + iconSize / 2, cy, iconSize, iconInk, parsed.filled);
+      g.fillText(label, startX + iconSize + gap, cy + size * 0.03);
+    } else if (parsed.icon) {
+      g.fillText(label, startX, cy + size * 0.03);
+      drawIcon(g, parsed.icon, startX + textW + gap + iconSize / 2, cy, iconSize, iconInk, parsed.filled);
+    } else {
+      g.fillText(label, startX, cy + size * 0.03);
+    }
+    g.shadowBlur = 0;
+    texCache[key] = c.toDataURL('image/png');
+    return texCache[key];
+  }
+  /* Panel de vidrio genérico (menú de la foto, dock, indicadores) */
+  function glassPanelTexture(w, h, opts) {
+    opts = opts || {};
+    var key = 'glass|' + w.toFixed(3) + '|' + h.toFixed(3) + '|' + (opts.pill ? 1 : 0);
+    if (texCache[key]) return texCache[key];
+    var S = Math.min(1200, 2048 / w);
+    var c = document.createElement('canvas');
+    c.width = Math.round(w * S); c.height = Math.round(h * S);
+    var g = c.getContext('2d');
+    var pad = 16 * S / 1000;
+    var rw = c.width - pad * 2, rh = c.height - pad * 2;
+    var r = opts.pill ? rh / 2 : Math.min(h * 0.14, 0.09) * S;
+    roundRectPath(g, pad, pad, rw, rh, r);
+    g.shadowColor = 'rgba(34,211,238,.35)';
+    g.shadowBlur = 26 * S / 1000; g.shadowOffsetY = 6 * S / 1000;
+    var grad = g.createLinearGradient(0, pad, 0, pad + rh);
+    grad.addColorStop(0, 'rgba(8,32,54,.90)');
+    grad.addColorStop(1, 'rgba(1,9,20,.94)');
+    g.fillStyle = grad; g.fill();
+    g.shadowBlur = 0; g.shadowOffsetY = 0;
+    g.save();
+    roundRectPath(g, pad, pad, rw, rh, r); g.clip();
+    var sheen = g.createLinearGradient(0, pad, 0, pad + rh * 0.5);
+    sheen.addColorStop(0, 'rgba(255,255,255,.09)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = sheen; g.fillRect(pad, pad, rw, rh * 0.5);
+    g.restore();
+    roundRectPath(g, pad, pad, rw, rh, r);
+    g.strokeStyle = 'rgba(103,232,249,.45)';
+    g.lineWidth = Math.max(2, 2.4 * S / 1000); g.stroke();
+    roundRectPath(g, pad + 3 * S / 1000, pad + 3 * S / 1000, rw - 6 * S / 1000, rh - 6 * S / 1000, r * 0.94);
+    g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = Math.max(1, 1.3 * S / 1000); g.stroke();
+    texCache[key] = c.toDataURL('image/png');
+    return texCache[key];
+  }
+  function glassPanelPlane(w, h, opts) {
+    var e = document.createElement('a-plane');
+    e.setAttribute('width', w); e.setAttribute('height', h);
+    e.setAttribute('material', { shader: 'flat', transparent: true, depthWrite: false,
+      src: glassPanelTexture(w, h, opts) });
+    applyAniso(e);
+    return e;
+  }
+  /* Marco de tarjeta: ventana redondeada sobre la foto, etiqueta
+     integrada con degradado inferior y estrella de favorito vectorial.
+     El centro es transparente: la foto se ve a través, con las
+     esquinas suaves porque el marco opaco cubre las suyas. */
+  function cardOverlayTexture(opts, state) {
+    var key = 'card|' + opts.label + '|' + (opts.sub || '') + '|' + opts.w + '|' + opts.h +
+      '|' + state + '|' + (opts.active ? 1 : 0) + (opts.fav ? 1 : 0) + (opts.upper ? 1 : 0);
+    if (texCache[key]) return texCache[key];
+    var pw = opts.w + 0.08, ph = opts.h + 0.08;
+    var W = 1024, H = Math.round(W * ph / pw), scale = W / pw;
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d');
+    var hover = state === 'hover';
+    var oi = 0.018 * scale, wi = 0.027 * scale;
+    /* Cuerpo del marco con resplandor difuso */
+    roundRectPath(g, oi, oi, W - oi * 2, H - oi * 2, 0.045 * scale);
+    g.shadowColor = hover || opts.active ? 'rgba(251,146,60,.55)' : 'rgba(34,211,238,.38)';
+    g.shadowBlur = hover ? 34 : 20; g.shadowOffsetY = 6;
+    var body = g.createLinearGradient(0, oi, 0, H - oi);
+    body.addColorStop(0, '#071a2e'); body.addColorStop(1, '#01060f');
+    g.fillStyle = body; g.fill();
+    g.shadowBlur = 0; g.shadowOffsetY = 0;
+    /* Ventana de la foto */
+    var wx = wi, wy = wi, ww = W - wi * 2, wh = H - wi * 2, wr = 0.036 * scale;
+    g.save();
+    roundRectPath(g, wx, wy, ww, wh, wr);
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = '#000'; g.fill();
+    g.restore();
+    /* Degradados sobre la foto: etiqueta abajo, aire arriba */
+    g.save();
+    roundRectPath(g, wx, wy, ww, wh, wr); g.clip();
+    var bottom = g.createLinearGradient(0, wy + wh * 0.46, 0, wy + wh);
+    bottom.addColorStop(0, 'rgba(1,6,14,0)');
+    bottom.addColorStop(0.55, 'rgba(1,6,14,.62)');
+    bottom.addColorStop(1, 'rgba(1,6,14,.94)');
+    g.fillStyle = bottom; g.fillRect(wx, wy, ww, wh);
+    var top = g.createLinearGradient(0, wy, 0, wy + wh * 0.3);
+    top.addColorStop(0, 'rgba(1,6,14,.38)');
+    top.addColorStop(1, 'rgba(1,6,14,0)');
+    g.fillStyle = top; g.fillRect(wx, wy, ww, wh * 0.3);
+    g.restore();
+    /* Borde: degradado cian→naranja sutil; naranja pleno al apuntar */
+    roundRectPath(g, oi, oi, W - oi * 2, H - oi * 2, 0.045 * scale);
+    if (hover || opts.active) {
+      g.strokeStyle = hover ? 'rgba(251,146,60,.98)' : 'rgba(251,146,60,.85)';
+    } else {
+      var edge = g.createLinearGradient(0, 0, W, H);
+      edge.addColorStop(0, 'rgba(103,232,249,.75)');
+      edge.addColorStop(0.6, 'rgba(34,211,238,.45)');
+      edge.addColorStop(1, 'rgba(251,146,60,.5)');
+      g.strokeStyle = edge;
+    }
+    g.lineWidth = hover ? 4 : 3; g.stroke();
+    roundRectPath(g, wx, wy, ww, wh, wr);
+    g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 1.5; g.stroke();
+    /* Etiqueta integrada */
+    var family = '"Rajdhani", system-ui, sans-serif';
+    var label = opts.upper ? String(opts.label).toUpperCase() : String(opts.label);
+    var tx = wx + 0.045 * scale;
+    var maxTextW = ww - 0.09 * scale;
+    var labelSize = fitCanvasFont(g, label, 700, family, 0.062 * scale, maxTextW, 1);
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.fillStyle = '#ffffff';
+    g.shadowColor = 'rgba(0,0,0,.65)'; g.shadowBlur = 10; g.shadowOffsetY = 2;
+    var labelY = wy + wh - (opts.sub ? 0.085 * scale : 0.042 * scale);
+    g.fillText(label, tx, labelY, maxTextW);
+    if (opts.sub) {
+      var subSize = fitCanvasFont(g, opts.sub, 600, family, 0.042 * scale, maxTextW, 0.5);
+      g.fillStyle = 'rgba(165,243,252,.92)';
+      g.fillText(opts.sub, tx, wy + wh - 0.038 * scale, maxTextW);
+    }
+    g.shadowBlur = 0; g.shadowOffsetY = 0;
+    /* Favorito: estrella vectorial en insignia de vidrio */
+    if (opts.fav) {
+      var bx = wx + ww - 0.075 * scale, by = wy + 0.075 * scale, br = 0.042 * scale;
+      g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(1,8,18,.58)'; g.fill();
+      g.strokeStyle = 'rgba(251,146,60,.75)'; g.lineWidth = 2; g.stroke();
+      drawIcon(g, 'star', bx, by, br * 1.15, '#fb923c', true);
+    }
+    texCache[key] = c.toDataURL('image/png');
+    return texCache[key];
   }
   /* ===== Un solo mecanismo de clic para TODO lo clicable en VR =====
      Botones del menú, botones del dock y tarjetas de álbum/foto se
@@ -2083,66 +2567,40 @@
     el.addEventListener('object3dset', refreshRaycasters);
     return token;
   }
-  /* Botón holográfico Tron: panel negro translúcido, borde neón fino,
-     línea superior, resplandor aditivo al apuntar y despliegue suave. */
+  /* Botón de vidrio redondeado: una sola textura de alta resolución
+     con estados normal/apuntado, icono vectorial y transiciones
+     suaves de escala y resplandor. La superficie clicable es el plano
+     completo, registrado por el mismo mecanismo de siempre. */
   function panelButton(text, w, h, opts, onClick) {
     opts = opts || {};
     var group = document.createElement('a-entity');
     var accent = opts.accent ? '#fb923c' : '#22d3ee';
-    var glow = glowPlane(Math.max(w, h) * 1.9, accent, 0);
+    var glow = glowPlane(Math.max(w, h) * 1.75, accent, opts.active ? 0.16 : 0);
     glow.setAttribute('position', '0 0 -0.03');
     group.appendChild(glow);
-    var frame = el('a-plane', { width: w + 0.022, height: h + 0.022, position: '0 0 -0.006',
-      material: { shader: 'flat', color: opts.disabled ? '#164e63' : (opts.active ? '#fb923c' : accent),
-        transparent: true, opacity: opts.disabled ? 0.4 : 0.9 } }, group);
-    var bg = el('a-plane', { width: w, height: h,
-      material: { shader: 'flat', color: opts.active ? '#07304a' : '#020a16',
-        transparent: true, opacity: opts.disabled ? 0.45 : 0.9 } }, group);
-
-    el('a-plane', { width: w * 0.92, height: 0.012, position: '0 ' + (h / 2 - 0.014) + ' 0.004',
-      material: { shader: 'flat', color: accent, transparent: true, opacity: opts.disabled ? 0.25 : 0.85 } }, group);
-    if (opts.active) {
-      el('a-plane', { width: w * 0.92, height: 0.016, position: '0 ' + (-h / 2 + 0.016) + ' 0.004',
-        material: { shader: 'flat', color: '#fb923c', transparent: true, opacity: 0.95 } }, group);
-    }
-    var label = labelPlane(text, w, h * 0.92, {
-      w: Math.round(w * 340), h: Math.round(h * 340),
-      size: opts.size || 42, weight: 700, upper: opts.upper !== false, spacing: 1,
-      font: '"Orbitron", "Rajdhani", sans-serif',
-      color: opts.disabled ? '#527a8f' : (opts.active ? '#ffffff' : '#c9f2fc'),
-      glowColor: opts.active ? 'rgba(251,146,60,.8)' : 'rgba(34,211,238,.8)'
-    });
-    label.setAttribute('position', '0 0 0.005');
-    group.appendChild(label);
+    var face = el('a-plane', { width: w + BTN_PAD * 2, height: h + BTN_PAD * 2,
+      material: { shader: 'flat', transparent: true, depthWrite: false,
+        src: buttonTexture(text, w, h, opts, 'normal') } }, group);
+    applyAniso(face);
     if (!opts.disabled) {
+      var hoverSrc = buttonTexture(text, w, h, opts, 'hover');
+      var normalSrc = buttonTexture(text, w, h, opts, 'normal');
       var hoverIn = function () {
-        group.setAttribute('scale', '1.07 1.07 1.07');
-        frame.setAttribute('material', { shader: 'flat', color: '#fb923c', transparent: true, opacity: 1 });
-        bg.setAttribute('material', { shader: 'flat', color: '#0a3a56', transparent: true, opacity: 0.96 });
-        glow.setAttribute('material', { shader: 'flat', src: glowTexture(), color: accent,
-          transparent: true, opacity: 0.4, blending: 'additive', depthWrite: false });
+        tweenScale(group, 1.045, 220);
+        face.setAttribute('material', 'src', hoverSrc);
+        tweenOpacity(glow, 0.34, 240);
       };
       var hoverOut = function () {
-        group.setAttribute('scale', '1 1 1');
-        frame.setAttribute('material', { shader: 'flat', color: opts.active ? '#fb923c' : accent,
-          transparent: true, opacity: 0.9 });
-        bg.setAttribute('material', { shader: 'flat', color: opts.active ? '#07304a' : '#020a16',
-          transparent: true, opacity: 0.9 });
-        glow.setAttribute('material', { shader: 'flat', src: glowTexture(), color: accent,
-          transparent: true, opacity: 0, blending: 'additive', depthWrite: false });
+        tweenScale(group, 1, 240);
+        face.setAttribute('material', 'src', normalSrc);
+        tweenOpacity(glow, opts.active ? 0.16 : 0, 260);
       };
       var pressFlash = function () {
-        glow.setAttribute('material', { shader: 'flat', src: glowTexture(), color: '#fb923c',
-          transparent: true, opacity: 0.75, blending: 'additive', depthWrite: false });
+        setMeshOpacity(glow, 0.72);
+        tweenOpacity(glow, 0.36, 380);
       };
-      /* Fondo y etiqueta comparten registro y token: mismo camino que
-         las tarjetas del lobby. */
-      var token = registerClickable(bg, onClick,
+      registerClickable(face, onClick,
         { label: text, onEnter: hoverIn, onLeave: hoverOut, onPress: pressFlash });
-      registerClickable(label, onClick,
-        { label: text, token: token, onEnter: hoverIn, onLeave: hoverOut, onPress: pressFlash });
-      registerClickable(frame, onClick,
-        { label: text, token: token, onEnter: hoverIn, onLeave: hoverOut, onPress: pressFlash });
     }
     if (!reducedMotion) group.setAttribute('pop-in', { delay: opts.delay || 0 });
     return group;
@@ -2159,11 +2617,14 @@
     var list = contextList(current);
     var idx = list.indexOf(current);
 
-    el('a-plane', { width: 3.3, height: 1.62, position: '0 0 -0.06',
-      material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.78 } }, menu);
-    addCorners(menu, 3.3, 1.62, -0.02, '#22d3ee', 0.18, 0.018);
+    var menuGlow = glowPlane(4.4, '#0e7490', 0.16);
+    menuGlow.setAttribute('position', '0 0 -0.10');
+    menu.appendChild(menuGlow);
+    var menuPanel = glassPanelPlane(3.3, 1.62);
+    menuPanel.setAttribute('position', '0 0 -0.06');
+    menu.appendChild(menuPanel);
     var title = labelPlane(current.name, 3.0, 0.24, { w: 1500, h: 120, size: 64, weight: 800,
-      color: '#ffffff', font: '"Orbitron", "Rajdhani", sans-serif', upper: true, spacing: 2 });
+      color: '#ffffff', font: '"Orbitron", "Rajdhani", sans-serif', upper: true, spacing: 2, glowBlur: 6 });
     title.setAttribute('position', '0 0.58 0');
     menu.appendChild(title);
     var sub = labelPlane(collectionName(vrAlbum) + (list.length > 1 ? ' · foto ' + (idx + 1) + ' de ' + list.length : ''),
@@ -2740,13 +3201,14 @@
       }
     });
     function dotTexture() {
-      var c = document.createElement('canvas'); c.width = c.height = 64;
+      var c = document.createElement('canvas'); c.width = c.height = 128;
       var g = c.getContext('2d');
-      var grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      var grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
       grad.addColorStop(0, 'rgba(255,255,255,1)');
-      grad.addColorStop(0.4, 'rgba(255,255,255,.55)');
+      grad.addColorStop(0.28, 'rgba(255,255,255,.5)');
+      grad.addColorStop(0.62, 'rgba(255,255,255,.14)');
       grad.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+      g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
       return new AFRAME.THREE.CanvasTexture(c);
     }
     AFRAME.registerComponent('starfield', {
@@ -2767,8 +3229,8 @@
         geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
         geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         var mat = new THREE.PointsMaterial({
-          size: 0.14, map: dotTexture(), transparent: true, vertexColors: true,
-          depthWrite: false, opacity: 0.9, blending: THREE.AdditiveBlending
+          size: 0.085, map: dotTexture(), transparent: true, vertexColors: true,
+          depthWrite: false, opacity: 0.8, blending: THREE.AdditiveBlending
         });
         this.el.setObject3D('points', new THREE.Points(geo, mat));
       }
@@ -2791,8 +3253,8 @@
         geo.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
         this.geo = geo;
         var mat = new THREE.PointsMaterial({
-          size: 0.05, map: dotTexture(), color: 0x67e8f9, transparent: true,
-          depthWrite: false, opacity: 0.75, blending: THREE.AdditiveBlending
+          size: 0.034, map: dotTexture(), color: 0x67e8f9, transparent: true,
+          depthWrite: false, opacity: 0.55, blending: THREE.AdditiveBlending
         });
         this.el.setObject3D('points', new THREE.Points(geo, mat));
       },
@@ -2813,117 +3275,140 @@
      circuitos cian con acentos naranja. Resplandor falso con planos
      aditivos: sin postprocesado, para cuidar los FPS en Quest. */
   function gradientTexture() {
-    var c = document.createElement('canvas'); c.width = 64; c.height = 512;
+    var c = document.createElement('canvas'); c.width = 512; c.height = 1024;
     var g = c.getContext('2d');
-    var grad = g.createLinearGradient(0, 0, 0, 512);
+    var grad = g.createLinearGradient(0, 0, 0, 1024);
     grad.addColorStop(0, '#000208');
-    grad.addColorStop(0.40, '#02101f');
-    grad.addColorStop(0.485, '#063a5c');
-    grad.addColorStop(0.505, '#7c3a10'); /* banda naranja en el horizonte */
-    grad.addColorStop(0.525, '#04263d');
-    grad.addColorStop(0.62, '#010a16');
+    grad.addColorStop(0.34, '#02101f');
+    grad.addColorStop(0.455, '#053550');
+    grad.addColorStop(0.492, '#0a5a7d');
+    grad.addColorStop(0.503, '#8a4a16'); /* resplandor naranja difuso en el horizonte */
+    grad.addColorStop(0.516, '#06344e');
+    grad.addColorStop(0.56, '#02101f');
+    grad.addColorStop(0.72, '#010a16');
     grad.addColorStop(1, '#000207');
-    g.fillStyle = grad; g.fillRect(0, 0, 64, 512);
+    g.fillStyle = grad; g.fillRect(0, 0, 512, 1024);
     return c.toDataURL('image/png');
   }
   function tronGridTexture() {
-    var c = document.createElement('canvas'); c.width = c.height = 256;
+    var c = document.createElement('canvas'); c.width = c.height = 512;
     var g = c.getContext('2d');
-    g.clearRect(0, 0, 256, 256);
-    g.strokeStyle = 'rgba(34,211,238,.95)'; g.lineWidth = 3;
-    g.beginPath(); g.moveTo(0, 1.5); g.lineTo(256, 1.5); g.moveTo(1.5, 0); g.lineTo(1.5, 256); g.stroke();
-    g.strokeStyle = 'rgba(34,211,238,.28)'; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(0, 128); g.lineTo(256, 128); g.moveTo(128, 0); g.lineTo(128, 256); g.stroke();
-    g.fillStyle = 'rgba(165,243,252,.95)';
-    g.beginPath(); g.arc(0, 0, 5, 0, Math.PI * 2); g.fill();
+    g.clearRect(0, 0, 512, 512);
+    g.strokeStyle = 'rgba(34,211,238,.85)'; g.lineWidth = 3;
+    g.shadowColor = 'rgba(34,211,238,.8)'; g.shadowBlur = 7;
+    g.beginPath(); g.moveTo(0, 1.5); g.lineTo(512, 1.5); g.moveTo(1.5, 0); g.lineTo(1.5, 512); g.stroke();
+    g.shadowBlur = 0;
+    g.strokeStyle = 'rgba(34,211,238,.20)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(0, 256); g.lineTo(512, 256); g.moveTo(256, 0); g.lineTo(256, 512); g.stroke();
+    var dot = g.createRadialGradient(0, 0, 0, 0, 0, 14);
+    dot.addColorStop(0, 'rgba(210,250,255,.95)');
+    dot.addColorStop(1, 'rgba(210,250,255,0)');
+    g.fillStyle = dot;
+    g.beginPath(); g.arc(0, 0, 14, 0, Math.PI * 2); g.fill();
     return c.toDataURL('image/png');
   }
   function el(tag, attrs, parent) {
     var e = document.createElement(tag);
     Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    applyAniso(e);
     if (parent) parent.appendChild(e);
     return e;
   }
   function buildEnv() {
     if (!window.AFRAME || env.firstChild) return;
-    el('a-sphere', { radius: 44, material: { shader: 'flat', side: 'back', src: gradientTexture() } }, env);
-    /* Suelo: base negra + rejilla luminosa que se pierde en el horizonte */
-    el('a-circle', { radius: 42, rotation: '-90 0 0', position: '0 -0.03 0',
+    el('a-sphere', { radius: 44, 'segments-width': 64, 'segments-height': 40,
+      material: { shader: 'flat', side: 'back', src: gradientTexture() } }, env);
+    /* Suelo: base negra + rejilla luminosa que se desvanece con la
+       distancia (alphaMap radial), sin cortarse en un cuadrado */
+    el('a-circle', { radius: 42, segments: 72, rotation: '-90 0 0', position: '0 -0.03 0',
       material: { shader: 'flat', color: '#01050d' } }, env);
     el('a-plane', { width: 84, height: 84, rotation: '-90 0 0', position: '0 -0.01 0',
       material: { shader: 'flat', src: tronGridTexture(), repeat: '42 42',
-        transparent: true, opacity: 0.5, blending: 'additive', depthWrite: false } }, env);
+        alphaMap: radialFadeTexture(),
+        transparent: true, opacity: 0.34, blending: 'additive', depthWrite: false } }, env);
     el('a-plane', { width: 22, height: 22, rotation: '-90 0 0', position: '0 0 0',
       material: { shader: 'flat', src: tronGridTexture(), repeat: '22 22',
-        transparent: true, opacity: 0.75, blending: 'additive', depthWrite: false } }, env);
-    /* Plataforma central donde estás parado */
-    el('a-circle', { radius: 1.3, rotation: '-90 0 0', position: '0 0.012 0',
-      material: { shader: 'flat', color: '#06304a', transparent: true, opacity: 0.55 } }, env);
-    [[1.3, '#22d3ee', 0.95], [1.62, '#fb923c', 0.75], [2.3, '#22d3ee', 0.5],
-     [3.3, '#22d3ee', 0.34], [4.7, '#fb923c', 0.26], [6.4, '#22d3ee', 0.18]].forEach(function (cfg, i) {
-      var ring = el('a-torus', { radius: cfg[0], 'radius-tubular': 0.014, rotation: '90 0 0',
+        alphaMap: radialFadeTexture(),
+        transparent: true, opacity: 0.5, blending: 'additive', depthWrite: false } }, env);
+    /* Plataforma central: disco de luz difuso donde estás parado */
+    var platform = glowPlane(3.1, '#0e7490', 0.4);
+    platform.setAttribute('rotation', '-90 0 0');
+    platform.setAttribute('position', '0 0.012 0');
+    env.appendChild(platform);
+    [[1.3, '#22d3ee', 0.8], [1.62, '#fb923c', 0.6], [2.3, '#22d3ee', 0.42],
+     [3.3, '#22d3ee', 0.28], [4.7, '#fb923c', 0.2], [6.4, '#22d3ee', 0.14]].forEach(function (cfg, i) {
+      var ring = el('a-torus', { radius: cfg[0], 'radius-tubular': 0.009,
+        'segments-radial': 160, 'segments-tubular': 12, rotation: '90 0 0',
         position: '0 ' + (0.02 + i * 0.012) + ' 0',
         material: { shader: 'flat', color: cfg[1], transparent: true, opacity: cfg[2],
           blending: 'additive', depthWrite: false } }, env);
       ring.setAttribute('glow-pulse', { base: cfg[2], phase: i * 1.1 });
     });
-    /* Arcos giratorios tipo estelas de luz */
+    /* Arcos giratorios tipo estelas de luz, con punta luminosa difusa */
     [[2.75, '#22d3ee', 6], [3.95, '#fb923c', -4], [5.6, '#22d3ee', 2.6]].forEach(function (cfg) {
       var wrap = el('a-entity', { position: '0 0.03 0' }, env);
       wrap.setAttribute('slow-rotate', { speed: cfg[2] });
-      el('a-torus', { radius: cfg[0], 'radius-tubular': 0.022, arc: 95, rotation: '90 0 0',
-        material: { shader: 'flat', color: cfg[1], transparent: true, opacity: 0.9,
+      el('a-torus', { radius: cfg[0], 'radius-tubular': 0.015, arc: 95, rotation: '90 0 0',
+        'segments-radial': 128, 'segments-tubular': 12,
+        material: { shader: 'flat', color: cfg[1], transparent: true, opacity: 0.75,
           blending: 'additive', depthWrite: false } }, wrap);
-      el('a-sphere', { radius: 0.055, position: cfg[0] + ' 0 0',
-        material: { shader: 'flat', color: '#ffffff', transparent: true, opacity: 0.95,
+      el('a-sphere', { radius: 0.04, 'segments-width': 24, 'segments-height': 16,
+        position: cfg[0] + ' 0 0',
+        material: { shader: 'flat', color: '#ffffff', transparent: true, opacity: 0.9,
           blending: 'additive', depthWrite: false } }, wrap);
+      var tip = glowPlane(0.55, cfg[1], 0.5);
+      tip.setAttribute('position', cfg[0] + ' 0.02 0');
+      tip.setAttribute('rotation', '-90 0 0');
+      wrap.appendChild(tip);
     });
-    /* Líneas de circuito radiales */
+    /* Líneas de circuito radiales que se desvanecen en los extremos */
     for (var sp = 0; sp < 16; sp++) {
       var sa = sp / 16 * Math.PI * 2;
-      var spoke = el('a-plane', { width: 7.6, height: 0.03,
-        position: (Math.cos(sa) * 4.6).toFixed(2) + ' 0.008 ' + (Math.sin(sa) * 4.6).toFixed(2),
-        material: { shader: 'flat', color: sp % 4 === 0 ? '#fb923c' : '#22d3ee',
-          transparent: true, opacity: sp % 4 === 0 ? 0.4 : 0.22,
-          blending: 'additive', depthWrite: false } }, env);
+      var spoke = fadeLinePlane(7.6, 0.055, sp % 4 === 0 ? '#fb923c' : '#22d3ee',
+        sp % 4 === 0 ? 0.32 : 0.17);
+      spoke.setAttribute('position',
+        (Math.cos(sa) * 4.6).toFixed(2) + ' 0.008 ' + (Math.sin(sa) * 4.6).toFixed(2));
       spoke.setAttribute('rotation', '-90 ' + (-sa * 180 / Math.PI).toFixed(1) + ' 0');
+      env.appendChild(spoke);
     }
-    /* Portal detrás del lobby */
-    [[3.15, '#22d3ee', 0.55], [3.6, '#fb923c', 0.32], [4.15, '#22d3ee', 0.18]].forEach(function (cfg, i) {
-      var ring = el('a-torus', { radius: cfg[0], 'radius-tubular': 0.02, position: '0 1.85 -6.4',
+    /* Portal detrás del lobby: anillos finos con resplandor difuso */
+    [[3.15, '#22d3ee', 0.45], [3.6, '#fb923c', 0.26], [4.15, '#22d3ee', 0.14]].forEach(function (cfg, i) {
+      var ring = el('a-torus', { radius: cfg[0], 'radius-tubular': 0.014, position: '0 1.85 -6.4',
+        'segments-radial': 180, 'segments-tubular': 12,
         material: { shader: 'flat', color: cfg[1], transparent: true, opacity: cfg[2],
           blending: 'additive', depthWrite: false } }, env);
       ring.setAttribute('glow-pulse', { base: cfg[2], phase: i * 1.4 });
     });
-    var portalGlow = glowPlane(7.5, '#0e7490', 0.32);
+    var portalGlow = glowPlane(8.5, '#0e7490', 0.22);
     portalGlow.setAttribute('position', '0 1.85 -6.6');
     env.appendChild(portalGlow);
-    /* Pilares con filo de neón y remate naranja */
+    /* Pilares cilíndricos con filo de luz y remate difuso */
     for (var i = 0; i < 12; i++) {
       var a = i / 12 * Math.PI * 2 + 0.26, h = 2.6 + (i % 4) * 0.9;
       var x = Math.cos(a) * 9.2, z = Math.sin(a) * 9.2;
-      el('a-box', { width: 0.22, height: h, depth: 0.22,
+      el('a-cylinder', { radius: 0.1, height: h, 'segments-radial': 28,
         position: x.toFixed(2) + ' ' + (h / 2) + ' ' + z.toFixed(2),
-        material: { shader: 'flat', color: '#02101f', transparent: true, opacity: 0.85 } }, env);
-      var edge = el('a-box', { width: 0.035, height: h, depth: 0.035,
-        position: (x * 0.985).toFixed(2) + ' ' + (h / 2) + ' ' + (z * 0.985).toFixed(2),
-        material: { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.9,
+        material: { shader: 'flat', color: '#02101f', transparent: true, opacity: 0.8 } }, env);
+      var edge = el('a-cylinder', { radius: 0.014, height: h, 'segments-radial': 10,
+        position: (x * 0.988).toFixed(2) + ' ' + (h / 2) + ' ' + (z * 0.988).toFixed(2),
+        material: { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.75,
           blending: 'additive', depthWrite: false } }, env);
-      edge.setAttribute('glow-pulse', { base: 0.9, phase: i * 0.8 });
-      el('a-sphere', { radius: 0.09, position: x.toFixed(2) + ' ' + (h + 0.14) + ' ' + z.toFixed(2),
+      edge.setAttribute('glow-pulse', { base: 0.75, phase: i * 0.8 });
+      el('a-sphere', { radius: 0.065, 'segments-width': 24, 'segments-height': 16,
+        position: x.toFixed(2) + ' ' + (h + 0.14) + ' ' + z.toFixed(2),
         material: { shader: 'flat', color: i % 3 === 0 ? '#fb923c' : '#67e8f9',
-          transparent: true, opacity: 0.95, blending: 'additive', depthWrite: false } }, env);
-      var pg = glowPlane(1.5, i % 3 === 0 ? '#fb923c' : '#22d3ee', 0.3);
+          transparent: true, opacity: 0.9, blending: 'additive', depthWrite: false } }, env);
+      var pg = glowPlane(1.3, i % 3 === 0 ? '#fb923c' : '#22d3ee', 0.22);
       pg.setAttribute('position', x.toFixed(2) + ' ' + (h + 0.14) + ' ' + z.toFixed(2));
       pg.setAttribute('face-camera', '');
       env.appendChild(pg);
     }
-    /* Montañas de rejilla y siluetas lejanas */
+    /* Siluetas lejanas suaves: montañas lisas y edificios con filo tenue */
     for (var m = 0; m < 9; m++) {
       var ma = m / 9 * Math.PI * 2 + 0.5, mr = 17 + (m % 3) * 4, mh = 2.2 + (m % 4) * 1.1;
-      el('a-cone', { radius: 3.4 + (m % 3), height: mh, 'segments-radial': 7,
+      el('a-cone', { radius: 3.4 + (m % 3), height: mh, 'segments-radial': 56,
         position: (Math.cos(ma) * mr).toFixed(1) + ' ' + (mh / 2 - 0.1) + ' ' + (Math.sin(ma) * mr).toFixed(1),
-        material: { shader: 'flat', color: '#0e7490', wireframe: true, transparent: true, opacity: 0.3 } }, env);
+        material: { shader: 'flat', color: '#031426', transparent: true, opacity: 0.82 } }, env);
     }
     for (var b = 0; b < 14; b++) {
       var ba = b / 14 * Math.PI * 2 + 0.12, bh = 1.4 + ((b * 37) % 5) * 0.75;
@@ -2931,12 +3416,12 @@
       el('a-box', { width: 1.1, height: bh, depth: 1.1,
         position: bx.toFixed(1) + ' ' + (bh / 2) + ' ' + bz.toFixed(1),
         rotation: '0 ' + (-ba * 180 / Math.PI).toFixed(0) + ' 0',
-        material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.92 } }, env);
-      el('a-box', { width: 1.14, height: 0.035, depth: 1.14,
+        material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.88 } }, env);
+      el('a-box', { width: 1.13, height: 0.025, depth: 1.13,
         position: bx.toFixed(1) + ' ' + bh + ' ' + bz.toFixed(1),
         rotation: '0 ' + (-ba * 180 / Math.PI).toFixed(0) + ' 0',
         material: { shader: 'flat', color: b % 4 === 0 ? '#fb923c' : '#22d3ee',
-          transparent: true, opacity: 0.85, blending: 'additive', depthWrite: false } }, env);
+          transparent: true, opacity: 0.6, blending: 'additive', depthWrite: false } }, env);
     }
     var stars = el('a-entity', {}, env);
     stars.setAttribute('starfield', '');
@@ -2945,79 +3430,59 @@
     dust.setAttribute('tron-particles', '');
   }
 
-  /* Tarjeta holográfica Tron (carpeta o foto) */
+  /* Tarjeta de álbum/foto: foto con esquinas redondeadas, marco de
+     vidrio con degradado, etiqueta integrada y hover suave. El plano
+     de impacto visible sigue cubriendo la tarjeta y un poco más:
+     disparar a la imagen o a su nombre entra igual que siempre. */
   function holoCard(opts) {
     var group = document.createElement('a-entity');
     group.setAttribute('position', opts.position);
     group.setAttribute('rotation', '0 ' + opts.rotY + ' 0');
     var glow = glowPlane(Math.max(opts.w, opts.h) * 1.85, opts.active ? '#fb923c' : '#22d3ee',
-      opts.active ? 0.34 : 0.15);
+      opts.active ? 0.26 : 0.11);
     glow.setAttribute('position', '0 0 -0.04');
     group.appendChild(glow);
-    var frame = el('a-plane', { width: opts.w + 0.045, height: opts.h + 0.045, position: '0 0 -0.008',
-      material: { shader: 'flat', color: opts.active ? '#fb923c' : '#0e7490',
-        transparent: true, opacity: opts.active ? 1 : 0.85 } }, group);
-    var backing = el('a-plane', { width: opts.w, height: opts.h, position: '0 0 -0.004',
-      material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.92 } }, group);
-    var img = el('a-plane', { width: opts.w, height: opts.h,
+    var backing = el('a-plane', { width: opts.w + 0.02, height: opts.h + 0.02, position: '0 0 -0.004',
+      material: { shader: 'flat', color: '#07304a', transparent: true, opacity: 0.92 } }, group);
+    var img = el('a-plane', { width: opts.w + 0.02, height: opts.h + 0.02,
       material: opts.src ? { shader: 'flat', src: opts.src, color: '#ffffff' }
                          : { shader: 'flat', color: '#07304a', transparent: true, opacity: 0.92 } }, group);
-    /* Plano de impacto un poco más grande que la foto y que cubre
-       también la etiqueta: disparar a la imagen o a su nombre entra
-       igual. Es una superficie VISIBLE tipo cristal (tinte cian leve),
-       como el fondo de los botones que sí responden; nada de planos
-       con opacidad cero. Al apuntarla se tiñe naranja y al disparar
-       destella: se ve si el rayo la detecta. */
-    var hit = el('a-plane', { width: opts.w + 0.1, height: opts.h + 0.26,
-      position: '0 -0.07 0.02',
-      material: { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.05, depthWrite: false } }, group);
-    addCorners(group, opts.w + 0.1, opts.h + 0.1, 0.008, opts.active ? '#fb923c' : '#22d3ee', 0.11, 0.014);
-    if (opts.fav) {
-      var star = labelPlane('★', 0.16, 0.16, { w: 128, h: 128, size: 84, weight: 800,
-        color: '#fb923c', glowColor: 'rgba(251,146,60,.9)' });
-      star.setAttribute('position', (opts.w / 2 - 0.11) + ' ' + (opts.h / 2 - 0.11) + ' 0.01');
-      group.appendChild(star);
-    }
-    var label = labelPlane(opts.label, opts.w + 0.12, 0.14,
-      { w: 760, h: 84, size: 42, weight: 700, color: opts.active ? '#ffffff' : '#d9f4fd',
-        font: '"Orbitron", "Rajdhani", sans-serif', upper: !!opts.upper, spacing: 1 });
-    label.setAttribute('position', '0 ' + (-(opts.h / 2) - 0.12) + ' 0.01');
-    group.appendChild(label);
-    var sub = null;
-    if (opts.sub) {
-      sub = labelPlane(opts.sub, opts.w + 0.12, 0.1,
-        { w: 760, h: 60, size: 36, weight: 600, color: '#8fd8ea' });
-      sub.setAttribute('position', '0 ' + (-(opts.h / 2) - 0.245) + ' 0.01');
-      group.appendChild(sub);
-    }
+    var overlay = el('a-plane', { width: opts.w + 0.08, height: opts.h + 0.08, position: '0 0 0.012',
+      material: { shader: 'flat', transparent: true, depthWrite: false,
+        src: cardOverlayTexture(opts, 'normal') } }, group);
+    /* Plano de impacto un poco más grande que la tarjeta: superficie
+       VISIBLE tipo cristal (tinte cian leve), como siempre. Al
+       apuntarla se tiñe naranja suave y al disparar destella. */
+    var hit = el('a-plane', { width: opts.w + 0.1, height: opts.h + 0.16,
+      position: '0 0 0.02',
+      material: { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.04, depthWrite: false } }, group);
+    var hoverSrc = cardOverlayTexture(opts, 'hover');
+    var normalSrc = cardOverlayTexture(opts, 'normal');
     var hoverIn = function () {
-      group.setAttribute('scale', '1.09 1.09 1.09');
-      frame.setAttribute('material', { shader: 'flat', color: '#fb923c', transparent: true, opacity: 1 });
-      hit.setAttribute('material', { shader: 'flat', color: '#fb923c', transparent: true, opacity: 0.22, depthWrite: false });
-      glow.setAttribute('material', { shader: 'flat', src: glowTexture(),
-        color: '#fb923c', transparent: true, opacity: 0.5, blending: 'additive', depthWrite: false });
+      tweenScale(group, 1.035, 230);
+      overlay.setAttribute('material', 'src', hoverSrc);
+      hit.setAttribute('material', { shader: 'flat', color: '#fb923c', transparent: true, opacity: 0.13, depthWrite: false });
+      glow.setAttribute('material', 'color', '#fb923c');
+      tweenOpacity(glow, 0.42, 250);
     };
     var hoverOut = function () {
-      group.setAttribute('scale', '1 1 1');
-      frame.setAttribute('material', { shader: 'flat', color: opts.active ? '#fb923c' : '#0e7490',
-        transparent: true, opacity: opts.active ? 1 : 0.85 });
-      hit.setAttribute('material', { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.05, depthWrite: false });
-      glow.setAttribute('material', { shader: 'flat', src: glowTexture(),
-        color: opts.active ? '#fb923c' : '#22d3ee', transparent: true,
-        opacity: opts.active ? 0.34 : 0.15, blending: 'additive', depthWrite: false });
+      tweenScale(group, 1, 260);
+      overlay.setAttribute('material', 'src', normalSrc);
+      hit.setAttribute('material', { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.04, depthWrite: false });
+      glow.setAttribute('material', 'color', opts.active ? '#fb923c' : '#22d3ee');
+      tweenOpacity(glow, opts.active ? 0.26 : 0.11, 280);
     };
     var pressFlash = function () {
-      hit.setAttribute('material', { shader: 'flat', color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false });
-      glow.setAttribute('material', { shader: 'flat', src: glowTexture(),
-        color: '#fb923c', transparent: true, opacity: 0.85, blending: 'additive', depthWrite: false });
+      hit.setAttribute('material', { shader: 'flat', color: '#ffffff', transparent: true, opacity: 0.38, depthWrite: false });
+      setMeshOpacity(glow, 0.7);
+      tweenOpacity(glow, 0.42, 400);
     };
     /* Todas las superficies de la tarjeta comparten el mismo registro
-       y token que los botones: plano de impacto, imagen, etiqueta,
-       subtítulo, fondo y marco. Toque el rayo la que toque, entra. */
+       y token que los botones: plano de impacto, marco, imagen y
+       fondo. Toque el rayo la que toque, entra. */
     var regOpts = { label: opts.label, onEnter: hoverIn, onLeave: hoverOut, onPress: pressFlash };
     var token = registerClickable(hit, opts.onClick, regOpts);
-    [img, label, sub, backing, frame].forEach(function (surface) {
-      if (!surface) return;
+    [overlay, img, backing].forEach(function (surface) {
       registerClickable(surface, opts.onClick,
         { label: opts.label, token: token, onEnter: hoverIn, onLeave: hoverOut, onPress: pressFlash });
     });
@@ -3032,9 +3497,9 @@
   /* Barra de botones holográfica centrada */
   function buttonDock(parent, items, y, z) {
     var total = items.reduce(function (sum, it) { return sum + it.w + 0.07; }, -0.07);
-    var backing = el('a-plane', { width: total + 0.24, height: 0.36, position: '0 ' + y + ' ' + (z - 0.05),
-      material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.66 } }, parent);
-    addCorners(parent, total + 0.24, 0.36, z - 0.02, '#22d3ee', 0.12, 0.012, 0, y);
+    var backing = glassPanelPlane(total + 0.28, 0.38, { pill: true });
+    backing.setAttribute('position', '0 ' + y + ' ' + (z - 0.05));
+    parent.appendChild(backing);
     var x = -total / 2;
     items.forEach(function (it, i) {
       var btn = panelButton(it.text, it.w, 0.2,
@@ -3062,12 +3527,12 @@
      nada se superpone y cada clicable pertenece a esta vista. */
   function lobbyTitle(text, subText) {
     var title = labelPlane(text, 2.6, 0.36, { w: 1300, h: 180, size: 104, weight: 800,
-      color: '#ffffff', font: '"Orbitron", sans-serif', upper: true, spacing: 5, glowBlur: 16 });
+      color: '#ffffff', font: '"Orbitron", sans-serif', upper: true, spacing: 5, glowBlur: 8 });
     title.setAttribute('position', '0 2.95 -4.4');
     lobby.appendChild(title);
-    el('a-plane', { width: 2.2, height: 0.018, position: '0 2.72 -4.4',
-      material: { shader: 'flat', color: '#fb923c', transparent: true, opacity: 0.9,
-        blending: 'additive', depthWrite: false } }, lobby);
+    var titleLine = fadeLinePlane(2.3, 0.035, '#fb923c', 0.85);
+    titleLine.setAttribute('position', '0 2.72 -4.4');
+    lobby.appendChild(titleLine);
     var sub = labelPlane(subText, 3.4, 0.18, { w: 1500, h: 80, size: 46, weight: 650, color: '#a5f3fc' });
     sub.setAttribute('position', '0 2.52 -4.4');
     lobby.appendChild(sub);
@@ -3108,6 +3573,11 @@
       }
       dock.push(exitItem);
       buttonDock(lobby, dock, 0.72, -3.1);
+      /* Sello de versión: confirma en los lentes que cargó esta base */
+      var seal = labelPlane('360cloud · v1.0 base', 0.95, 0.075,
+        { w: 760, h: 60, size: 36, weight: 600, color: '#5f87a0', upper: true, spacing: 3, glow: false });
+      seal.setAttribute('position', '0 0.30 -3.1');
+      lobby.appendChild(seal);
       refreshRaycasters();
       return;
     }
@@ -3169,6 +3639,9 @@
     wireVR();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () {
+        /* Las texturas de botones/tarjetas se cachean: si alguna se
+           dibujó con la fuente de respaldo, se redibuja con la buena. */
+        texCache = {};
         if (inViewer) openStage(stage, currentId);
       });
     }
