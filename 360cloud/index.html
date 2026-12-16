@@ -579,16 +579,22 @@
            cambia con el joystick derecho y se esconde solo. -->
       <a-entity id="zoomIndicator" position="0 -0.65 -1.5" visible="false"></a-entity>
     </a-entity>
-    <!-- Control derecho: puntero láser para apuntar y seleccionar -->
+    <!-- Control derecho: puntero láser cian para apuntar y seleccionar.
+         La línea la dibuja el raycaster (showLine + lineColor/lineOpacity,
+         que redibuja cada cuadro) sobre el componente line. Arranca
+         apagada (showLine: false, line visible: false): updateLasers()
+         la enciende solo en lobby/álbum y con el menú de la foto abierto.
+         Ojo: laser-controls pone showLine: true al conectar el control o
+         cargar su modelo; updateLasers/enforceLasers lo corrigen. -->
     <a-entity id="rightHand" laser-controls="hand: right"
-              raycaster="objects: .vr-click; far: 12"
-              line="color: #2dd4ee; opacity: 0.55"></a-entity>
+              raycaster="objects: .vr-click; far: 12; showLine: false; lineColor: #2dd4ee; lineOpacity: 0.55"
+              line="color: #2dd4ee; opacity: 0.55; visible: false"></a-entity>
     <!-- Control izquierdo: gatillo invoca el menú dentro de la foto y,
          con el menú abierto o en el lobby, también apunta con láser
-         naranja. Grip/B/Y = atrás. -->
+         naranja. Grip/B/Y = atrás. Misma línea apagada al arrancar. -->
     <a-entity id="leftHand" laser-controls="hand: left"
-              raycaster="objects: .vr-click; far: 12; showLine: true"
-              line="color: #fb923c; opacity: 0"></a-entity>
+              raycaster="objects: .vr-click; far: 12; showLine: false; lineColor: #fb923c; lineOpacity: 0.55"
+              line="color: #fb923c; opacity: 0.55; visible: false"></a-entity>
   </a-entity>
 
   <a-entity id="mouseCursor" cursor="rayOrigin: mouse" raycaster="objects: .vr-click; far: 12"></a-entity>
@@ -598,7 +604,7 @@
 <div id="admin">
   <div class="admin-wrap">
     <header class="admin-head">
-      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">Prototipo · v1.1 base</span></div>
+      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">Prototipo · v1.2 base</span></div>
       <label class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
         <input id="searchInput" type="search" placeholder="Buscar en tus fotos 360…" aria-label="Buscar fotos por nombre">
@@ -703,7 +709,7 @@
 <div id="vrGate" hidden>
   <div class="gate-card">
     <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span></div>
-    <div class="version-seal">v1.1 base</div>
+    <div class="version-seal">v1.2 base</div>
     <p>Detectamos tus lentes VR. Entra al lobby holográfico y camina dentro de tus fotos 360, con tus álbumes flotando frente a ti.</p>
     <button id="btnGateVR" class="btn vr" type="button">Entrar en VR</button>
     <p class="frame-notice" data-frame-notice hidden>Estás viendo el prototipo dentro de un marco que bloquea el modo VR. Ábrelo desde su enlace directo en el navegador de tus lentes.</p>
@@ -1889,49 +1895,130 @@
 
   /* Líneas láser: visibles en lobby y álbum, y dentro de una foto solo
      mientras el menú está abierto (gatillo izquierdo mantenido o menú
-     fijado con A/X). Con el menú cerrado desaparecen con un fundido
-     suave para disfrutar la imagen limpia. Solo cambia la opacidad de
-     la línea: el raycaster derecho queda siempre activo, así al abrir
-     el menú los clics responden al instante, y grip y joysticks no
-     dependen de la línea. */
-  var laserOpacity = { left: 0, right: 0.55 };
-  var laserFadeRaf = 0;
-  function paintLasers() {
-    $('leftHand').setAttribute('line', { color: '#fb923c', opacity: laserOpacity.left });
-    $('rightHand').setAttribute('line', { color: '#2dd4ee', opacity: laserOpacity.right });
+     fijado con A/X). Con el menú cerrado NO se ven: solo la imagen.
+
+     Por qué el fundido de opacidad de la v1.1 no funcionó en Quest:
+     la línea no la manda el componente line suelto, la redibuja el
+     raycaster en cada cuadro (tock -> updateLine -> drawLine) con su
+     lineColor/lineOpacity, pisando cualquier opacidad puesta a mano;
+     y el fundido corría con requestAnimationFrame de ventana, que
+     dentro de la sesión inmersiva no corre. Además laser-controls
+     pone raycaster showLine: true al conectar el control y al cargar
+     su modelo, resucitando la línea aunque se hubiera apagado.
+
+     Apagado de verdad, sin opacidad ni fundidos, en los dos controles:
+     raycaster showLine: false (al pasar de true a false el propio
+     raycaster elimina el componente line) Y retirar/ocultar el objeto
+     THREE.Line concreto ('line' en el object3DMap de la mano) por si
+     existía de antes o laser-controls lo acaba de resucitar.
+     Encendido: showLine: true (drawLine recrea la línea con
+     lineColor/lineOpacity correctos) + line visible: true + objeto
+     visible, todo síncrono en el mismo gesto que abre el menú.
+     El raycaster nunca se desactiva (enabled intacto): el derecho
+     apunta siempre a .vr-click y el izquierdo solo deja de apuntar
+     con el menú cerrado, como antes, para que su gatillo abra el
+     menú sin disparar un clic; al abrirlo vuelve a .vr-click y los
+     clics responden al instante. Grip y joysticks no dependen de
+     la línea. */
+  var laserHands = [
+    { id: 'leftHand', color: '#fb923c' },
+    { id: 'rightHand', color: '#2dd4ee' }
+  ];
+  /* Control conocido como desconectado: su línea no se resucita en el
+     lobby (quedaría flotando en el origen). Arranca en true para no
+     depender de que el evento de conexión llegue sí o sí. */
+  var laserConnected = { leftHand: true, rightHand: true };
+  function lasersShouldShow() {
+    return !!(inVR && inViewer && (stage !== 'photo' || menuVisible));
   }
-  function fadeLasers(leftTarget, rightTarget) {
-    if (laserFadeRaf) cancelAnimationFrame(laserFadeRaf);
-    laserFadeRaf = 0;
-    var fromLeft = laserOpacity.left, fromRight = laserOpacity.right;
-    if (reducedMotion || !window.requestAnimationFrame ||
-        (fromLeft === leftTarget && fromRight === rightTarget)) {
-      laserOpacity.left = leftTarget;
-      laserOpacity.right = rightTarget;
-      paintLasers();
-      return;
+  /* El objeto que dibuja la línea: el THREE.Line que el componente
+     line guarda como 'line' (o 'line__<id>') en el object3DMap. */
+  function laserLineObjects(hand) {
+    var objs = [];
+    if (hand.object3DMap) {
+      Object.keys(hand.object3DMap).forEach(function (key) {
+        if (key === 'line' || key.indexOf('line__') === 0) objs.push(hand.object3DMap[key]);
+      });
     }
-    /* Aparecen rápido para apuntar ya; se desvanecen más despacio */
-    var showing = leftTarget > fromLeft || rightTarget > fromRight;
-    var duration = showing ? 150 : 280;
-    var start = null;
-    function step(ts) {
-      if (start === null) start = ts;
-      var t = Math.min(1, (ts - start) / duration);
-      var e = 1 - Math.pow(1 - t, 3);
-      laserOpacity.left = fromLeft + (leftTarget - fromLeft) * e;
-      laserOpacity.right = fromRight + (rightTarget - fromRight) * e;
-      paintLasers();
-      laserFadeRaf = t < 1 ? requestAnimationFrame(step) : 0;
+    if (!objs.length && hand.getObject3D) {
+      var obj = hand.getObject3D('line');
+      if (obj) objs.push(obj);
     }
-    laserFadeRaf = requestAnimationFrame(step);
+    return objs;
+  }
+  function setLaserLineObjectVisible(hand, visible, color) {
+    laserLineObjects(hand).forEach(function (obj) {
+      if (!obj) return;
+      obj.visible = visible;
+      if (obj.material) {
+        obj.material.visible = visible;
+        if (visible) {
+          obj.material.opacity = 0.55;
+          obj.material.transparent = true;
+          if (obj.material.color && obj.material.color.set) obj.material.color.set(color);
+        }
+      }
+    });
+  }
+  function applyLaserHand(cfg, show) {
+    var hand = $(cfg.id);
+    if (!hand) return;
+    var isLeft = cfg.id === 'leftHand';
+    hand.setAttribute('raycaster', {
+      objects: (!show && isLeft) ? '.sin-objetos' : '.vr-click',
+      far: 12,
+      showLine: show,
+      lineColor: cfg.color,
+      lineOpacity: 0.55
+    });
+    if (show) {
+      /* drawLine ya recreó la línea al encender showLine; visible
+         explícito por si el componente line ya existía oculto. */
+      hand.setAttribute('line', { color: cfg.color, opacity: 0.55, visible: true });
+      setLaserLineObjectVisible(hand, true, cfg.color);
+    } else {
+      /* showLine: false ya eliminó el componente line si venía
+         encendido; esto cubre la línea preexistente o resucitada. */
+      var lineComp = hand.components && hand.components.line;
+      if (lineComp && lineComp.initialized) hand.removeAttribute('line');
+      else if (lineComp) {
+        hand.setAttribute('line', { color: cfg.color, opacity: 0.55, visible: false });
+      }
+      setLaserLineObjectVisible(hand, false, cfg.color);
+    }
   }
   function updateLasers() {
-    var left = $('leftHand');
-    var lasersActive = inVR && (stage !== 'photo' || menuVisible);
-    fadeLasers(lasersActive ? 0.55 : 0, lasersActive ? 0.55 : 0);
-    left.setAttribute('raycaster', { objects: lasersActive ? '.vr-click' : '.sin-objetos', far: 12, showLine: true });
+    var show = lasersShouldShow();
+    laserHands.forEach(function (cfg) {
+      applyLaserHand(cfg, show && laserConnected[cfg.id] !== false);
+    });
     refreshRaycasters();
+  }
+  /* Guardián por cuadro (tick-pump, que sí corre dentro de VR): si
+     algo resucita una línea que debe estar oculta —laser-controls al
+     conectar el control o cargar su modelo pone showLine: true— se
+     apaga en el siguiente cuadro. Solo actúa si hay discrepancia,
+     sin tocar atributos cada cuadro. El encendido lo gobiernan las
+     transiciones (updateLasers) y los eventos de control en wireVR. */
+  function enforceLasers() {
+    if (lasersShouldShow()) return;
+    for (var i = 0; i < laserHands.length; i++) {
+      var hand = $(laserHands[i].id);
+      if (!hand) continue;
+      var rc = hand.components && hand.components.raycaster;
+      var resurrected = !!(rc && rc.data && rc.data.showLine);
+      if (!resurrected) {
+        var objs = laserLineObjects(hand);
+        for (var j = 0; j < objs.length; j++) {
+          if (objs[j] && objs[j].visible &&
+              (!objs[j].material || objs[j].material.visible)) {
+            resurrected = true;
+            break;
+          }
+        }
+      }
+      if (resurrected) { updateLasers(); return; }
+    }
   }
   function applyStage() {
     var isPhoto = stage === 'photo';
@@ -2751,6 +2838,25 @@
   /* ================= VR: gatillo izquierdo = panel, derecho = láser ================= */
   function wireVR() {
     var left = $('leftHand'), right = $('rightHand');
+    /* laser-controls pone raycaster showLine: true al conectar el
+       control y al cargar su modelo (y false al desconectar). Estos
+       escuchas van después de los suyos, así que updateLasers deja
+       la línea como manda la vista: oculta dentro de la foto con el
+       menú cerrado aunque el control se conecte ya estando dentro,
+       visible en lobby/álbum, y sin resucitar un control apagado. */
+    [left, right].forEach(function (hand) {
+      hand.addEventListener('controllerconnected', function () {
+        laserConnected[hand.id] = true;
+        updateLasers();
+      });
+      hand.addEventListener('controllerdisconnected', function () {
+        laserConnected[hand.id] = false;
+        updateLasers();
+      });
+      hand.addEventListener('controllermodelready', function () {
+        updateLasers();
+      });
+    });
     /* Sin supresión por tiempo: los clics del láser izquierdo dentro
        de la foto se filtran por origen en registerClickable, así el
        derecho responde al instante aunque el izquierdo siga apretado. */
@@ -3184,6 +3290,7 @@
     AFRAME.registerComponent('tick-pump', {
       tick: function (time, delta) {
         pumpTickJobs();
+        enforceLasers();            /* láseres ocultos en foto sin menú */
         pollXRSticks();             /* joysticks: lectura directa XR */
         updateStickView(delta); /* y giro/zoom de la foto si toca */
       }
@@ -3614,7 +3721,7 @@
       dock.push(exitItem);
       buttonDock(lobby, dock, 0.72, -3.1);
       /* Sello de versión: confirma en los lentes que cargó esta base */
-      var seal = labelPlane('360cloud · v1.1 base', 0.95, 0.075,
+      var seal = labelPlane('360cloud · v1.2 base', 0.95, 0.075,
         { w: 760, h: 60, size: 36, weight: 600, color: '#5f87a0', upper: true, spacing: 3, glow: false });
       seal.setAttribute('position', '0 0.30 -3.1');
       lobby.appendChild(seal);
