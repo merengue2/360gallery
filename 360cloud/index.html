@@ -489,6 +489,9 @@
            igual en VR y en pantalla plana, abajo y sin tapar la foto.
            Solo aparece mientras la versión completa aún no llega. -->
       <a-entity id="hqIndicator" position="0 -0.52 -1.5" visible="false"></a-entity>
+      <!-- Indicador sutil de zoom: solo aparece mientras el nivel
+           cambia con el joystick derecho y se esconde solo. -->
+      <a-entity id="zoomIndicator" position="0 -0.65 -1.5" visible="false"></a-entity>
     </a-entity>
     <!-- Control derecho: puntero láser para apuntar y seleccionar -->
     <a-entity id="rightHand" laser-controls="hand: right"
@@ -653,7 +656,7 @@
     <li><b>En VR</b> (botón «Ver en VR» en Meta Quest y otros lentes con WebXR): llegas al lobby con tus álbumes flotando —Todas, Favoritos y cada álbum—. Apunta con el <b>láser derecho</b> (cian) o el <b>izquierdo</b> (naranja) y dispara el gatillo para elegir un álbum; dentro verás sus fotos y al disparar a una entras en ella. Si un álbum tiene muchas fotos, abajo están los botones de página.</li>
     <li><b>Dentro de una foto</b> la vista va limpia: mantén apretado el <b>gatillo izquierdo</b> para invocar el menú —anterior, siguiente, favorito, volver al álbum, inicio y salir de VR— y elige con el láser derecho. Suelta el gatillo y el menú desaparece. Si prefieres no mantenerlo apretado, <b>A</b> en el control derecho o <b>X</b> en el izquierdo fija el menú; apriétalo otra vez para soltarlo.</li>
     <li><b>Volver atrás en VR:</b> aprieta el <b>grip</b> (botón lateral) de cualquier control, o <b>B</b> en el derecho / <b>Y</b> en el izquierdo. De la foto regresas a tu álbum y del álbum al inicio; en el inicio el grip no te expulsa: para salir está el botón «Salir de VR». Nunca quedas atrapado.</li>
-    <li><b>Rotar la foto con los joysticks</b> (solo dentro de una foto, para comparar cuál se siente más cómodo): el <b>joystick derecho</b> gira la foto solo en horizontal, con el horizonte siempre nivelado, imposible inclinarlo. El <b>joystick izquierdo</b> gira en todas direcciones, también hacia arriba y abajo (con un tope de inclinación para no dar la vuelta completa); ojo, con esa libertad sí puedes perder el horizonte. En horizontal se siente en primera persona: empujar a la derecha gira la vista hacia la derecha. Empuja suave para girar despacio y a fondo para girar más rápido. Si te pierdes, <b>aprieta el joystick</b> (clic, cualquiera de los dos) y la foto regresa a su orientación original con el horizonte nivelado. Al cambiar de foto la orientación también regresa sola a la original. En pantalla plana, la tecla <b>C</b> centra la foto.</li>
+    <li><b>Rotar y acercar la foto con los joysticks</b> (solo dentro de una foto): el <b>joystick derecho</b> hacia la izquierda o la derecha gira la foto solo en horizontal, con el horizonte siempre nivelado, imposible inclinarlo; hacia <b>arriba acerca</b> lo que estás mirando, como dar un paso hacia ello dentro de la esfera, y hacia <b>abajo aleja</b> hasta regresar a la vista normal (no se aleja más allá ni se deforma). El zoom tiene un tope suave y no inclina el horizonte; en diagonal puedes girar y acercar a la vez. El <b>joystick izquierdo</b> gira en todas direcciones, también hacia arriba y abajo (con un tope de inclinación para no dar la vuelta completa); ojo, con esa libertad sí puedes perder el horizonte. En horizontal se siente en primera persona: empujar a la derecha gira la vista hacia la derecha, y si empujas <b>ambos joysticks hacia el mismo lado</b>, gira más rápido que con uno solo a fondo. Empuja suave para moverte despacio y a fondo para ir más rápido. Si te pierdes, <b>aprieta el joystick</b> (clic, cualquiera de los dos) y la foto regresa a su orientación original, con el horizonte nivelado y el zoom normal. Al cambiar de foto, orientación y zoom también regresan solos a lo normal. En pantalla plana, la tecla <b>C</b> centra la foto y el zoom.</li>
     <li><b>Sonido:</b> clics sutiles de interfaz al seleccionar; se silencian con el botón «Sonido» de la galería.</li>
     <li>Próximamente, en un plan premium: moverte un poco <em>dentro</em> de la foto (Gaussian Splatting). Todavía no es una función actual.</li>
     <li>Es un prototipo: todo vive solo en esta pestaña, nada se sube a un servidor todavía.</li>
@@ -744,11 +747,12 @@
   var vrRequestPending = false;
   var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var fadeToken = 0, suppressClick = false;
-  /* Rotación de la foto con los joysticks (experimento de comodidad):
-     derecho = solo horizontal, horizonte siempre nivelado; izquierdo =
-     todas direcciones con tope de inclinación. Grados de desplazamiento
-     respecto a la orientación original de la foto. */
-  var photoYaw = 0, photoPitch = 0;
+  /* Rotación y zoom de la foto con los joysticks: derecho = giro solo
+     horizontal (horizonte siempre nivelado) y zoom con arriba/abajo;
+     izquierdo = giro en todas direcciones con tope de inclinación.
+     Grados de desplazamiento respecto a la orientación original, y
+     zoom como factor (1 = vista normal). */
+  var photoYaw = 0, photoPitch = 0, photoZoom = 1;
   var stickState = { left: { x: 0, y: 0 }, right: { x: 0, y: 0 } };
   /* Última lectura directa de cada joystick (para no girar de golpe
      si el stick sigue inclinado al centrar o al entrar a la foto). */
@@ -1116,20 +1120,33 @@
     sky.setAttribute('src', src);
   }
 
-  /* ===== Rotar la foto con los joysticks =====
-     Se rota el sky, nunca la cámara: tu cabeza y tu orientación en el
+  /* ===== Rotar y acercar la foto con los joysticks =====
+     Se mueve el sky, nunca la cámara: tu cabeza y tu orientación en el
      cuarto no se tocan, solo gira la foto a tu alrededor.
-     - Joystick DERECHO: solo yaw (horizontal). El pitch ni se lee, así
+     - Joystick DERECHO izquierda/derecha: solo yaw (horizontal), así
        que el horizonte queda nivelado sí o sí con este control.
+     - Joystick DERECHO arriba/abajo: zoom. Arriba acerca lo que estás
+       mirando y abajo regresa hasta la vista normal, sin pasar a un
+       "alejado" deformado. Técnica: se mueve el CENTRO de la esfera
+       en contra de la mirada (la pared frontal se acerca a ti, como
+       dar un paso hacia lo que miras). Escalar la esfera centrada no
+       cambiaría el tamaño de nada, y cambiar el FOV de la cámara en
+       WebXR lo manda el visor, no la página. El centro sigue a la
+       mirada cada cuadro, así el acercamiento siempre es hacia donde
+       miras; como el desplazamiento va justo en contra de la mirada
+       y nunca de lado, no introduce inclinación ni giro del horizonte.
+       Tope de 1.6×: acercamiento claro sin deformar de más ni marear.
      - Joystick IZQUIERDO: yaw + pitch, libertad total pero con tope
        de ±60° de inclinación para no dar la vuelta ni quedar de cabeza.
-     - Clic del joystick (cualquiera): centra, horizonte nivelado.
+     - Ambos hacia el mismo lado suman y giran más rápido que uno
+       solo a fondo: es el toque que Juan descubrió, se conserva.
+     - Clic del joystick (cualquiera): centra orientación y zoom.
      En horizontal se siente en primera persona, como en un videojuego:
      empujar a la derecha gira la vista hacia la derecha (la imagen
      pasa hacia la izquierda), no como arrastrar la foto. El eje
      vertical del izquierdo queda como estaba. La velocidad
      es proporcional a la inclinación del stick, con zona muerta para
-     que un stick con deriva no gire la foto solo. Solo actúa dentro
+     que un stick con deriva no mueva la foto solo. Solo actúa dentro
      de una foto; en el lobby los joysticks no mueven nada.
 
      VÍA PRINCIPAL: lectura directa, cada cuadro, de los gamepads XR
@@ -1145,6 +1162,9 @@
   var STICK_YAW_SPEED = 60;    /* grados por segundo a fondo */
   var STICK_PITCH_SPEED = 45;
   var PHOTO_PITCH_MAX = 60;
+  var SKY_RADIUS = 30;         /* el radius del a-sky */
+  var PHOTO_ZOOM_MAX = 1.6;    /* tope: acerca sin deformar de más */
+  var STICK_ZOOM_RATE = 0.32;  /* ritmo exponencial a fondo: 1×→1.6× en ~1.5 s */
   function stickCurve(v) {
     var a = Math.abs(v || 0);
     if (a <= STICK_DEADZONE) return 0;
@@ -1222,19 +1242,41 @@
     }
     return out;
   }
-  /* Un paso de rotación: derecho solo yaw (su Y ni se lee), izquierdo
-     yaw + pitch con tope. Puro, para poder probarlo con gamepads
-     falsos fuera de los lentes. */
-  function stepPhotoRotation(rot, left, right, dtSec, speedFactor) {
+  /* Un paso de vista: derecho yaw + zoom (su Y acerca/aleja, nunca
+     inclina), izquierdo yaw + pitch con tope. Los yaw de ambos se
+     suman: empujando los dos al mismo lado gira más rápido que uno
+     solo a fondo. En diagonal, el derecho gira y acerca a la vez.
+     Puro, para poder probarlo con gamepads falsos fuera de los lentes. */
+  function stepPhotoView(view, left, right, dtSec, speedFactor) {
     var yawIn = stickCurve(right.x) + stickCurve(left.x);
     var pitchIn = stickCurve(left.y); /* el derecho no inclina, nunca */
-    rot.yaw += yawIn * STICK_YAW_SPEED * speedFactor * dtSec; /* primera persona: derecha = vista a la derecha */
-    rot.yaw = ((rot.yaw + 540) % 360) - 180;
-    rot.pitch -= pitchIn * STICK_PITCH_SPEED * speedFactor * dtSec;
-    rot.pitch = Math.max(-PHOTO_PITCH_MAX, Math.min(PHOTO_PITCH_MAX, rot.pitch));
-    return rot;
+    /* Arriba en el gamepad es Y negativa: arriba acerca, abajo aleja. */
+    var zoomIn = -stickCurve(right.y);
+    view.yaw += yawIn * STICK_YAW_SPEED * speedFactor * dtSec; /* primera persona: derecha = vista a la derecha */
+    view.yaw = ((view.yaw + 540) % 360) - 180;
+    view.pitch -= pitchIn * STICK_PITCH_SPEED * speedFactor * dtSec;
+    view.pitch = Math.max(-PHOTO_PITCH_MAX, Math.min(PHOTO_PITCH_MAX, view.pitch));
+    /* Zoom exponencial (se siente parejo) entre 1× y el tope: abajo
+       regresa a la vista normal y ahí se detiene, sin alejarse más. */
+    view.zoom = Math.max(1, Math.min(PHOTO_ZOOM_MAX,
+      view.zoom * Math.exp(zoomIn * STICK_ZOOM_RATE * speedFactor * dtSec)));
+    return view;
   }
-  function applyPhotoRotation() {
+  /* Dirección de la mirada desde la orientación de la cámara (en VR la
+     pose de la cabeza, en plano el arrastre). Vectores reutilizados:
+     esto corre cada cuadro y no debe generar basura. */
+  var gazeDir = null, gazeQuat = null;
+  function currentGazeDir() {
+    var cam = $('camera');
+    if (!cam || !cam.object3D || !window.AFRAME || !window.AFRAME.THREE) return null;
+    if (!gazeDir) {
+      gazeDir = new window.AFRAME.THREE.Vector3();
+      gazeQuat = new window.AFRAME.THREE.Quaternion();
+    }
+    cam.object3D.getWorldQuaternion(gazeQuat);
+    return gazeDir.set(0, 0, -1).applyQuaternion(gazeQuat).normalize();
+  }
+  function applyPhotoView() {
     if (!sky.object3D) return;
     var rad = Math.PI / 180;
     /* Orden XYZ de three.js: primero yaw de la foto y encima el pitch
@@ -1242,18 +1284,86 @@
        baje el horizonte frente a ti y nunca lo tuerza de lado. La base
        -90° es la orientación original del sky. */
     sky.object3D.rotation.set(photoPitch * rad, (-90 + photoYaw) * rad, 0);
+    /* Zoom moviendo el centro de la esfera en contra de la mirada: la
+       pared frontal queda a SKY_RADIUS/photoZoom de ti y lo que miras
+       se ve photoZoom veces más grande. Sin zoom, centro en el origen,
+       como siempre. El desplazamiento sigue a la mirada cada cuadro
+       (applyPhotoView se reaplica en el tick), así el acercamiento es
+       hacia donde miras y nunca de lado: el horizonte no se inclina. */
+    if (photoZoom <= 1.0001) {
+      sky.object3D.position.set(0, 0, 0);
+    } else {
+      var gaze = currentGazeDir();
+      if (gaze) {
+        var d = SKY_RADIUS * (1 - 1 / photoZoom);
+        sky.object3D.position.set(-gaze.x * d, -gaze.y * d, -gaze.z * d);
+      }
+    }
+  }
+  /* Indicador sutil del zoom: barra que solo se ve mientras el nivel
+     cambia y se esconde sola un instante después. */
+  var zoomBuilt = false, zoomFill = null, zoomIndicatorUntil = 0;
+  var ZOOM_TRACK_W = 0.23, ZOOM_TRACK_LEFT = -0.03;
+  function buildZoomIndicator() {
+    var ind = $('zoomIndicator');
+    if (!ind || zoomBuilt) return;
+    zoomBuilt = true;
+    function renderOrder(node, value) {
+      if (node.object3D) node.object3D.renderOrder = value;
+    }
+    var bg = el('a-plane', { width: 0.46, height: 0.09, position: '0 0 -0.01',
+      material: { shader: 'flat', color: '#010a18', transparent: true, opacity: 0.55, depthTest: false } }, ind);
+    renderOrder(bg, 998);
+    addCorners(ind, 0.46, 0.09, 0, '#22d3ee', 0.04, 0.006);
+    var label = labelPlane('ZOOM', 0.15, 0.055,
+      { w: 300, h: 110, size: 62, weight: 700, color: '#a5f3fc',
+        font: '"Orbitron", "Rajdhani", sans-serif', spacing: 3 });
+    label.setAttribute('position', '-0.14 0 0.01');
+    label.setAttribute('material', 'depthTest', false);
+    renderOrder(label, 999);
+    ind.appendChild(label);
+    var track = el('a-plane', { width: ZOOM_TRACK_W, height: 0.014,
+      position: (ZOOM_TRACK_LEFT + ZOOM_TRACK_W / 2) + ' 0 0.01',
+      material: { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.35, depthTest: false } }, ind);
+    renderOrder(track, 999);
+    zoomFill = el('a-plane', { width: ZOOM_TRACK_W, height: 0.02,
+      position: ZOOM_TRACK_LEFT + ' 0 0.012',
+      material: { shader: 'flat', color: '#fb923c', transparent: true, opacity: 0.95, depthTest: false } }, ind);
+    renderOrder(zoomFill, 999);
+  }
+  function showZoomIndicator() {
+    var ind = $('zoomIndicator');
+    if (!ind) return;
+    buildZoomIndicator();
+    if (zoomFill && zoomFill.object3D) {
+      var frac = Math.max(0, Math.min(1, (photoZoom - 1) / (PHOTO_ZOOM_MAX - 1)));
+      zoomFill.object3D.scale.set(Math.max(frac, 0.001), 1, 1);
+      zoomFill.object3D.position.x = ZOOM_TRACK_LEFT + ZOOM_TRACK_W * frac / 2;
+    }
+    ind.setAttribute('visible', stage === 'photo');
+    zoomIndicatorUntil = Date.now() + 900;
+  }
+  function hideZoomIndicator() {
+    var ind = $('zoomIndicator');
+    if (ind) ind.setAttribute('visible', false);
+    zoomIndicatorUntil = 0;
   }
   function clearStickState() {
     stickState.left.x = stickState.left.y = 0;
     stickState.right.x = stickState.right.y = 0;
   }
-  function resetPhotoRotation() {
+  /* Centrar todo: orientación original, horizonte nivelado y zoom
+     normal. Lo usan el clic del joystick, la tecla C y cada cambio
+     de foto. */
+  function resetPhotoView() {
     photoYaw = 0;
     photoPitch = 0;
+    photoZoom = 1;
     clearStickState();
+    hideZoomIndicator();
     /* Si el stick sigue inclinado al centrar (o al entrar a la foto),
-       no gira hasta que vuelva a la zona muerta: sin salto. Con la
-       lectura por cuadro esto hay que pedirlo explícito, porque el
+       no mueve nada hasta que vuelva a la zona muerta: sin salto. Con
+       la lectura por cuadro esto hay que pedirlo explícito, porque el
        siguiente cuadro volvería a leer la inclinación. */
     ['left', 'right'].forEach(function (hand) {
       var s = stickLastRead[hand];
@@ -1261,7 +1371,7 @@
         stickSuppress[hand] = true;
       }
     });
-    applyPhotoRotation();
+    applyPhotoView();
   }
   /* Centrar desde el joystick, llegue por lectura directa o por
      evento (pueden llegar ambos): una sola vez por presión. */
@@ -1270,7 +1380,7 @@
     var now = Date.now();
     if (now - lastStickCenterAt < 350) return;
     lastStickCenterAt = now;
-    resetPhotoRotation();
+    resetPhotoView(); /* orientación y zoom de regreso a normal */
     blip(880);
   }
   function currentXRSession() {
@@ -1319,19 +1429,26 @@
       }
     });
   }
-  function updateStickRotation(deltaMs) {
+  function updateStickView(deltaMs) {
     if (!inViewer || stage !== 'photo') return;
     var dt = Math.min(Math.max(deltaMs || 0, 0), 50) / 1000;
     if (dt) {
-      var rot = stepPhotoRotation({ yaw: photoYaw, pitch: photoPitch },
+      var zoomBefore = photoZoom;
+      var view = stepPhotoView({ yaw: photoYaw, pitch: photoPitch, zoom: photoZoom },
         stickState.left, stickState.right, dt, reducedMotion ? 0.6 : 1);
-      photoYaw = rot.yaw;
-      photoPitch = rot.pitch;
+      photoYaw = view.yaw;
+      photoPitch = view.pitch;
+      photoZoom = view.zoom;
+      /* Indicador solo mientras el zoom cambia de verdad (en el tope o
+         en normal, empujar más no lo mantiene encendido). */
+      if (Math.abs(photoZoom - zoomBefore) > 0.00001) showZoomIndicator();
+      else if (zoomIndicatorUntil && Date.now() > zoomIndicatorUntil) hideZoomIndicator();
     }
     /* Se reaplica cada cuadro, haya o no inclinación: si algo más
-       tocara la rotación del sky, al cuadro siguiente vuelve a ser
-       la de la foto. Nada la sobrescribe entre cuadros. */
-    applyPhotoRotation();
+       tocara la rotación o el centro del sky, al cuadro siguiente
+       vuelven a ser los de la foto, y con zoom el centro sigue a la
+       mirada. Nada lo sobrescribe entre cuadros. */
+    applyPhotoView();
   }
 
   /* Caché de versiones completas ya descargadas: la actual y sus
@@ -1453,7 +1570,7 @@
     function markSwapped() {
       if (swapped) return;
       swapped = true;
-      if (onSwap) onSwap(); /* p. ej. centrar la rotación justo al cambiar */
+      if (onSwap) onSwap(); /* p. ej. centrar orientación y zoom al cambiar */
     }
     var fullReady = p.thumb === p.full ||
       !!(fullCache[p.id] && fullCache[p.id].status === 'loaded');
@@ -1608,7 +1725,7 @@
       /* Brillo original: blanco y opacidad completa, sin velo */
       sky.setAttribute('material', 'color', '#ffffff');
       sky.setAttribute('material', 'opacity', '1');
-      resetPhotoRotation(); /* cada foto entra en su orientación original */
+      resetPhotoView(); /* cada foto entra en su orientación original y zoom normal */
       showPhotoInSky(p, false);
       menuVisible = !inVR; /* en VR la vista empieza limpia */
       menuPinned = false;
@@ -1641,7 +1758,7 @@
   }
   function applyStage() {
     var isPhoto = stage === 'photo';
-    if (!isPhoto) setHqIndicator(false);
+    if (!isPhoto) { setHqIndicator(false); hideZoomIndicator(); }
     sky.setAttribute('visible', isPhoto);
     env.setAttribute('visible', !isPhoto);
     lobby.setAttribute('visible', !isPhoto);
@@ -1675,9 +1792,9 @@
             ? 'Elige un álbum flotante para ver sus fotos'
             : 'Toca una foto para entrar en ella · <b>Inicio</b> vuelve a los álbumes') +
           '<span class="vr-line">En VR apunta con el láser <b>cian</b> (derecho) o <b>naranja</b> (izquierdo): la tarjeta se ilumina <b>naranja</b> al apuntarla y destella al disparar, y entras en la foto · <b>grip</b> o <b>B/Y</b> = atrás · para salir, el botón <b>Salir de VR</b></span>'
-        : 'Arrastra para mirar alrededor · Teclas <b>← →</b> cambian de foto · <b>C</b> centra la foto · <b>M</b> menú · <b>F</b> favorito · <b>Esc</b> atrás' +
+        : 'Arrastra para mirar alrededor · Teclas <b>← →</b> cambian de foto · <b>C</b> centra la foto y el zoom · <b>M</b> menú · <b>F</b> favorito · <b>Esc</b> atrás' +
           '<span class="vr-line">En VR la vista va limpia: <b>mantén el gatillo izquierdo</b> para el menú (o fíjalo con <b>A/X</b>) y elige con el láser derecho · <b>grip</b> o <b>B/Y</b> regresa a tu álbum</span>' +
-          '<span class="vr-line">Joysticks: el <b>derecho</b> gira la foto solo en horizontal, sin perder el horizonte · el <b>izquierdo</b> gira en todas direcciones · <b>clic del joystick</b> centra la foto</span>';
+          '<span class="vr-line">Joysticks: el <b>derecho</b> a los lados gira sin perder el horizonte y <b>arriba acerca / abajo aleja</b> · el <b>izquierdo</b> gira en todas direcciones · ambos al mismo lado giran más rápido · <b>clic del joystick</b> centra foto y zoom</span>';
     updateLasers();
     refreshRaycasters();
   }
@@ -1713,6 +1830,7 @@
     admin.hidden = false;
     document.body.classList.remove('in-viewer');
     setHqIndicator(false);
+    hideZoomIndicator();
     setMenu(false);
     clearViews();
     resetPointers();
@@ -1787,9 +1905,9 @@
     var list = contextList(p);
     lobbyPage = Math.floor(Math.max(0, list.indexOf(p)) / 8);
     updateNow();
-    /* La orientación regresa a la original justo cuando el fundido
-       cambia la foto, no antes: la foto saliente no da un salto. */
-    showPhotoInSky(p, true, resetPhotoRotation);
+    /* La orientación y el zoom regresan a lo normal justo cuando el
+       fundido cambia la foto, no antes: la saliente no da un salto. */
+    showPhotoInSky(p, true, resetPhotoView);
     buildPanel(); /* refresca el título y el favorito del menú */
     applyStage();
   }
@@ -1807,7 +1925,7 @@
     if (!inViewer || !modalBack.hidden) return;
     if (e.key === 'm' || e.key === 'M') { if (!inVR && stage === 'photo') setMenu(!menuVisible); }
     else if (e.key === 'f' || e.key === 'F') { if (stage === 'photo') $('btnFavViewer').click(); }
-    else if (e.key === 'c' || e.key === 'C') { if (stage === 'photo') { resetPhotoRotation(); blip(880); } }
+    else if (e.key === 'c' || e.key === 'C') { if (stage === 'photo') { resetPhotoView(); blip(880); } }
     else if (e.key === 'ArrowRight') stepPhoto(1);
     else if (e.key === 'ArrowLeft') stepPhoto(-1);
     else if (e.key === 'Escape') goBack();
@@ -2032,7 +2150,7 @@
       });
     });
     /* Recordatorio de los joysticks, para probarlos sin salir de la foto */
-    var stickHint = labelPlane('Joystick derecho: horizontal · izquierdo: libre · clic: centrar',
+    var stickHint = labelPlane('Derecho: lados gira, arriba zoom · izquierdo: libre · clic: centrar',
       3.0, 0.11, { w: 1800, h: 66, size: 40, weight: 650, color: '#7fa3b8' });
     stickHint.setAttribute('position', '0 -0.69 0');
     menu.appendChild(stickHint);
@@ -2111,7 +2229,7 @@
     }
     right.addEventListener('abuttondown', togglePinnedMenu);
     left.addEventListener('xbuttondown', togglePinnedMenu);
-    /* Joysticks para rotar la foto: la vía principal es la lectura
+    /* Joysticks para rotar y acercar la foto: la vía principal es la lectura
        directa del hardware cada cuadro (pollXRSticks en el tick).
        Estos eventos de A-Frame quedan solo como respaldo, por si la
        sesión XR no expone los controles pero el componente de control
@@ -2144,8 +2262,8 @@
     left.addEventListener('thumbstickmoved', onThumbstick('left'));
     right.addEventListener('axismove', onAxisMove('right'));
     left.addEventListener('axismove', onAxisMove('left'));
-    /* Clic del joystick (cualquiera de los dos): foto centrada y
-       horizonte nivelado, la salida si la libertad total te pierde.
+    /* Clic del joystick (cualquiera de los dos): foto centrada,
+       horizonte nivelado y zoom normal, la salida si te pierdes.
        También se detecta por lectura directa (buttons[3]); el evento
        es el respaldo y centrar dos veces no hace daño. */
     [left, right].forEach(function (hand) {
@@ -2519,7 +2637,7 @@
       tick: function (time, delta) {
         pumpTickJobs();
         pollXRSticks();             /* joysticks: lectura directa XR */
-        updateStickRotation(delta); /* y giro de la foto si toca */
+        updateStickView(delta); /* y giro/zoom de la foto si toca */
       }
     });
     AFRAME.registerComponent('holo-float', {
