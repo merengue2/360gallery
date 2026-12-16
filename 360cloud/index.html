@@ -535,6 +535,43 @@
   @media (prefers-reduced-motion: reduce) {
     #toast, .btn, .card { transition: none; }
   }
+
+  /* ===== v1.3 móvil: menús al mínimo, foto limpia ===== */
+  .diag-details { flex-basis:100%; font-size:13px; color:#7fa3b8; }
+  .diag-details summary { cursor:pointer; padding:6px 2px; font-weight:650; color:#9fd8e8; }
+  #vrGate .diag-details { margin-top:18px; }
+  #btnFlatMode[aria-pressed="true"] { border-color:rgba(251,146,60,.8); color:#fed7aa; }
+  .hud .topbar, .hud .bottom { transition:opacity .45s ease, transform .45s ease, visibility .45s; }
+  .hud.controls-hidden .topbar, .hud.controls-hidden .bottom {
+    opacity:0; visibility:hidden; pointer-events:none; transform:translateY(6px);
+  }
+  .hud.controls-hidden button { pointer-events:none !important; }
+  @media (max-width:760px) {
+    /* Galería esencial: álbumes, fotos, buscar/subir. Sin franja VR
+       salvo lentes reales, sin caja de almacenamiento ni notas. */
+    body:not(.vr-capable) .immersion { display:none; }
+    .storage, .proto-note { display:none; }
+    .search input { font-size:16px; } /* sin zoom automático en iPhone */
+    .upload-target select { font-size:16px; min-height:44px; }
+    .nav-item { min-height:44px; padding:10px 14px; }
+    .side h2 { flex-basis:100%; margin:8px 2px 2px; }
+    .card .fav, .card .menu-btn { width:44px; height:44px; top:8px; }
+    .card .fav { right:60px; }
+    .card .menu-btn { right:8px; }
+    .head-actions .btn { padding:9px 13px; }
+    #btnSoundLabel { display:none; }
+    /* Foto en teléfono: cero menús permanentes. Solo controles
+       mínimos temporales tras un toque. */
+    body.touch-device .hud .hint { display:none; }
+    body.touch-device .hud .bottom { padding:0 10px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); align-items:center; }
+    body.touch-device .hud .controls { gap:8px; flex-wrap:nowrap; padding:8px; max-width:100%; }
+    body.touch-device .hud .controls .btn { min-height:48px; padding:10px 14px; font-size:14px; white-space:nowrap; }
+    body.touch-device .hud .icon-btn { width:48px; height:48px; flex:none; }
+    body.touch-device #btnFavViewer { width:48px; padding:10px 0; overflow:hidden; text-align:center; flex:none; }
+    body.touch-device .now .album { display:none; }
+    body.touch-device .now .name { font-size:15px; }
+    body.touch-device #btnBack { min-height:48px; }
+  }
 </style>
 </head>
 <body>
@@ -604,7 +641,7 @@
 <div id="admin">
   <div class="admin-wrap">
     <header class="admin-head">
-      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">Prototipo · v1.2 base</span></div>
+      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">Prototipo · v1.3 móvil</span></div>
       <label class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
         <input id="searchInput" type="search" placeholder="Buscar en tus fotos 360…" aria-label="Buscar fotos por nombre">
@@ -633,18 +670,18 @@
 
     <section class="immersion" aria-label="Modo inmersión">
       <div class="txt">
-        <h2>Entra a tu nube en VR</h2>
-        <p>Tus álbumes flotando frente a ti: eliges uno, ves sus fotos y entras a estar dentro de cada una. En pantalla plana también puedes explorarlo arrastrando.</p>
+        <h2 id="immersionTitle">Entra a tu nube en VR</h2>
+        <p id="immersionText">Tus álbumes flotando frente a ti: eliges uno, ves sus fotos y entras a estar dentro de cada una. En pantalla plana también puedes explorarlo arrastrando.</p>
       </div>
       <div class="actions">
-        <button id="btnEnterVR" class="btn vr big" type="button">
+        <button id="btnEnterVR" class="btn vr big" type="button" hidden>
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v6a2.5 2.5 0 0 1-2.5 2.5h-3.2a2 2 0 0 1-1.6-.8L12 14l-1.7 2.2a2 2 0 0 1-1.6.8H5.5A2.5 2.5 0 0 1 3 14.5Z"/><circle cx="8" cy="11.5" r=".6" fill="currentColor"/><circle cx="16" cy="11.5" r=".6" fill="currentColor"/></svg>
           Ver en VR · Modo inmersión
         </button>
         <button id="btnLobbyFlat" class="btn" type="button">Lobby holográfico</button>
         <p class="frame-notice" data-frame-notice hidden>Estás viendo el prototipo dentro de un marco que bloquea el modo VR. Ábrelo desde su enlace directo en el navegador de tus lentes.</p>
       </div>
-      <div class="diag" data-diag>WebXR: comprobando… · Dispositivo: comprobando…</div>
+      <details class="diag-details"><summary>Detalles técnicos</summary><div class="diag" data-diag>WebXR: comprobando… · Dispositivo: comprobando…</div></details>
     </section>
 
     <div class="admin-layout">
@@ -699,7 +736,11 @@
       <button id="btnFavViewer" class="btn" type="button" aria-pressed="false">★ Favorito</button>
       <button id="btnReturn" class="btn" type="button">Volver al álbum</button>
       <button id="btnHomeViewer" class="btn" type="button">Inicio</button>
-      <button id="btnViewerVR" class="btn vr" type="button">Ver en VR</button>
+      <button id="btnFlatMode" class="btn" type="button" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+        <span id="btnFlatModeLabel">Modo: Arrastrar</span>
+      </button>
+      <button id="btnViewerVR" class="btn vr" type="button" hidden>Ver en VR</button>
     </div>
     <div class="hint" id="viewerHint"></div>
   </div>
@@ -709,12 +750,12 @@
 <div id="vrGate" hidden>
   <div class="gate-card">
     <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span></div>
-    <div class="version-seal">v1.2 base</div>
+    <div class="version-seal">v1.3 móvil</div>
     <p>Detectamos tus lentes VR. Entra al lobby holográfico y camina dentro de tus fotos 360, con tus álbumes flotando frente a ti.</p>
     <button id="btnGateVR" class="btn vr" type="button">Entrar en VR</button>
     <p class="frame-notice" data-frame-notice hidden>Estás viendo el prototipo dentro de un marco que bloquea el modo VR. Ábrelo desde su enlace directo en el navegador de tus lentes.</p>
     <button id="btnGateFlat" class="btn secondary" type="button">Ver galería plana</button>
-    <div class="diag" data-diag>WebXR: comprobando… · Dispositivo: comprobando…</div>
+    <details class="diag-details"><summary>Detalles técnicos</summary><div class="diag" data-diag>WebXR: comprobando… · Dispositivo: comprobando…</div></details>
   </div>
 </div>
 
@@ -745,7 +786,7 @@
   <h3>Cómo se usa</h3>
   <ul>
     <li><b>Administrar:</b> crea álbumes, sube fotos 360 al álbum que elijas, márcalas como favoritas, muévelas, renómbralas o elimínalas desde el menú de cada foto. Busca por nombre arriba.</li>
-    <li><b>Visor:</b> toca una foto para entrar. Arrastra para mirar, usa las flechas para moverte dentro del álbum y «Salir del visor» para volver. Cada foto entra en vista previa y se afina sola a alta calidad —abajo verás «Cargando alta calidad…» mientras tanto—, también al llegar con anterior o siguiente; la anterior y la siguiente se precargan para que el cambio ya venga en alta calidad.</li>
+    <li><b>Visor:</b> toca una foto para entrar. En el teléfono la foto va limpia, sin menús: un toque muestra controles mínimos temporales (volver, anterior/siguiente, favorito y el toggle de modo) que se desvanecen solos. Hay dos modos: <b>Arrastrar</b> (desplazarte con el dedo) y <b>Ventana</b> (mover el teléfono para mirar alrededor, con el horizonte estable); el toggle cambia entre ambos sin perder la foto. En computadora arrastras con el ratón. Arrastra para mirar, usa las flechas para moverte dentro del álbum y «Salir del visor» para volver. Cada foto entra en vista previa y se afina sola a alta calidad —abajo verás «Cargando alta calidad…» mientras tanto—, también al llegar con anterior o siguiente; la anterior y la siguiente se precargan para que el cambio ya venga en alta calidad.</li>
     <li><b>En VR</b> (botón «Ver en VR» en Meta Quest y otros lentes con WebXR): llegas al lobby con tus álbumes flotando —Todas, Favoritos y cada álbum—. Apunta con el <b>láser derecho</b> (cian) o el <b>izquierdo</b> (naranja) y dispara el gatillo para elegir un álbum; dentro verás sus fotos y al disparar a una entras en ella. Si un álbum tiene muchas fotos, abajo están los botones de página.</li>
     <li><b>Dentro de una foto</b> la vista va limpia, sin líneas láser, solo la imagen: mantén apretado el <b>gatillo izquierdo</b> para invocar el menú —anterior, siguiente, favorito, volver al álbum, inicio y salir de VR— y los láseres reaparecen para elegir con el derecho. Suelta el gatillo y el menú y los láseres desaparecen. Si prefieres no mantenerlo apretado, <b>A</b> en el control derecho o <b>X</b> en el izquierdo fija el menú; apriétalo otra vez para soltarlo. En el lobby y en el álbum los láseres se ven siempre.</li>
     <li><b>Volver atrás en VR:</b> aprieta el <b>grip</b> (botón lateral) de cualquier control, o <b>B</b> en el derecho / <b>Y</b> en el izquierdo. De la foto regresas a tu álbum y del álbum al inicio; en el inicio el grip no te expulsa: para salir está el botón «Salir de VR». Nunca quedas atrapado.</li>
@@ -847,6 +888,16 @@
      Grados de desplazamiento respecto a la orientación original, y
      zoom como factor (1 = vista normal). */
   var photoYaw = 0, photoPitch = 0, photoZoom = 1;
+  /* Vista plana (teléfono/computadora): dos modos en foto.
+     'drag' = arrastrar con dedo/ratón; 'window' = el teléfono es una
+     ventana (giroscopio). La elección se recuerda en la sesión. */
+  var flatMode = 'drag';
+  var flatYaw = 0, flatPitch = 0;             /* grados, cámara plana */
+  var flatTargetYaw = 0, flatTargetPitch = 0; /* destino del giroscopio */
+  var gyroOffsetYaw = 0, gyroOffsetPitch = 0, gyroCalibrate = true;
+  var gyroSeenAt = 0, gyroWatchTimer = null;
+  var dragState = null, inertia = null;
+  var controlsTimer = null;
   var stickState = { left: { x: 0, y: 0 }, right: { x: 0, y: 0 } };
   /* Última lectura directa de cada joystick (para no girar de golpe
      si el stick sigue inclinado al centrar o al entrar a la foto). */
@@ -865,6 +916,37 @@
   var grid = $('grid'), sideNav = $('sideNav'), uploadAlbum = $('uploadAlbum');
   var toast = $('toast'), toastTimer = null;
 
+  /* Teléfono/tableta táctil (no lentes): ahí no va botón VR ni
+     cardboard; la experiencia es foto en pantalla. */
+  function isTouchDevice() {
+    return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches &&
+      navigator.maxTouchPoints > 0 && !headsetName);
+  }
+  function isPhoneLike() {
+    return isTouchDevice() && Math.min(window.innerWidth, window.innerHeight) <= 900;
+  }
+  /* VR solo con soporte immersive-vr REAL y sin ser teléfono: en
+     Android ese soporte es el modo cardboard, que no queremos. */
+  function vrCapable() {
+    return xrSupported === true && !isPhoneLike();
+  }
+  function updateVRButtons() {
+    var cap = vrCapable();
+    document.body.classList.toggle('vr-capable', cap);
+    document.body.classList.toggle('touch-device', isTouchDevice());
+    $('btnEnterVR').hidden = !cap;
+    $('btnViewerVR').hidden = !cap || inVR;
+    var t = $('immersionTitle'), x = $('immersionText');
+    if (t && x) {
+      if (cap) {
+        t.textContent = 'Entra a tu nube en VR';
+        x.textContent = 'Tus álbumes flotando frente a ti: eliges uno, ves sus fotos y entras a estar dentro de cada una. En pantalla plana también puedes explorarlo arrastrando.';
+      } else {
+        t.textContent = 'Explora tus álbumes';
+        x.textContent = 'Toca una foto para estar dentro de ella: en el teléfono arrastras con el dedo o mueves el teléfono como una ventana; en computadora arrastras con el ratón.';
+      }
+    }
+  }
   function albumName(id) {
     for (var i = 0; i < albums.length; i++) if (albums[i].id === id) return albums[i].name;
     return 'Sin álbum';
@@ -1524,6 +1606,224 @@
     resetPhotoView(); /* orientación y zoom de regreso a normal */
     blip(880);
   }
+
+  /* ===== Vista plana: Arrastrar / Ventana (giroscopio) =====
+     La cámara plana la mandamos nosotros (sin look-controls): así el
+     arrastre sigue al dedo con inercia ligera, el modo ventana usa el
+     giroscopio suavizado y con el horizonte siempre estable (se
+     descarta el balanceo/roll), y al cambiar de modo se conserva la
+     orientación aproximada. En VR esto no toca nada: applyFlatView
+     se apaga y la rotación plana se limpia al entrar a la sesión. */
+  var FLAT_PITCH_MAX = 80;
+  function clampFlatPitch(v) { return Math.max(-FLAT_PITCH_MAX, Math.min(FLAT_PITCH_MAX, v)); }
+  function wrapDeg(v) { return ((v + 540) % 360) - 180; }
+  function applyFlatView() {
+    if (inVR) return;
+    var cam = $('camera');
+    if (!cam || !cam.object3D) return;
+    var rad = Math.PI / 180;
+    cam.object3D.rotation.order = 'YXZ';
+    cam.object3D.rotation.set(flatPitch * rad, flatYaw * rad, 0);
+  }
+  function resetFlatView() {
+    flatYaw = 0; flatPitch = 0;
+    flatTargetYaw = 0; flatTargetPitch = 0;
+    inertia = null;
+    gyroCalibrate = true; /* la ventana se recentra donde apuntas */
+    applyFlatView();
+  }
+  function updateFlatModeButton() {
+    var btn = $('btnFlatMode');
+    if (!btn) return;
+    var win = flatMode === 'window';
+    btn.setAttribute('aria-pressed', String(win));
+    $('btnFlatModeLabel').textContent = win ? 'Modo: Ventana' : 'Modo: Arrastrar';
+    btn.setAttribute('aria-label', win
+      ? 'Modo ventana activo: mueve el teléfono para mirar. Toca para arrastrar con el dedo'
+      : 'Modo arrastrar activo: arrastra con el dedo. Toca para usar el teléfono como ventana');
+  }
+  function setFlatMode(mode, silent) {
+    flatMode = mode;
+    inertia = null;
+    if (mode === 'window') {
+      gyroCalibrate = true; /* conserva la orientación actual */
+      flatTargetYaw = flatYaw; flatTargetPitch = flatPitch;
+    }
+    updateFlatModeButton();
+    if (!silent) {
+      blip(mode === 'window' ? 1040 : 760);
+      showToast(mode === 'window'
+        ? 'Modo ventana: mueve el teléfono y mira alrededor, como una ventana a la foto.'
+        : 'Modo arrastrar: desplázate por la foto con el dedo.');
+    }
+  }
+  /* Giroscopio: alpha/beta/gamma -> mirada (yaw/pitch) sin roll.
+     Fórmula estándar de orientación del dispositivo; al extraer solo
+     yaw y pitch, el horizonte nunca se ladea aunque inclines el
+     teléfono de lado. */
+  function sensorYawPitch(e) {
+    if (e.alpha === null || e.beta === null || e.gamma === null) return null;
+    var rad = Math.PI / 180;
+    var alpha = e.alpha * rad, beta = e.beta * rad, gamma = e.gamma * rad;
+    var orient = 0;
+    if (window.screen && screen.orientation && typeof screen.orientation.angle === 'number') {
+      orient = screen.orientation.angle;
+    } else if (typeof window.orientation === 'number') orient = window.orientation;
+    /* Cuaternión q = Ry(alpha)·Rx(beta)·Rz(-gamma)·Rx(-90°)·Rz(-orient),
+       compuesto a mano para no depender de THREE en cada evento. */
+    function qMul(a, b) {
+      return [
+        a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1],
+        a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0],
+        a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3],
+        a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2]
+      ];
+    }
+    function qAxis(x, y, z, ang) {
+      var h = ang / 2, sn = Math.sin(h);
+      return [x * sn, y * sn, z * sn, Math.cos(h)];
+    }
+    var q = qMul(qAxis(0,1,0,alpha), qAxis(1,0,0,beta));
+    q = qMul(q, qAxis(0,0,1,-gamma));
+    q = qMul(q, qAxis(1,0,0,-Math.PI/2));
+    q = qMul(q, qAxis(0,0,1,-orient * rad));
+    /* Mirada = (0,0,-1) rotada por q */
+    var x = q[0], y = q[1], z = q[2], w = q[3];
+    var gx = -2 * (x * z + w * y);
+    var gy = -2 * (y * z - w * x);
+    var gz = -(1 - 2 * (x * x + y * y));
+    var yaw = Math.atan2(-gx, -gz) / rad;
+    var pitch = Math.asin(Math.max(-1, Math.min(1, gy))) / rad;
+    return { yaw: yaw, pitch: pitch };
+  }
+  window.addEventListener('deviceorientation', function (e) {
+    if (inVR || !inViewer || stage !== 'photo' || flatMode !== 'window') return;
+    var sp = sensorYawPitch(e);
+    if (!sp) return;
+    gyroSeenAt = Date.now();
+    if (gyroCalibrate) {
+      gyroCalibrate = false;
+      gyroOffsetYaw = flatYaw - sp.yaw;
+      gyroOffsetPitch = flatPitch - sp.pitch;
+    }
+    /* Destino desenrollado cerca de la vista actual: sin saltos de 360° */
+    var targetYaw = sp.yaw + gyroOffsetYaw;
+    flatTargetYaw = flatYaw + wrapDeg(targetYaw - flatYaw);
+    flatTargetPitch = clampFlatPitch(sp.pitch + gyroOffsetPitch);
+  });
+  /* Suavizado ventana + inercia arrastre, en el tick de la escena */
+  function updateFlatView(deltaMs) {
+    if (inVR || !inViewer) return;
+    var dt = Math.min(Math.max(deltaMs || 16, 0), 50) / 1000;
+    if (stage === 'photo' && flatMode === 'window') {
+      var k = 1 - Math.exp(-dt * 7); /* suave, sin temblor ni lag */
+      flatYaw += wrapDeg(flatTargetYaw - flatYaw) * k;
+      flatPitch = clampFlatPitch(flatPitch + (flatTargetPitch - flatPitch) * k);
+      applyFlatView();
+    } else if (inertia && !dragState) {
+      flatYaw += inertia.vx * dt;
+      flatPitch = clampFlatPitch(flatPitch + inertia.vy * dt);
+      var decay = Math.exp(-dt * 3.2);
+      inertia.vx *= decay; inertia.vy *= decay;
+      if (Math.hypot(inertia.vx, inertia.vy) < 4) inertia = null;
+      applyFlatView();
+    }
+  }
+  function enableWindowMode() {
+    function armWatchdog() {
+      gyroSeenAt = 0;
+      if (gyroWatchTimer) clearTimeout(gyroWatchTimer);
+      gyroWatchTimer = setTimeout(function () {
+        if (flatMode === 'window' && !gyroSeenAt) {
+          setFlatMode('drag', true);
+          showToast('No detecté giroscopio en este dispositivo; sigues en modo arrastrar.', 5200);
+        }
+      }, 1600);
+    }
+    /* iPhone: el permiso de movimiento se pide desde el toque */
+    if (typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission().then(function (res) {
+        if (res === 'granted') { setFlatMode('window'); armWatchdog(); }
+        else showToast('Sin permiso de movimiento no hay modo ventana; sigues arrastrando con el dedo.', 5200);
+      }).catch(function () {
+        showToast('No se pudo activar el giroscopio; sigues arrastrando con el dedo.', 5200);
+      });
+    } else if ('DeviceOrientationEvent' in window) {
+      setFlatMode('window'); armWatchdog();
+    } else {
+      showToast('Este dispositivo no tiene giroscopio; la foto se arrastra con el dedo.', 5200);
+    }
+  }
+  $('btnFlatMode').addEventListener('click', function () {
+    if (flatMode === 'window') setFlatMode('drag');
+    else enableWindowMode();
+    scheduleControlsHide();
+  });
+
+  /* Controles temporales de la foto en teléfono: cero menús
+     permanentes; un toque los muestra y se desvanecen solos. */
+  function scheduleControlsHide() {
+    if (controlsTimer) clearTimeout(controlsTimer);
+    if (!isTouchDevice() || stage !== 'photo' || inVR) return;
+    controlsTimer = setTimeout(function () { hud.classList.add('controls-hidden'); }, 3400);
+  }
+  function showPhotoControls() {
+    hud.classList.remove('controls-hidden');
+    scheduleControlsHide();
+  }
+  function hidePhotoControls() {
+    if (controlsTimer) clearTimeout(controlsTimer);
+    hud.classList.add('controls-hidden');
+  }
+
+  /* Arrastrar (dedo o ratón): la foto sigue al dedo. En modo ventana
+     el arrastre no mueve la foto; el toque sí muestra controles. */
+  var tapInfo = null;
+  window.addEventListener('pointerdown', function (e) {
+    if (inVR || !inViewer) return;
+    if (e.target && e.target.closest && e.target.closest('button, a, input, select, .panel, .modal-back')) return;
+    tapInfo = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
+    if (stage === 'photo' && flatMode === 'window') return;
+    dragState = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), vx: 0, vy: 0, moved: 0 };
+    inertia = null;
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!dragState || e.pointerId !== dragState.id || inVR || !inViewer) return;
+    var dx = e.clientX - dragState.x, dy = e.clientY - dragState.y;
+    var now = Date.now(), dt = Math.max(1, now - dragState.t) / 1000;
+    dragState.x = e.clientX; dragState.y = e.clientY; dragState.t = now;
+    dragState.moved += Math.hypot(dx, dy);
+    var scale = 90 / Math.max(320, window.innerWidth); /* ~90° por pantalla */
+    var dYaw = dx * scale, dPitch = dy * scale;
+    flatYaw += dYaw;
+    flatPitch = clampFlatPitch(flatPitch + dPitch);
+    dragState.vx = dragState.vx * 0.7 + (dYaw / dt) * 0.3;
+    dragState.vy = dragState.vy * 0.7 + (dPitch / dt) * 0.3;
+    applyFlatView();
+  });
+  function endDrag(e) {
+    if (tapInfo && e.pointerId === tapInfo.id) {
+      var isTap = Math.hypot(e.clientX - tapInfo.x, e.clientY - tapInfo.y) < 10 &&
+        Date.now() - tapInfo.t < 350;
+      if (isTap && isTouchDevice() && stage === 'photo' && !inVR) {
+        if (hud.classList.contains('controls-hidden')) showPhotoControls();
+        else hidePhotoControls();
+      }
+      tapInfo = null;
+    }
+    if (!dragState || e.pointerId !== dragState.id) return;
+    if (dragState.moved > 6 && !reducedMotion &&
+        Math.hypot(dragState.vx, dragState.vy) > 25) {
+      inertia = { vx: dragState.vx, vy: dragState.vy };
+    }
+    dragState = null;
+  }
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+  /* Tocar cualquier control reinicia el desvanecido */
+  hud.addEventListener('click', function () { scheduleControlsHide(); });
+
   function currentXRSession() {
     try {
       if (scene.xrSession) return scene.xrSession;
@@ -1871,11 +2171,14 @@
       sky.setAttribute('material', 'opacity', '1');
       resetPhotoView(); /* cada foto entra en su orientación original y zoom normal */
       showPhotoInSky(p, false);
-      menuVisible = !inVR; /* en VR la vista empieza limpia */
+      menuVisible = !inVR && !isTouchDevice(); /* VR y teléfono: vista limpia, cero menús */
+      if (!inVR) resetFlatView();
       menuPinned = false;
       buildPanel();
     }
     if (kind === 'lobby') {
+      if (!inVR) resetFlatView();
+      hud.classList.remove('controls-hidden');
       menuVisible = false;
       menuPinned = false;
       if (id === 'home') lobbyView = 'home';
@@ -2036,11 +2339,20 @@
     /* HUD plano según el modo: solo botones que hacen algo aquí */
     var p = photoById(currentId);
     var many = isPhoto && p && contextList(p).length > 1;
+    var touch = isTouchDevice();
     $('btnPrev').hidden = $('btnNext').hidden = !many;
-    $('btnMenu').hidden = !isPhoto;
-    $('btnFavViewer').hidden = $('btnReturn').hidden = !isPhoto;
-    $('btnHomeViewer').hidden = !isPhoto && lobbyView === 'home';
-    $('btnViewerVR').hidden = inVR;
+    /* Teléfono en foto: solo volver, anterior/siguiente, favorito y
+       el toggle Arrastrar/Ventana, y temporales. Nada permanente. */
+    $('btnMenu').hidden = !isPhoto || touch;
+    $('btnFavViewer').hidden = !isPhoto;
+    $('btnReturn').hidden = !isPhoto || touch;
+    $('btnHomeViewer').hidden = touch ? isPhoto : (!isPhoto && lobbyView === 'home');
+    $('btnFlatMode').hidden = !isPhoto || inVR || !touch ||
+      !('DeviceOrientationEvent' in window);
+    updateFlatModeButton();
+    updateVRButtons();
+    if (isPhoto && touch && !inVR) showPhotoControls();
+    else hud.classList.remove('controls-hidden');
     $('btnBackLabel').textContent = isPhoto ? 'Salir del visor' : 'Salir del lobby';
     if (isPhoto) updateNow();
     else {
@@ -2055,10 +2367,17 @@
         ? (lobbyView === 'home'
             ? 'Elige un álbum flotante para ver sus fotos'
             : 'Toca una foto para entrar en ella · <b>Inicio</b> vuelve a los álbumes') +
-          '<span class="vr-line">En VR apunta con el láser <b>cian</b> (derecho) o <b>naranja</b> (izquierdo): la tarjeta se ilumina <b>naranja</b> al apuntarla y destella al disparar, y entras en la foto · <b>grip</b> o <b>B/Y</b> = atrás · para salir, el botón <b>Salir de VR</b></span>'
-        : 'Arrastra para mirar alrededor · Teclas <b>← →</b> cambian de foto · <b>C</b> centra la foto y el zoom · <b>M</b> menú · <b>F</b> favorito · <b>Esc</b> atrás' +
-          '<span class="vr-line">En VR la vista va limpia, sin líneas láser: <b>mantén el gatillo izquierdo</b> para el menú (o fíjalo con <b>A/X</b>) y los láseres reaparecen para elegir · <b>grip</b> o <b>B/Y</b> regresa a tu álbum</span>' +
-          '<span class="vr-line">Joysticks: el <b>derecho</b> a los lados gira sin perder el horizonte y <b>arriba acerca / abajo aleja</b> · el <b>izquierdo</b> a los lados gira y <b>arriba/abajo mira arriba/abajo</b> sin ladear el horizonte · ambos al mismo lado giran más rápido · <b>clic del joystick</b> centra foto y zoom</span>';
+          (vrCapable()
+            ? '<span class="vr-line">En VR apunta con el láser <b>cian</b> (derecho) o <b>naranja</b> (izquierdo) y dispara para entrar · <b>grip</b> o <b>B/Y</b> = atrás</span>'
+            : '')
+        : touch
+          ? (flatMode === 'window'
+              ? 'Mueve el teléfono como una <b>ventana</b> · toca la foto para los controles'
+              : '<b>Arrastra</b> con el dedo para mirar · toca la foto para los controles')
+          : 'Arrastra para mirar alrededor · Teclas <b>← →</b> cambian de foto · <b>C</b> centra · <b>M</b> menú · <b>F</b> favorito · <b>Esc</b> atrás' +
+            (vrCapable()
+              ? '<span class="vr-line">En VR la vista va limpia, sin láseres: <b>gatillo izquierdo</b> para el menú (o <b>A/X</b>) · joysticks giran y acercan · <b>grip</b> o <b>B/Y</b> regresa</span>'
+              : '');
     updateLasers();
     refreshRaycasters();
   }
@@ -2090,6 +2409,8 @@
   function closeViewer() {
     if (inVR && scene.exitVR) scene.exitVR();
     inViewer = false;
+    if (controlsTimer) clearTimeout(controlsTimer);
+    hud.classList.remove('controls-hidden');
     hud.hidden = true;
     admin.hidden = false;
     document.body.classList.remove('in-viewer');
@@ -2190,7 +2511,7 @@
     if (!inViewer || !modalBack.hidden) return;
     if (e.key === 'm' || e.key === 'M') { if (!inVR && stage === 'photo') setMenu(!menuVisible); }
     else if (e.key === 'f' || e.key === 'F') { if (stage === 'photo') $('btnFavViewer').click(); }
-    else if (e.key === 'c' || e.key === 'C') { if (stage === 'photo') { resetPhotoView(); blip(880); } }
+    else if (e.key === 'c' || e.key === 'C') { if (stage === 'photo') { resetPhotoView(); if (!inVR) resetFlatView(); blip(880); } }
     else if (e.key === 'ArrowRight') stepPhoto(1);
     else if (e.key === 'ArrowLeft') stepPhoto(-1);
     else if (e.key === 'Escape') goBack();
@@ -2938,6 +3259,10 @@
     }
     scene.addEventListener('enter-vr', function () {
       inVR = true;
+      /* La rotación plana no debe desplazar la vista en los lentes */
+      var camEl = $('camera');
+      if (camEl && camEl.object3D) camEl.object3D.rotation.set(0, 0, 0);
+      hud.classList.remove('controls-hidden');
       fitStage();
       if (inViewer) {
         if (stage === 'photo') { menuVisible = false; menuPinned = false; } /* vista limpia */
@@ -2959,7 +3284,8 @@
         pendingExitToGallery = false;
         closeViewer();
       } else if (inViewer) {
-        if (stage === 'photo') menuVisible = true; /* en plano el menú se ve */
+        if (stage === 'photo') menuVisible = !isTouchDevice();
+        resetFlatView();
         rebuildCurrentView();
       }
       updateDiag();
@@ -3044,20 +3370,22 @@
       errLine +
       '<span class="diag-ua">Navegador: ' + esc(navigator.userAgent || 'desconocido') + '</span>';
     document.querySelectorAll('[data-diag]').forEach(function (el) { el.innerHTML = html; });
+    updateVRButtons();
     /* Aviso del marco: solo cuando el iframe es el sospechoso de bloquear
        WebXR. Es texto, no un botón: navegar a la ventana superior desde el
        enlace compartido cae en la dirección privada del prototipo y el
        navegador muestra "unauthorized". Sin iframe (página directa, como
        se alojará la versión final) el aviso nunca aparece y «Entrar en
        VR» queda como la acción principal. */
-    var showFrameNotice = framed && xrSupported === false;
+    var showFrameNotice = framed && xrSupported === false && !isPhoneLike();
     document.querySelectorAll('[data-frame-notice]').forEach(function (el) {
       el.hidden = !showFrameNotice;
     });
   }
   function maybeShowGate() {
     if (gateDismissed || inViewer || inVR) return;
-    if (headsetName || xrSupported === true) $('vrGate').hidden = false;
+    /* Solo lentes con immersive-vr real; en teléfono nunca (cardboard no) */
+    if (vrCapable()) $('vrGate').hidden = false;
   }
   /* Comprobación repetible: un false temprano no queda cacheado para
      siempre. Se reintenta al volver a la pestaña/página, y el botón de
@@ -3187,6 +3515,12 @@
 
   function enterImmersion(kind) {
     kind = kind || 'lobby';
+    if (!vrCapable()) {
+      /* Sin immersive-vr real (o en teléfono, donde sería cardboard)
+         no se entra a ningún modo estereoscópico. */
+      showToast('En este dispositivo la foto se ve en pantalla: arrastra con el dedo o usa el modo ventana.', 5200);
+      return;
+    }
     if (kind === 'lobby' && !inViewer) lobbyView = 'home';
     if (inVR || vrRequestPending) return;
     if (!window.AFRAME || !scene.renderer) {
@@ -3293,6 +3627,7 @@
         enforceLasers();            /* láseres ocultos en foto sin menú */
         pollXRSticks();             /* joysticks: lectura directa XR */
         updateStickView(delta); /* y giro/zoom de la foto si toca */
+        updateFlatView(delta);  /* arrastre/ventana en pantalla plana */
       }
     });
     AFRAME.registerComponent('holo-float', {
@@ -3721,7 +4056,7 @@
       dock.push(exitItem);
       buttonDock(lobby, dock, 0.72, -3.1);
       /* Sello de versión: confirma en los lentes que cargó esta base */
-      var seal = labelPlane('360cloud · v1.2 base', 0.95, 0.075,
+      var seal = labelPlane('360cloud · v1.3 móvil', 0.95, 0.075,
         { w: 760, h: 60, size: 36, weight: 600, color: '#5f87a0', upper: true, spacing: 3, glow: false });
       seal.setAttribute('position', '0 0.30 -3.1');
       lobby.appendChild(seal);
@@ -3796,13 +4131,15 @@
     updateDiag();
     if (!scene.hasLoaded) scene.addEventListener('loaded', updateDiag);
     if (inViewer) openStage(stage, currentId);
-    var enableLook = function () {
-      $('camera').setAttribute('look-controls', {
-        reverseMouseDrag: false, magicWindowTrackingEnabled: false
-      });
-    };
-    if (scene.hasLoaded) enableLook();
-    else scene.addEventListener('loaded', enableLook);
+    /* Sin look-controls: la vista plana (arrastrar/ventana) la manda
+       nuestro código y en VR manda la pose de los lentes. Así nunca
+       aparece el modo cardboard/estereoscópico en el teléfono. */
+    var camEl = $('camera');
+    if (camEl && camEl.hasAttribute && camEl.hasAttribute('look-controls')) {
+      camEl.removeAttribute('look-controls');
+    }
+    applyFlatView();
+    updateVRButtons();
   }
   if (window.AFRAME) start();
   else {
