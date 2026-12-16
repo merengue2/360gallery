@@ -653,7 +653,7 @@
     <li><b>En VR</b> (botón «Ver en VR» en Meta Quest y otros lentes con WebXR): llegas al lobby con tus álbumes flotando —Todas, Favoritos y cada álbum—. Apunta con el <b>láser derecho</b> (cian) o el <b>izquierdo</b> (naranja) y dispara el gatillo para elegir un álbum; dentro verás sus fotos y al disparar a una entras en ella. Si un álbum tiene muchas fotos, abajo están los botones de página.</li>
     <li><b>Dentro de una foto</b> la vista va limpia: mantén apretado el <b>gatillo izquierdo</b> para invocar el menú —anterior, siguiente, favorito, volver al álbum, inicio y salir de VR— y elige con el láser derecho. Suelta el gatillo y el menú desaparece. Si prefieres no mantenerlo apretado, <b>A</b> en el control derecho o <b>X</b> en el izquierdo fija el menú; apriétalo otra vez para soltarlo.</li>
     <li><b>Volver atrás en VR:</b> aprieta el <b>grip</b> (botón lateral) de cualquier control, o <b>B</b> en el derecho / <b>Y</b> en el izquierdo. De la foto regresas a tu álbum y del álbum al inicio; en el inicio el grip no te expulsa: para salir está el botón «Salir de VR». Nunca quedas atrapado.</li>
-    <li><b>Rotar la foto con los joysticks</b> (solo dentro de una foto, para comparar cuál se siente más cómodo): el <b>joystick derecho</b> gira la foto solo en horizontal, con el horizonte siempre nivelado, imposible inclinarlo. El <b>joystick izquierdo</b> gira en todas direcciones, también hacia arriba y abajo (con un tope de inclinación para no dar la vuelta completa); ojo, con esa libertad sí puedes perder el horizonte. Empuja suave para girar despacio y a fondo para girar más rápido. Si te pierdes, <b>aprieta el joystick</b> (clic, cualquiera de los dos) y la foto regresa a su orientación original con el horizonte nivelado. Al cambiar de foto la orientación también regresa sola a la original. En pantalla plana, la tecla <b>C</b> centra la foto. Por ahora el menú de la foto muestra abajo una línea <b>DIAG</b> temporal: dice si se detectan los controles y qué valores dan los ejes al mover cada joystick; si algo no gira, esa línea es lo que hay que reportar.</li>
+    <li><b>Rotar la foto con los joysticks</b> (solo dentro de una foto, para comparar cuál se siente más cómodo): el <b>joystick derecho</b> gira la foto solo en horizontal, con el horizonte siempre nivelado, imposible inclinarlo. El <b>joystick izquierdo</b> gira en todas direcciones, también hacia arriba y abajo (con un tope de inclinación para no dar la vuelta completa); ojo, con esa libertad sí puedes perder el horizonte. En horizontal se siente en primera persona: empujar a la derecha gira la vista hacia la derecha. Empuja suave para girar despacio y a fondo para girar más rápido. Si te pierdes, <b>aprieta el joystick</b> (clic, cualquiera de los dos) y la foto regresa a su orientación original con el horizonte nivelado. Al cambiar de foto la orientación también regresa sola a la original. En pantalla plana, la tecla <b>C</b> centra la foto.</li>
     <li><b>Sonido:</b> clics sutiles de interfaz al seleccionar; se silencian con el botón «Sonido» de la galería.</li>
     <li>Próximamente, en un plan premium: moverte un poco <em>dentro</em> de la foto (Gaussian Splatting). Todavía no es una función actual.</li>
     <li>Es un prototipo: todo vive solo en esta pestaña, nada se sube a un servidor todavía.</li>
@@ -750,19 +750,15 @@
      respecto a la orientación original de la foto. */
   var photoYaw = 0, photoPitch = 0;
   var stickState = { left: { x: 0, y: 0 }, right: { x: 0, y: 0 } };
-  /* Diagnóstico temporal de joysticks (línea DIAG en el menú de la foto):
-     qué se detecta y qué ejes llegan, para reportar si algo falla en
-     los lentes. Se quita cuando la rotación quede confirmada. */
-  var stickDiag = {
-    left:  { found: false, x: 0, y: 0, raw: [], click: false },
-    right: { found: false, x: 0, y: 0, raw: [], click: false }
+  /* Última lectura directa de cada joystick (para no girar de golpe
+     si el stick sigue inclinado al centrar o al entrar a la foto). */
+  var stickLastRead = {
+    left:  { found: false, x: 0, y: 0, click: false },
+    right: { found: false, x: 0, y: 0, click: false }
   };
-  var stickDiagSource = '—';     /* xr | gamepad | evento | — */
-  var stickEventCount = 0;       /* thumbstickmoved/axismove recibidos */
   var stickPollFoundAt = 0;      /* última lectura directa con controles */
   var stickClickPrev = { left: false, right: false };
   var stickSuppress = { left: false, right: false };
-  var stickDiagEl = null, stickDiagTextShown = '', stickDiagUpdatedAt = 0;
 
   /* ================= Referencias ================= */
   function $(id) { return document.getElementById(id); }
@@ -1128,8 +1124,10 @@
      - Joystick IZQUIERDO: yaw + pitch, libertad total pero con tope
        de ±60° de inclinación para no dar la vuelta ni quedar de cabeza.
      - Clic del joystick (cualquiera): centra, horizonte nivelado.
-     Empujar a la derecha mueve la foto hacia la derecha y empujar
-     hacia arriba la mueve hacia arriba, como arrastrarla. La velocidad
+     En horizontal se siente en primera persona, como en un videojuego:
+     empujar a la derecha gira la vista hacia la derecha (la imagen
+     pasa hacia la izquierda), no como arrastrar la foto. El eje
+     vertical del izquierdo queda como estaba. La velocidad
      es proporcional a la inclinación del stick, con zona muerta para
      que un stick con deriva no gire la foto solo. Solo actúa dentro
      de una foto; en el lobby los joysticks no mueven nada.
@@ -1171,18 +1169,16 @@
     return { x: x0, y: y0 };
   }
   function emptyStickRead() {
-    return { found: false, x: 0, y: 0, raw: [], click: false };
+    return { found: false, x: 0, y: 0, click: false };
   }
   function stickReadFromGamepad(gamepad) {
     if (!gamepad) return emptyStickRead();
     var axes = gamepad.axes || [];
     var picked = pickStickAxes(axes);
-    var raw = [];
-    for (var i = 0; i < axes.length; i++) raw.push(axes[i]);
     /* xr-standard: buttons[3] es el clic del joystick
        (0 gatillo, 1 grip, 2 touchpad, 3 joystick, 4 A/X, 5 B/Y). */
     var btn = gamepad.buttons && gamepad.buttons[3];
-    return { found: true, x: picked.x, y: picked.y, raw: raw,
+    return { found: true, x: picked.x, y: picked.y,
              click: !!(btn && btn.pressed) };
   }
   /* Lee ambos joysticks de una sesión XR (o de un objeto con la misma
@@ -1232,26 +1228,11 @@
   function stepPhotoRotation(rot, left, right, dtSec, speedFactor) {
     var yawIn = stickCurve(right.x) + stickCurve(left.x);
     var pitchIn = stickCurve(left.y); /* el derecho no inclina, nunca */
-    rot.yaw -= yawIn * STICK_YAW_SPEED * speedFactor * dtSec;
+    rot.yaw += yawIn * STICK_YAW_SPEED * speedFactor * dtSec; /* primera persona: derecha = vista a la derecha */
     rot.yaw = ((rot.yaw + 540) % 360) - 180;
     rot.pitch -= pitchIn * STICK_PITCH_SPEED * speedFactor * dtSec;
     rot.pitch = Math.max(-PHOTO_PITCH_MAX, Math.min(PHOTO_PITCH_MAX, rot.pitch));
     return rot;
-  }
-  function fmtAxis(v) {
-    var n = typeof v === 'number' && isFinite(v) ? v : 0;
-    return (n < 0 ? '' : ' ') + n.toFixed(2);
-  }
-  function stickDiagLine(sessionOn, source, eventCount, diag, yaw, pitch) {
-    function hand(label, s) {
-      if (!s.found) return label + ' NO';
-      var axes = s.raw.map(fmtAxis).join(' ');
-      return label + ' sí [' + axes + ']' + (s.click ? ' clic' : '');
-    }
-    return 'DIAG sesión ' + (sessionOn ? 'sí' : 'no') + ' · fuente ' + source +
-      ' · evt ' + eventCount + ' · ' + hand('IZQ', diag.left) +
-      ' · ' + hand('DER', diag.right) +
-      ' · giro ' + Math.round(yaw) + '°/' + Math.round(pitch) + '°';
   }
   function applyPhotoRotation() {
     if (!sky.object3D) return;
@@ -1275,7 +1256,7 @@
        lectura por cuadro esto hay que pedirlo explícito, porque el
        siguiente cuadro volvería a leer la inclinación. */
     ['left', 'right'].forEach(function (hand) {
-      var s = stickDiag[hand];
+      var s = stickLastRead[hand];
       if (s.found && Math.max(Math.abs(s.x), Math.abs(s.y)) > STICK_DEADZONE) {
         stickSuppress[hand] = true;
       }
@@ -1302,26 +1283,19 @@
     } catch (e) { /* sin sesión, el respaldo por eventos sigue vivo */ }
     return null;
   }
-  /* Lectura directa cada cuadro: llena stickState desde el hardware,
-     detecta el clic del joystick por flanco y alimenta el DIAG. */
+  /* Lectura directa cada cuadro: llena stickState desde el hardware
+     y detecta el clic del joystick por flanco. */
   function pollXRSticks() {
     var session = currentXRSession();
     var read = readXRSticks(session);
-    var source = 'xr';
     if (!read.left.found && !read.right.found && (inVR || session) &&
         navigator.getGamepads) {
       try { read = readGamepadSticks(navigator.getGamepads()); } catch (e) { /* nada */ }
-      source = 'gamepad';
     }
-    if (read.left.found || read.right.found) {
-      stickPollFoundAt = Date.now();
-      stickDiagSource = source;
-    } else if (Date.now() - stickPollFoundAt > 1000) {
-      stickDiagSource = stickEventCount ? 'evento' : '—';
-    }
+    if (read.left.found || read.right.found) stickPollFoundAt = Date.now();
     ['left', 'right'].forEach(function (hand) {
       var s = read[hand];
-      stickDiag[hand] = s;
+      stickLastRead[hand] = s;
       if (s.found) {
         var mag = Math.max(Math.abs(s.x), Math.abs(s.y));
         if (stickSuppress[hand] && mag <= STICK_DEADZONE) stickSuppress[hand] = false;
@@ -1343,25 +1317,6 @@
         if (session) { stickState[hand].x = 0; stickState[hand].y = 0; }
         stickClickPrev[hand] = false;
       }
-    });
-    updateStickDiagLabel(!!session);
-  }
-  /* Línea DIAG temporal bajo el menú de la foto: controles detectados,
-     ejes crudos al mover el stick y giro aplicado. Si la rotación
-     volviera a fallar, esto dice en qué eslabón se cortó. */
-  function updateStickDiagLabel(sessionOn) {
-    if (!stickDiagEl || !stickDiagEl.isConnected) return;
-    if (!menuVisible || stage !== 'photo') return;
-    var now = Date.now();
-    if (now - stickDiagUpdatedAt < 250) return;
-    var text = stickDiagLine(sessionOn, stickDiagSource, stickEventCount,
-      stickDiag, photoYaw, photoPitch);
-    if (text === stickDiagTextShown) { stickDiagUpdatedAt = now; return; }
-    stickDiagTextShown = text;
-    stickDiagUpdatedAt = now;
-    stickDiagEl.setAttribute('material', {
-      shader: 'flat', transparent: true,
-      src: textTexture(text, { w: 2000, h: 72, size: 44, weight: 650, color: '#fcd9a8' })
     });
   }
   function updateStickRotation(deltaMs) {
@@ -2081,17 +2036,6 @@
       3.0, 0.11, { w: 1800, h: 66, size: 40, weight: 650, color: '#7fa3b8' });
     stickHint.setAttribute('position', '0 -0.69 0');
     menu.appendChild(stickHint);
-    /* DIAG temporal de joysticks, justo bajo el panel: si un stick no
-       mueve la foto, aquí se ve si el control se detecta y qué ejes
-       llegan al moverlo. Se quita al confirmar que todo gira. */
-    el('a-plane', { width: 3.3, height: 0.15, position: '0 -0.95 -0.06',
-      material: { shader: 'flat', color: '#120a02', transparent: true, opacity: 0.82 } }, menu);
-    stickDiagEl = labelPlane('DIAG comprobando controles…', 3.2, 0.115,
-      { w: 2000, h: 72, size: 44, weight: 650, color: '#fcd9a8' });
-    stickDiagEl.setAttribute('position', '0 -0.95 0');
-    menu.appendChild(stickDiagEl);
-    stickDiagTextShown = '';
-    stickDiagUpdatedAt = 0;
 
     applyMenuVisibility();
   }
@@ -2172,11 +2116,8 @@
        Estos eventos de A-Frame quedan solo como respaldo, por si la
        sesión XR no expone los controles pero el componente de control
        sí los ve; si la lectura directa encontró controles hace poco,
-       ella manda y el evento no pisa su estado. El conteo alimenta
-       el DIAG: evt 0 con controles detectados = el evento nunca
-       llegó, que es justo lo que pasó en la primera versión. */
+       ella manda y el evento no pisa su estado. */
     function onStickEvent(hand, x, y) {
-      stickEventCount++;
       if (Date.now() - stickPollFoundAt < 500) return; /* manda la lectura directa */
       if (!inViewer || stage !== 'photo') return;
       if (stickSuppress[hand]) return;
