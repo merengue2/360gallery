@@ -756,6 +756,28 @@
   body.view-list .card .thumb-btn img { height:100%; aspect-ratio:auto; min-height:118px; }
   body.view-list .card .meta { align-self:center; padding:14px 18px; }
   body.view-list .card .name { white-space:normal; font-size:17px; }
+  /* ===== v1.5 computadora: foto plana limpia, controles temporales =====
+     En pantalla plana (computadora y teléfono) dentro de la foto no hay
+     barra fija, ni migas, ni pista permanente, ni panel 3D anclado a la
+     esfera: solo controles 2D mínimos que aparecen al mover el ratón o
+     tocar y se desvanecen solos. El menú holográfico 3D es solo de VR. */
+  .hud.is-photo .now .album { display:none; }
+  .hud.is-photo .now {
+    background:rgba(2,12,24,.55); border:1px solid rgba(103,232,249,.28);
+    border-radius:16px; padding:8px 14px;
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  }
+  .hud.is-photo .bottom { padding-right:16px; align-items:center; }
+  .hud.is-photo .hint {
+    position:fixed; left:50%; transform:translateX(-50%);
+    bottom:calc(104px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    width:max-content; max-width:calc(100vw - 32px);
+    transition:opacity .45s ease, visibility .45s;
+  }
+  .hud.hint-hidden .hint { opacity:0; visibility:hidden; pointer-events:none; }
+  body.photo-flat a-scene { cursor:grab; }
+  body.photo-flat.dragging-photo a-scene { cursor:grabbing; }
+
   @media (max-width:760px) {
     body.view-compact .grid { grid-template-columns:repeat(auto-fill,minmax(106px,1fr)); gap:10px; }
     body.view-compact .card .fav, body.view-compact .card .menu-btn { width:38px; height:38px; }
@@ -795,7 +817,8 @@
   <!-- Fundido de transición al entrar en una foto (esfera negra) -->
   <a-sphere id="fadeSphere" radius="2.2" position="0 1.6 0" visible="false"
             material="shader: flat; side: back; color: #00040a; transparent: true; opacity: 0"></a-sphere>
-  <!-- Menú holográfico dentro de la foto (se construye por JS) -->
+  <!-- Menú holográfico dentro de la foto: SOLO en VR (gatillo izquierdo).
+       En pantalla plana nunca se construye: nada anclado a la esfera. -->
   <a-entity id="menu" position="0 1.58 -3.4" visible="false"></a-entity>
 
   <a-entity id="rig">
@@ -834,7 +857,7 @@
 <div id="admin">
   <div class="admin-wrap">
     <header class="admin-head">
-      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">v1.4 minimalista</span></div>
+      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">v1.5 computadora</span></div>
       <div class="head-actions">
         <button id="btnUpload" class="btn primary" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
@@ -944,15 +967,10 @@
       <button id="btnPrev" class="btn icon-btn" type="button" aria-label="Foto anterior del álbum">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg>
       </button>
-      <button id="btnMenu" class="btn" type="button" aria-pressed="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
-        <span id="btnMenuLabel">Ocultar menú</span>
-      </button>
       <button id="btnNext" class="btn icon-btn" type="button" aria-label="Foto siguiente del álbum">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6 6.5-6 6.5"/></svg>
       </button>
       <button id="btnFavViewer" class="btn" type="button" aria-pressed="false">★ Favorito</button>
-      <button id="btnReturn" class="btn" type="button">Volver al álbum</button>
       <button id="btnHomeViewer" class="btn" type="button">Inicio</button>
       <button id="btnFlatMode" class="btn" type="button" aria-pressed="false" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
@@ -968,7 +986,7 @@
 <div id="vrGate" hidden>
   <div class="gate-card">
     <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span></div>
-    <div class="version-seal">v1.4 minimalista</div>
+    <div class="version-seal">v1.5 computadora</div>
     <p>Detectamos tus lentes VR. Entra al lobby holográfico y camina dentro de tus fotos 360, con tus álbumes flotando frente a ti.</p>
     <button id="btnGateVR" class="btn vr" type="button">Entrar en VR</button>
     <p class="frame-notice" data-frame-notice hidden>Estás viendo el prototipo dentro de un marco que bloquea el modo VR. Ábrelo desde su enlace directo en el navegador de tus lentes.</p>
@@ -1128,7 +1146,7 @@
   <h3>Cómo se usa</h3>
   <ul>
     <li><b>Administrar:</b> la portada muestra tus <b>Últimas fotos</b>, de la más reciente a la más antigua. Con <b>Subir fotos 360</b> se abre el popup para elegir archivos y álbum destino (o crear uno). En el botón de menú circular están <b>Mis álbumes</b> (administrador de carpetas, con buscador), <b>Cuenta</b>, <b>Configuración</b>, <b>Vista</b> y <b>Contacto</b>. Marca favoritas, mueve, renombra o elimina fotos desde el menú de cada tarjeta.</li>
-    <li><b>Visor:</b> toca una foto para entrar. En el teléfono la foto va limpia, sin menús: un toque muestra controles mínimos temporales (volver, anterior/siguiente, favorito y el toggle de modo) que se desvanecen solos. Hay dos modos: <b>Arrastrar</b> (desplazarte con el dedo) y <b>Ventana</b> (mover el teléfono para mirar alrededor, con el horizonte estable); el toggle cambia entre ambos sin perder la foto. En computadora arrastras con el ratón. Arrastra para mirar, usa las flechas para moverte dentro del álbum y «Salir del visor» para volver. Cada foto entra en vista previa y se afina sola a alta calidad —abajo verás «Cargando alta calidad…» mientras tanto—, también al llegar con anterior o siguiente; la anterior y la siguiente se precargan para que el cambio ya venga en alta calidad.</li>
+    <li><b>Visor:</b> toca una foto para entrar. En el teléfono la foto va limpia, sin menús: un toque muestra controles mínimos temporales (volver, anterior/siguiente, favorito y el toggle de modo) que se desvanecen solos. Hay dos modos: <b>Arrastrar</b> (desplazarte con el dedo) y <b>Ventana</b> (mover el teléfono para mirar alrededor, con el horizonte estable); el toggle cambia entre ambos sin perder la foto. En computadora la foto también va completa y limpia, sin barra fija ni menú dentro de la imagen: al mover el ratón o hacer clic aparecen controles mínimos temporales (salir, anterior/siguiente, favorito y el título) que se desvanecen solos a los pocos segundos; la tecla <b>M</b> los muestra u oculta, la <b>rueda del ratón</b> acerca y aleja con límite, <b>← →</b> cambian de foto, <b>C</b> centra, <b>F</b> marca favorito y <b>Esc</b> regresa. Cada foto entra en vista previa y se afina sola a alta calidad —abajo verás «Cargando alta calidad…» mientras tanto—, también al llegar con anterior o siguiente; la anterior y la siguiente se precargan para que el cambio ya venga en alta calidad.</li>
     <li><b>En VR</b> (botón «Ver en VR» en Meta Quest y otros lentes con WebXR): llegas al lobby con tus álbumes flotando —Últimas, Favoritos y cada álbum—. Apunta con el <b>láser derecho</b> (cian) o el <b>izquierdo</b> (naranja) y dispara el gatillo para elegir un álbum; dentro verás sus fotos y al disparar a una entras en ella. Si un álbum tiene muchas fotos, abajo están los botones de página.</li>
     <li><b>Dentro de una foto</b> la vista va limpia, sin líneas láser, solo la imagen: mantén apretado el <b>gatillo izquierdo</b> para invocar el menú —anterior, siguiente, favorito, volver al álbum, inicio y salir de VR— y los láseres reaparecen para elegir con el derecho. Suelta el gatillo y el menú y los láseres desaparecen. Si prefieres no mantenerlo apretado, <b>A</b> en el control derecho o <b>X</b> en el izquierdo fija el menú; apriétalo otra vez para soltarlo. En el lobby y en el álbum los láseres se ven siempre.</li>
     <li><b>Volver atrás en VR:</b> aprieta el <b>grip</b> (botón lateral) de cualquier control, o <b>B</b> en el derecho / <b>Y</b> en el izquierdo. De la foto regresas a tu álbum y del álbum al inicio; en el inicio el grip no te expulsa: para salir está el botón «Salir de VR». Nunca quedas atrapado.</li>
@@ -1258,6 +1276,8 @@
   var gyroSeenAt = 0, gyroWatchTimer = null;
   var dragState = null, inertia = null;
   var controlsTimer = null;
+  var controlsSuppressed = false; /* M ocultó: el ratón no los resucita hasta clic o M */
+  var hintArmed = false;          /* pista breve solo al entrar en la foto */
   var stickState = { left: { x: 0, y: 0 }, right: { x: 0, y: 0 } };
   /* Última lectura directa de cada joystick (para no girar de golpe
      si el stick sigue inclinado al centrar o al entrar a la foto). */
@@ -2472,20 +2492,30 @@
     scheduleControlsHide();
   });
 
-  /* Controles temporales de la foto en teléfono: cero menús
-     permanentes; un toque los muestra y se desvanecen solos. */
+  /* Controles temporales de la foto en pantalla plana (computadora y
+     teléfono): cero menús permanentes. Aparecen al mover el ratón, al
+     hacer clic o al tocar, y se desvanecen solos sin actividad. La
+     pista de teclas solo acompaña la entrada en la foto. */
   function scheduleControlsHide() {
     if (controlsTimer) clearTimeout(controlsTimer);
-    if (!isTouchDevice() || stage !== 'photo' || inVR) return;
-    controlsTimer = setTimeout(function () { hud.classList.add('controls-hidden'); }, 3400);
+    if (stage !== 'photo' || inVR) return;
+    controlsTimer = setTimeout(function () {
+      hud.classList.add('controls-hidden');
+      hud.classList.add('hint-hidden');
+    }, 3200);
   }
-  function showPhotoControls() {
+  function showPhotoControls(force) {
+    if (stage !== 'photo' || inVR) return;
+    if (controlsSuppressed && !force) return;
     hud.classList.remove('controls-hidden');
+    if (hintArmed) { hintArmed = false; hud.classList.remove('hint-hidden'); }
     scheduleControlsHide();
   }
-  function hidePhotoControls() {
+  function hidePhotoControls(suppress) {
     if (controlsTimer) clearTimeout(controlsTimer);
     hud.classList.add('controls-hidden');
+    hud.classList.add('hint-hidden');
+    if (suppress) controlsSuppressed = true;
   }
 
   /* Arrastrar (dedo o ratón): la foto sigue al dedo. En modo ventana
@@ -2500,12 +2530,21 @@
     inertia = null;
   });
   window.addEventListener('pointermove', function (e) {
+    /* Mover el ratón (sin arrastrar) trae los controles temporales */
+    if (e.pointerType === 'mouse' && !dragState && !inVR && inViewer && stage === 'photo') {
+      showPhotoControls();
+    }
     if (!dragState || e.pointerId !== dragState.id || inVR || !inViewer) return;
     var dx = e.clientX - dragState.x, dy = e.clientY - dragState.y;
     var now = Date.now(), dt = Math.max(1, now - dragState.t) / 1000;
     dragState.x = e.clientX; dragState.y = e.clientY; dragState.t = now;
     dragState.moved += Math.hypot(dx, dy);
-    var scale = 90 / Math.max(320, window.innerWidth); /* ~90° por pantalla */
+    if (dragState.moved > 8) {
+      /* Arrastrando, la imagen manda: controles fuera hasta soltar */
+      document.body.classList.add('dragging-photo');
+      if (!hud.classList.contains('controls-hidden')) hidePhotoControls(false);
+    }
+    var scale = (90 / Math.max(320, window.innerWidth)) / photoZoom; /* ~90° por pantalla, más fino con zoom */
     var dYaw = dx * scale, dPitch = dy * scale;
     flatYaw += dYaw;
     flatPitch = clampFlatPitch(flatPitch + dPitch);
@@ -2517,13 +2556,23 @@
     if (tapInfo && e.pointerId === tapInfo.id) {
       var isTap = Math.hypot(e.clientX - tapInfo.x, e.clientY - tapInfo.y) < 10 &&
         Date.now() - tapInfo.t < 350;
-      if (isTap && isTouchDevice() && stage === 'photo' && !inVR) {
-        if (hud.classList.contains('controls-hidden')) showPhotoControls();
-        else hidePhotoControls();
+      if (isTap && stage === 'photo' && !inVR) {
+        if (isTouchDevice()) {
+          if (hud.classList.contains('controls-hidden')) showPhotoControls(true);
+          else hidePhotoControls(false);
+        } else {
+          /* Clic en computadora: controles a la vista (también tras M) */
+          controlsSuppressed = false;
+          showPhotoControls(true);
+        }
       }
       tapInfo = null;
     }
+    document.body.classList.remove('dragging-photo');
     if (!dragState || e.pointerId !== dragState.id) return;
+    if (dragState.moved > 6 && e.pointerType === 'mouse' && stage === 'photo' && !inVR) {
+      showPhotoControls(); /* al soltar el arrastre, controles breves */
+    }
     if (dragState.moved > 6 && !reducedMotion &&
         Math.hypot(dragState.vx, dragState.vy) > 25) {
       inertia = { vx: dragState.vx, vy: dragState.vy };
@@ -2534,6 +2583,21 @@
   window.addEventListener('pointercancel', endDrag);
   /* Tocar cualquier control reinicia el desvanecido */
   hud.addEventListener('click', function () { scheduleControlsHide(); });
+  /* Rueda del ratón en computadora: acerca/aleja lo que miras, con el
+     mismo tope suave del joystick (1× a PHOTO_ZOOM_MAX, sin deformar
+     ni alejarse más allá de la vista normal). */
+  window.addEventListener('wheel', function (e) {
+    if (inVR || !inViewer || stage !== 'photo') return;
+    if (e.target && e.target.closest && e.target.closest('.panel, .modal-back')) return;
+    e.preventDefault();
+    var delta = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? window.innerHeight : 1);
+    var before = photoZoom;
+    photoZoom = Math.max(1, Math.min(PHOTO_ZOOM_MAX, photoZoom * Math.exp(-delta * 0.0012)));
+    if (Math.abs(photoZoom - before) > 0.00001) {
+      applyPhotoView();
+      showZoomIndicator();
+    }
+  }, { passive: false });
 
   function currentXRSession() {
     try {
@@ -2836,7 +2900,7 @@
     var list = contextList(p);
     $('nowName').textContent = p.name;
     $('nowCount').textContent = (list.indexOf(p) + 1) + ' / ' + list.length;
-    $('nowAlbum').textContent = 'Inicio / ' + collectionName(vrAlbum) + ' / ' + p.name;
+    $('nowAlbum').textContent = collectionName(vrAlbum); /* sin migas: título breve y ya */
     var favBtn = $('btnFavViewer');
     favBtn.setAttribute('aria-pressed', String(p.fav));
     favBtn.textContent = p.fav ? '★ Favorita' : '☆ Favorito';
@@ -2889,10 +2953,12 @@
       sky.setAttribute('material', 'opacity', '1');
       resetPhotoView(); /* cada foto entra en su orientación original y zoom normal */
       showPhotoInSky(p, false);
-      menuVisible = !inVR && !isTouchDevice(); /* VR y teléfono: vista limpia, cero menús */
-      if (!inVR) resetFlatView();
+      menuVisible = false; /* vista limpia siempre al entrar, en VR y en plano */
       menuPinned = false;
-      buildPanel();
+      controlsSuppressed = false;
+      hintArmed = !inVR; /* pista breve al entrar, luego se desvanece */
+      if (!inVR) resetFlatView();
+      buildPanel(); /* en plano no construye nada: el panel 3D es solo VR */
     }
     if (kind === 'lobby') {
       if (!inVR) resetFlatView();
@@ -3058,33 +3124,36 @@
     setContainerClickable(lobby, !isPhoto);
     if (!isPhoto) setContainerClickable(menu, false);
     else applyMenuVisibility();
-    $('btnMenu').setAttribute('aria-pressed', String(menuVisible));
-    $('btnMenuLabel').textContent = menuVisible ? 'Ocultar menú' : 'Mostrar menú';
+    hud.classList.toggle('is-photo', isPhoto);
+    document.body.classList.toggle('photo-flat', isPhoto && !inVR);
     /* HUD plano según el modo: solo botones que hacen algo aquí */
     var p = photoById(currentId);
     var many = isPhoto && p && contextList(p).length > 1;
     var touch = isTouchDevice();
     $('btnPrev').hidden = $('btnNext').hidden = !many;
-    /* Teléfono en foto: solo volver, anterior/siguiente, favorito y
-       el toggle Arrastrar/Ventana, y temporales. Nada permanente. */
-    $('btnMenu').hidden = !isPhoto || touch;
+    /* Foto en plano (computadora y teléfono): solo salir, anterior/
+       siguiente, favorito, título breve y, en teléfono, el toggle
+       Arrastrar/Ventana. Todo temporal, nada permanente, y sin botón
+       de menú: en plano no hay menú 3D que mostrar. */
     $('btnFavViewer').hidden = !isPhoto;
-    $('btnReturn').hidden = !isPhoto || touch;
-    $('btnHomeViewer').hidden = touch ? isPhoto : (!isPhoto && lobbyView === 'home');
+    $('btnHomeViewer').hidden = isPhoto || lobbyView === 'home';
     $('btnFlatMode').hidden = !isPhoto || inVR || !touch ||
       !('DeviceOrientationEvent' in window);
     updateFlatModeButton();
     updateVRButtons();
-    if (isPhoto && touch && !inVR) showPhotoControls();
-    else hud.classList.remove('controls-hidden');
+    if (isPhoto && !inVR) showPhotoControls();
+    else {
+      if (controlsTimer) clearTimeout(controlsTimer);
+      controlsSuppressed = false;
+      hud.classList.remove('controls-hidden');
+      hud.classList.remove('hint-hidden');
+    }
     $('btnBackLabel').textContent = isPhoto ? 'Salir del visor' : 'Salir del lobby';
     if (isPhoto) updateNow();
     else {
       $('nowName').textContent = lobbyView === 'home' ? 'Tus álbumes' : collectionName(lobbyAlbum);
       $('nowCount').textContent = '';
-      $('nowAlbum').textContent = lobbyView === 'home'
-        ? 'Inicio / Álbumes'
-        : 'Inicio / Álbumes / ' + collectionName(lobbyAlbum);
+      $('nowAlbum').textContent = lobbyView === 'home' ? '' : collectionName(lobbyAlbum);
     }
     $('viewerHint').innerHTML =
       !isPhoto
@@ -3098,10 +3167,7 @@
           ? (flatMode === 'window'
               ? 'Mueve el teléfono como una <b>ventana</b> · toca la foto para los controles'
               : '<b>Arrastra</b> con el dedo para mirar · toca la foto para los controles')
-          : 'Arrastra para mirar alrededor · Teclas <b>← →</b> cambian de foto · <b>C</b> centra · <b>M</b> menú · <b>F</b> favorito · <b>Esc</b> atrás' +
-            (vrCapable()
-              ? '<span class="vr-line">En VR la vista va limpia, sin láseres: <b>gatillo izquierdo</b> para el menú (o <b>A/X</b>) · joysticks giran y acercan · <b>grip</b> o <b>B/Y</b> regresa</span>'
-              : '');
+          : 'Arrastra para mirar · <b>Rueda</b> acerca · <b>← →</b> foto · <b>C</b> centra · <b>M</b> controles · <b>F</b> favorito · <b>Esc</b> atrás';
     updateLasers();
     refreshRaycasters();
   }
@@ -3134,7 +3200,13 @@
     if (inVR && scene.exitVR) scene.exitVR();
     inViewer = false;
     if (controlsTimer) clearTimeout(controlsTimer);
+    controlsSuppressed = false;
+    hintArmed = false;
     hud.classList.remove('controls-hidden');
+    hud.classList.remove('hint-hidden');
+    hud.classList.remove('is-photo');
+    document.body.classList.remove('photo-flat');
+    document.body.classList.remove('dragging-photo');
     hud.hidden = true;
     admin.hidden = false;
     document.body.classList.remove('in-viewer');
@@ -3176,7 +3248,6 @@
     }
   }
   $('btnBack').addEventListener('click', closeViewer);
-  $('btnReturn').addEventListener('click', goBack);
   $('btnHomeViewer').addEventListener('click', function () { blip(); openStage('lobby', 'home'); });
   $('btnFavViewer').addEventListener('click', function () {
     var p = photoById(currentId);
@@ -3233,7 +3304,14 @@
   $('btnNext').addEventListener('click', function () { stepPhoto(1); });
   window.addEventListener('keydown', function (e) {
     if (!inViewer || !modalBack.hidden) return;
-    if (e.key === 'm' || e.key === 'M') { if (!inVR && stage === 'photo') setMenu(!menuVisible); }
+    if (e.key === 'm' || e.key === 'M') {
+      if (!inVR && stage === 'photo') {
+        if (hud.classList.contains('controls-hidden')) {
+          controlsSuppressed = false;
+          showPhotoControls(true);
+        } else hidePhotoControls(true);
+      }
+    }
     else if (e.key === 'f' || e.key === 'F') { if (stage === 'photo') $('btnFavViewer').click(); }
     else if (e.key === 'c' || e.key === 'C') { if (stage === 'photo') { resetPhotoView(); if (!inVR) resetFlatView(); blip(880); } }
     else if (e.key === 'ArrowRight') stepPhoto(1);
@@ -3778,12 +3856,21 @@
     return group;
   }
 
-  /* Menú holográfico dentro de la foto (gatillo izquierdo en VR, botón
-     «Menú» en pantalla plana): anterior/siguiente, favorito, volver al
+  /* Menú holográfico dentro de la foto: SOLO en VR, invocado con el
+     gatillo izquierdo (o fijado con A/X). En pantalla plana no se
+     construye ninguna entidad de menú: nada anclado a la esfera que
+     se quede dentro de la imagen al girar. Ahí mandan los controles
+     2D temporales. En VR: anterior/siguiente, favorito, volver al
      álbum, inicio y salir. Nada más: cada botón funciona. */
   function buildPanel() {
-    if (!window.AFRAME) return;
     clearContainer(menu);
+    if (!inVR) {
+      menuVisible = false;
+      menuPinned = false;
+      menu.setAttribute('visible', false);
+      return;
+    }
+    if (!window.AFRAME) return;
     var current = photoById(currentId);
     if (!current) return;
     var list = contextList(current);
@@ -3839,22 +3926,20 @@
   }
 
   function applyMenuVisibility() {
-    menu.setAttribute('visible', menuVisible);
+    var show = !!(inVR && menuVisible); /* en plano, jamás */
+    menu.setAttribute('visible', show);
     /* lo oculto no debe recibir el láser ni el clic */
     menu.querySelectorAll('.vr-click, .vr-off').forEach(function (el) {
-      el.classList.toggle('vr-click', menuVisible);
-      el.classList.toggle('vr-off', !menuVisible);
+      el.classList.toggle('vr-click', show);
+      el.classList.toggle('vr-off', !show);
     });
     refreshRaycasters();
   }
   function setMenu(visible) {
-    menuVisible = visible;
+    menuVisible = !!(visible && inVR); /* el menú 3D solo existe en VR */
     applyMenuVisibility();
     if (typeof updateLasers === 'function' && inViewer) updateLasers();
-    $('btnMenu').setAttribute('aria-pressed', String(visible));
-    $('btnMenuLabel').textContent = visible ? 'Ocultar menú' : 'Mostrar menú';
   }
-  $('btnMenu').addEventListener('click', function () { setMenu(!menuVisible); });
 
   function fitMenu() { fitStage(); }
   function fitStage() {
@@ -4008,7 +4093,7 @@
         pendingExitToGallery = false;
         closeViewer();
       } else if (inViewer) {
-        if (stage === 'photo') menuVisible = !isTouchDevice();
+        if (stage === 'photo') { menuVisible = false; menuPinned = false; controlsSuppressed = false; hintArmed = true; }
         resetFlatView();
         rebuildCurrentView();
       }
