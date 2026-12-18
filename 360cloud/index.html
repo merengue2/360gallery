@@ -795,7 +795,7 @@
     body.view-list .card .name { font-size:15px; }
   }
 
-  /* ===== v1.8 compartir ===== */
+  /* ===== v1.9 compartir VR ===== */
   .main-head .spacer { flex:1; }
   #btnShareAlbum { align-self:center; }
   #btnShareAlbum[hidden] { display:none; }
@@ -822,6 +822,32 @@
   .share-note[hidden] { display:none; }
   .share-code { margin-top:10px; font-size:13px; color:#7fa3b8; text-align:center; }
   .share-code b { color:#a5f0fb; letter-spacing:.08em; }
+
+  /* ===== v1.9 compartir VR: contactos frecuentes en Cuenta =====
+     El QR vive solo en pantalla plana; dentro de los lentes se
+     comparte por canales reales (correo, WhatsApp, copiar o dejar
+     el popup listo al salir). Los contactos guardados aquí aparecen
+     como botones «Enviar a…» en el panel holográfico. */
+  .contacts-list { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  .contacts-list:empty { display:none; }
+  .contact-row {
+    display:flex; align-items:center; gap:11px; padding:9px 10px 9px 14px;
+    background:rgba(6,24,42,.85); border:1px solid rgba(103,232,249,.28); border-radius:13px;
+  }
+  .contact-row .c-txt { flex:1; min-width:0; }
+  .contact-row .c-name { font-weight:700; font-size:15.5px; line-height:1.25;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .contact-row .c-mail { font-size:13px; color:#9fd8e8;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .contact-row button { width:38px; height:38px; flex:none; border-radius:50%;
+    background:none; border:1px solid rgba(248,113,113,.5); color:#fca5a5;
+    display:inline-flex; align-items:center; justify-content:center; }
+  .contact-add { display:grid; grid-template-columns:1fr 1.2fr auto; gap:8px; margin-top:10px; }
+  .contact-add .btn { justify-content:center; }
+  @media (max-width:760px) {
+    .contact-add { grid-template-columns:1fr; }
+    .contact-add .btn { min-height:50px; }
+  }
   @media (max-width:760px) {
     /* En el teléfono Compartir va como icono en los controles temporales */
     body.touch-device #btnShareViewer { width:48px; padding:10px 0; overflow:hidden; text-align:center; flex:none; }
@@ -903,7 +929,7 @@
 <div id="admin">
   <div class="admin-wrap">
     <header class="admin-head">
-      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">v1.8 compartir</span></div>
+      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">v1.9 compartir VR</span></div>
       <div class="head-actions">
         <button id="btnUpload" class="btn primary" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
@@ -1041,7 +1067,7 @@
 <div id="vrGate" hidden>
   <div class="gate-card">
     <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span></div>
-    <div class="version-seal">v1.8 compartir</div>
+    <div class="version-seal">v1.9 compartir VR</div>
     <p>Detectamos tus lentes VR. Entra al lobby holográfico y camina dentro de tus fotos 360, con tus álbumes flotando frente a ti.</p>
     <button id="btnGateVR" class="btn vr" type="button">Entrar en VR</button>
     <p class="frame-notice" data-frame-notice hidden>Estás viendo el prototipo dentro de un marco que bloquea el modo VR. Ábrelo desde su enlace directo en el navegador de tus lentes.</p>
@@ -1113,7 +1139,15 @@
     <input type="text" id="accountName" maxlength="80" autocomplete="name" placeholder="Tu nombre">
     <label class="f-label" for="accountEmail">Correo</label>
     <input type="email" id="accountEmail" maxlength="120" autocomplete="email" placeholder="tu@correo.com">
-    <p class="sheet-sub" style="margin-top:14px">En el prototipo estos datos se guardan solo en esta pestaña; todavía no hay servidor ni cuenta real.</p>
+    <label class="f-label">Contactos frecuentes</label>
+    <p class="sheet-sub" style="margin:0">A quién le compartes seguido. Dentro de los lentes aparecerán como botones «Enviar a…» en el panel de compartir, sin quitarte el visor. Hasta 4, para que el panel VR siga siendo legible.</p>
+    <div class="contacts-list" id="contactsList"></div>
+    <div class="contact-add">
+      <input type="text" id="contactName" maxlength="40" autocomplete="off" placeholder="Nombre" aria-label="Nombre del contacto frecuente">
+      <input type="email" id="contactEmail" maxlength="120" autocomplete="off" placeholder="correo@ejemplo.com" aria-label="Correo del contacto frecuente">
+      <button class="btn" id="btnContactAdd" type="button">Añadir</button>
+    </div>
+    <p class="sheet-sub" style="margin-top:14px">En el prototipo estos datos y contactos se guardan solo en esta pestaña; todavía no hay servidor ni cuenta real. Con la nube vivirán en tu cuenta.</p>
     <div class="actions">
       <button class="btn" type="button" data-close-sheet="accountBack">Cerrar</button>
       <button class="btn primary" id="btnAccountSave" type="button">Guardar datos</button>
@@ -1212,6 +1246,7 @@
         <a class="btn" id="btnShareWhats" href="#" target="_blank" rel="noopener">WhatsApp</a>
         <a class="btn" id="btnShareMail" href="#">Correo</a>
       </div>
+      <div class="share-ways" id="shareContacts"></div>
       <div class="share-code" id="shareCode"></div>
     </div>
     <p class="share-note" id="shareNote" hidden></p>
@@ -1235,7 +1270,7 @@
     <li><b>Dentro de una foto</b> la vista va limpia, sin líneas láser, solo la imagen: mantén apretado el <b>gatillo izquierdo</b> para invocar el menú —anterior, siguiente, favorito, volver al álbum, inicio y salir de VR— y los láseres reaparecen para elegir con el derecho. Suelta el gatillo y el menú y los láseres desaparecen. Si prefieres no mantenerlo apretado, <b>A</b> en el control derecho o <b>X</b> en el izquierdo fija el menú; apriétalo otra vez para soltarlo. En el lobby y en el álbum los láseres se ven siempre.</li>
     <li><b>Volver atrás en VR:</b> aprieta el <b>grip</b> (botón lateral) de cualquier control, o <b>B</b> en el derecho / <b>Y</b> en el izquierdo. De la foto regresas a tu álbum y del álbum al inicio; en el inicio el grip no te expulsa: para salir está el botón «Salir de VR». Nunca quedas atrapado.</li>
     <li><b>Rotar y acercar la foto con los joysticks</b> (solo dentro de una foto): el <b>joystick derecho</b> hacia la izquierda o la derecha gira la foto solo en horizontal, con el horizonte siempre nivelado, imposible inclinarlo; hacia <b>arriba acerca</b> lo que estás mirando, como dar un paso hacia ello dentro de la esfera, y hacia <b>abajo aleja</b> hasta regresar a la vista normal (no se aleja más allá ni se deforma). El zoom tiene un tope suave y no inclina el horizonte; en diagonal puedes girar y acercar a la vez. El <b>joystick izquierdo</b> a los lados gira igual que el derecho, y hacia <b>arriba mira hacia arriba</b> y hacia <b>abajo mira hacia abajo</b>, como asentir con la cabeza: el horizonte se desplaza pero permanece horizontal, sin ladearse, estés mirando hacia donde estés (con un tope de ±60° para no dar la vuelta completa). En primera persona en ambos ejes: empujar a la derecha gira la vista hacia la derecha y empujar arriba la sube, y si empujas <b>ambos joysticks hacia el mismo lado</b>, gira más rápido que con uno solo a fondo. Empuja suave para moverte despacio y a fondo para ir más rápido. Si te pierdes, <b>aprieta el joystick</b> (clic, cualquiera de los dos) y la foto regresa a su orientación original, con el horizonte nivelado y el zoom normal. Al cambiar de foto, orientación y zoom también regresan solos a lo normal. En pantalla plana, la tecla <b>C</b> centra la foto y el zoom.</li>
-    <li><b>Compartir:</b> el botón <b>Compartir</b> está en los controles de la foto (computadora y teléfono), en el encabezado de cada álbum, en el menú de cada tarjeta y en Mis álbumes. Abre un popup con el <b>enlace directo</b> a esa foto o álbum, su <b>código QR</b>, copiar, WhatsApp, correo y, en el teléfono, la hoja de compartir del sistema. Quien abre el enlace entra directo a la foto o al álbum, sin pasar por la portada; al salir de una foto compartida regresas a Últimas fotos. En VR, <b>Compartir</b> en el menú de la foto (o en el álbum del lobby) muestra el QR grande para escanearlo con el teléfono; se cierra con el botón Cerrar o con el grip. Las fotos de ejemplo se comparten de verdad; una foto subida en este dispositivo todavía vive solo aquí, y el popup te lo dice en vez de darte un enlace que no llevaría a ningún lado.</li>
+    <li><b>Compartir:</b> el botón <b>Compartir</b> está en los controles de la foto (computadora y teléfono), en el encabezado de cada álbum, en el menú de cada tarjeta y en Mis álbumes. Abre un popup con el <b>enlace directo</b> a esa foto o álbum, su <b>código QR</b>, copiar, WhatsApp, correo y, en el teléfono, la hoja de compartir del sistema. Quien abre el enlace entra directo a la foto o al álbum, sin pasar por la portada; al salir de una foto compartida regresas a Últimas fotos. El QR solo vive en pantalla plana, donde sí hay otra persona u otro dispositivo enfrente. En VR no hay QR —dentro de los lentes no habría con qué escanearlo—: <b>Compartir</b> en el menú de la foto (o en el álbum del lobby) abre un panel con canales reales sin quitarte el visor: <b>Compartir al salir</b> deja el enlace en cola y al salir de VR este popup aparece solo en la pantalla plana; <b>Enviarme el enlace por correo</b> usa el correo guardado en Cuenta; tus <b>contactos frecuentes</b> de Cuenta aparecen como botones «Enviar a…»; y también están WhatsApp, Correo y Copiar enlace. Se cierra con el botón Cerrar o con el grip. Hoy el prototipo prepara el mensaje o lo deja listo al salir; con la nube, 360cloud enviará directo sin salir de la foto. Las fotos de ejemplo se comparten de verdad; una foto subida en este dispositivo todavía vive solo aquí, y el popup te lo dice en vez de darte un enlace que no llevaría a ningún lado.</li>
     <li><b>Sonido:</b> clics sutiles de interfaz al seleccionar; se silencian en Menú → Configuración.</li>
     <li>Próximamente, en un plan premium: moverte un poco <em>dentro</em> de la foto (Gaussian Splatting). Todavía no es una función actual.</li>
     <li>Es un prototipo: todo vive solo en esta pestaña, nada se sube a un servidor todavía.</li>
@@ -1323,7 +1358,7 @@
 
   var filter = { type: 'all', id: null };   /* all (Últimas) | fav | album */
   var adminView = 'home';                   /* home (Últimas) | albums (administrador) */
-  var account = { name: '', email: '', plan: 'Plan gratuito del prototipo' };
+  var account = { name: '', email: '', plan: 'Plan gratuito del prototipo', contacts: [] };
   var qualityMode = 'alta';                 /* alta | ahorro */
   var densityMode = 'comoda';               /* comoda | compacta | lista */
   var flatPref = 'drag';                    /* modo preferido en teléfono */
@@ -1343,8 +1378,9 @@
      para que si la sesión termina desde fuera, el plano recuerde el
      origen real. */
   var photoOrigin = 'gallery';    /* gallery | lobby */
-  var vrShare = null;             /* {kind,id} panel QR abierto en VR */
+  var vrShare = null;             /* {kind,id,msg} panel de canales abierto en VR (sin QR) */
   var vrSharePrevPinned = false;  /* menú fijado antes de compartir */
+  var pendingShareOnExit = null;  /* {kind,id} en cola: al salir de VR se abre el popup plano */
   var leftTriggerHeld = false;    /* gatillo izquierdo apretado ahora */
   var galleryReturn = null;       /* foto de la galería al salir de ella */
   var soundOn = true;
@@ -2020,7 +2056,49 @@
     $('statSpace').textContent = storageLabel();
     $('accountAvatar').textContent = account.name
       ? account.name.trim().charAt(0).toUpperCase() : '360';
+    renderContacts();
   }
+  /* Contactos frecuentes (v1.9): locales en el prototipo. Son los
+     botones «Enviar a…» del panel de compartir en VR y del popup
+     plano. Máximo 4 para que el panel holográfico siga legible. */
+  var MAX_CONTACTS = 4;
+  function renderContacts() {
+    var list = $('contactsList');
+    list.innerHTML = account.contacts.map(function (c, i) {
+      return '<div class="contact-row"><div class="c-txt">' +
+        '<div class="c-name">' + esc(c.name) + '</div>' +
+        '<div class="c-mail">' + esc(c.email) + '</div></div>' +
+        '<button type="button" data-contact-del="' + i + '" aria-label="Quitar a ' + esc(c.name) + '">' +
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>' +
+        '</button></div>';
+    }).join('');
+    list.querySelectorAll('[data-contact-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var gone = account.contacts.splice(Number(btn.dataset.contactDel), 1)[0];
+        renderContacts();
+        showToast('Contacto quitado' + (gone ? ': ' + gone.name : '') + '.');
+      });
+    });
+  }
+  $('btnContactAdd').addEventListener('click', function () {
+    var name = $('contactName').value.trim();
+    var email = $('contactEmail').value.trim();
+    if (!name) { showToast('Ponle un nombre al contacto, así lo verás en los lentes.'); $('contactName').focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('Ese correo no se ve válido; revísalo.'); $('contactEmail').focus(); return; }
+    if (account.contacts.length >= MAX_CONTACTS) {
+      showToast('Máximo ' + MAX_CONTACTS + ' contactos frecuentes, para que el panel VR siga legible. Quita uno primero.');
+      return;
+    }
+    if (account.contacts.some(function (c) { return c.email.toLowerCase() === email.toLowerCase(); })) {
+      showToast('Ese correo ya está en tus contactos frecuentes.');
+      return;
+    }
+    account.contacts.push({ name: name, email: email });
+    $('contactName').value = '';
+    $('contactEmail').value = '';
+    renderContacts();
+    showToast('Contacto guardado: en VR verás «Enviar a ' + name + '».');
+  });
   function syncAccountMenu() {
     $('menuAccountSub').textContent = account.name || account.email
       ? [account.name, account.email].filter(Boolean).join(' · ')
@@ -2122,10 +2200,15 @@
   }
   $('btnCloseCredits').addEventListener('click', function () { togglePanel(false); });
 
-  /* ================= Compartir (v1.8) =================
+  /* ================= Compartir (v1.8 plano · v1.9 VR) =================
      Enlace directo a la foto o al álbum, con QR generado en el
      cliente (la librería corre local; el enlace no viaja a ningún
-     servicio). La base es la dirección pública del prototipo: la
+     servicio). El QR vive SOLO en pantalla plana: dentro de los
+     lentes esa imagen solo existe mientras traes el visor puesto y
+     no hay nada con qué escanearla, así que en VR se comparte por
+     canales reales (vrShareActions: correo a ti mismo, contactos
+     frecuentes, WhatsApp, correo, copiar y dejar el popup listo al
+     salir). La base es la dirección pública del prototipo: la
      dirección de esta pestaña puede ser un marco interno y nunca
      debe compartirse. Al abrir el enlace, el hash entra directo a
      la foto o al álbum (handleDeepLink, en el arranque).
@@ -2165,6 +2248,154 @@
       ? 'Te comparto “' + info.name + '” en 360cloud: una foto 360 para entrar en ella desde tu teléfono o computadora, sin lentes. ' + info.url
       : 'Te comparto el álbum “' + info.name + '” en 360cloud: fotos 360 para entrar en ellas desde tu teléfono o computadora, sin lentes. ' + info.url;
   }
+  function shareSubject(info) {
+    return (info.kind === 'photo' ? 'Foto 360: ' : 'Álbum 360: ') + info.name + ' · 360cloud';
+  }
+  function shareMailto(info, to) {
+    return 'mailto:' + (to || '') + '?subject=' + encodeURIComponent(shareSubject(info)) +
+      '&body=' + encodeURIComponent(shareText(info));
+  }
+  function shareWhatsUrl(info) {
+    return 'https://wa.me/?text=' + encodeURIComponent(shareText(info));
+  }
+  /* «Compartir al salir»: el enlace queda en cola dentro de la
+     inmersión y, al salir de VR, el popup plano de compartir se abre
+     solo en la pantalla que ya estás viendo sin lentes. Es el canal
+     más cómodo hoy: cero teclear con el visor puesto. */
+  function queueShareOnExit(kind, id) {
+    pendingShareOnExit = { kind: kind, id: id };
+    return pendingShareOnExit;
+  }
+  function cancelShareOnExit() { pendingShareOnExit = null; }
+  function isQueuedShare(kind, id) {
+    return !!(pendingShareOnExit && pendingShareOnExit.kind === kind && pendingShareOnExit.id === id);
+  }
+  /* Al salir de VR (exit-vr): si había un compartir en cola, el
+     popup plano aparece automáticamente. Pequeña espera para que la
+     salida de la sesión termine de asentarse en pantalla. */
+  function flushShareOnExit() {
+    if (!pendingShareOnExit || inVR) return false;
+    var q = pendingShareOnExit;
+    pendingShareOnExit = null;
+    setTimeout(function () {
+      if (inVR) { pendingShareOnExit = q; return; } /* volvió a entrar: la cola espera */
+      openShare(q.kind, q.id);
+      showToast('Tu compartir de VR, listo aquí: enlace, QR, WhatsApp y correo sin teclear nada.', 5200);
+    }, 450);
+    return true;
+  }
+  /* Confirmación visible dentro del panel VR: cada canal deja su
+     mensaje en el panel (copiado, en cola, abriendo…) sin salir de
+     la foto. Reconstruye el panel con el mensaje nuevo. */
+  function setVRShareMsg(msg) {
+    if (!vrShare) return;
+    vrShare.msg = msg;
+    clearContainer(menu);
+    buildVRSharePanel();
+    applyMenuVisibility();
+  }
+  function openShareChannel(url) {
+    /* En los Quest esto abre la composición en su navegador; si el
+       navegador bloquea la ventana nueva, se navega en la misma. */
+    var w = null;
+    try { w = window.open(url, '_blank'); } catch (e) { w = null; }
+    if (!w) window.location.assign(url);
+  }
+  /* Canales accionables desde dentro de la inmersión, como filas de
+     botones del panel holográfico. Sin QR: nada que escanear con el
+     visor puesto. Honestidad: hoy el prototipo prepara el mensaje
+     (mailto/WhatsApp en el navegador de los Quest), copia el enlace
+     o lo deja listo al salir; con la nube, 360cloud enviará directo
+     desde la cuenta sin salir de la foto. Los contactos frecuentes
+     de Cuenta preparan el terreno para contactos reales de la
+     cuenta; una conexión con contactos del ecosistema Meta no se
+     promete hoy. */
+  function vrShareActions(info) {
+    var queued = isQueuedShare(info.kind, info.id);
+    var rows = [];
+    rows.push([{
+      text: queued ? '✓ Listo para compartir al salir' : 'Compartir al salir',
+      w: 2.72, accent: true, active: queued,
+      fn: function () {
+        if (isQueuedShare(info.kind, info.id)) {
+          cancelShareOnExit();
+          blip(700);
+          setVRShareMsg('Cola cancelada. Elige otro canal o cierra el panel.');
+        } else {
+          queueShareOnExit(info.kind, info.id);
+          blip(1180);
+          setVRShareMsg('Listo: al salir de VR, el popup de compartir aparecerá solo en tu pantalla.');
+        }
+      }
+    }]);
+    rows.push([{
+      text: 'Enviarme el enlace por correo', w: 2.72,
+      fn: function () {
+        if (!account.email) {
+          blip(520);
+          setVRShareMsg('Falta tu correo: guárdalo en Menú → Cuenta (pantalla plana) y aquí te lo envías a ti mismo.');
+          return;
+        }
+        blip(980);
+        setVRShareMsg('Abriendo tu correo con el enlace listo para ' + account.email + '…');
+        openShareChannel(shareMailto(info, account.email));
+      }
+    }]);
+    /* Contactos frecuentes: «Enviar a [nombre]», de dos en dos */
+    for (var i = 0; i < account.contacts.length; i += 2) {
+      var row = [];
+      account.contacts.slice(i, i + 2).forEach(function (c) {
+        row.push({
+          text: 'Enviar a ' + (c.name.length > 16 ? c.name.slice(0, 15) + '…' : c.name),
+          w: 1.32,
+          fn: function () {
+            blip(980);
+            setVRShareMsg('Abriendo correo para ' + c.name + ' (' + c.email + ') con el enlace listo…');
+            openShareChannel(shareMailto(info, c.email));
+          }
+        });
+      });
+      rows.push(row);
+    }
+    rows.push([
+      { text: 'WhatsApp', w: 1.32, fn: function () {
+          blip(980);
+          setVRShareMsg('Abriendo WhatsApp en el navegador de tus Quest con el enlace listo…');
+          openShareChannel(shareWhatsUrl(info));
+        } },
+      { text: 'Correo', w: 1.32, fn: function () {
+          blip(980);
+          setVRShareMsg('Abriendo tu correo con el enlace listo; tú eliges a quién va…');
+          openShareChannel(shareMailto(info, ''));
+        } }
+    ]);
+    rows.push([
+      { text: 'Copiar enlace', w: 1.32, fn: function () { copyShareLinkVR(info); } },
+      { text: 'Cerrar', w: 1.32, accent: true, fn: closeVRShare }
+    ]);
+    return rows;
+  }
+  function copyShareLinkVR(info) {
+    function done() { blip(1180); setVRShareMsg('Enlace copiado en tus Quest. Pégalo donde quieras.'); }
+    function fail() {
+      blip(520);
+      setVRShareMsg('No pude copiarlo aquí; usa «Compartir al salir» y lo tendrás en pantalla plana.');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(info.url).then(done, fail);
+      return;
+    }
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = info.url;
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) done(); else fail();
+    } catch (e) { fail(); }
+  }
   /* QR como dataURL, generado local. Si la librería no cargó,
      devuelve null y se muestra el enlace con su código corto. */
   function qrDataURL(url, size) {
@@ -2200,11 +2431,13 @@
       $('shareLink').value = info.url;
       var copyBtn = $('btnShareCopy');
       copyBtn.textContent = 'Copiar enlace';
-      var text = shareText(info);
-      $('btnShareWhats').href = 'https://wa.me/?text=' + encodeURIComponent(text);
-      $('btnShareMail').href = 'mailto:?subject=' +
-        encodeURIComponent((kind === 'photo' ? 'Foto 360: ' : 'Álbum 360: ') + info.name + ' · 360cloud') +
-        '&body=' + encodeURIComponent(text);
+      $('btnShareWhats').href = shareWhatsUrl(info);
+      $('btnShareMail').href = shareMailto(info, '');
+      /* Contactos frecuentes también aquí: el «compartir al salir» de
+         VR aterriza en este popup y enviar a alguien es un toque. */
+      $('shareContacts').innerHTML = account.contacts.map(function (c) {
+        return '<a class="btn" href="' + esc(shareMailto(info, c.email)) + '">Enviar a ' + esc(c.name) + '</a>';
+      }).join('');
       $('btnShareNative').hidden = !navigator.share;
       $('shareCode').innerHTML = 'Código corto: <b>' + esc(info.code) + '</b>';
       var qr = qrDataURL(info.url, 352);
@@ -4349,13 +4582,20 @@
   }
 
 
-  /* Compartir en VR: no hay dónde copiar, así que el menú se
-     convierte en un panel con el QR grande para escanearlo con el
-     teléfono, el enlace en texto y el código corto. Se cierra con
-     el botón Cerrar, el grip o B/Y (goBack). Si la foto o el álbum
-     aún vive solo en este dispositivo, se dice claro, sin QR falso. */
+  /* Compartir en VR (v1.9): SIN QR. Dentro de los lentes esa imagen
+     solo vive mientras traes el visor puesto y no hay nada con qué
+     escanearla; el QR se queda en pantalla plana, frente a otra
+     persona u otro dispositivo. Aquí el menú se convierte en un
+     panel de canales accionables sin quitarse los lentes
+     (vrShareActions): compartir al salir (el más cómodo hoy: el
+     popup plano aparece solo al salir de VR), enviarse el enlace
+     por correo, contactos frecuentes de Cuenta, WhatsApp, correo y
+     copiar, cada uno con confirmación visible en el panel. Se
+     cierra con Cerrar, el grip o B/Y (goBack). Si la foto o el álbum
+     aún vive solo en este dispositivo, se dice claro, sin enlace
+     falso. */
   function openVRShare(kind, id) {
-    vrShare = { kind: kind, id: id };
+    vrShare = { kind: kind, id: id, msg: null };
     vrSharePrevPinned = menuPinned;
     menuPinned = true; /* el panel no se cae al soltar el gatillo */
     menuVisible = true;
@@ -4385,64 +4625,73 @@
   function buildVRSharePanel() {
     var info = shareInfo(vrShare.kind, vrShare.id);
     if (!info) { vrShare = null; return; }
-    var glow = glowPlane(4.2, '#0e7490', 0.16);
+    var rows = info.url ? vrShareActions(info) : [];
+    var noContacts = !!(info.url && !account.contacts.length);
+    /* Alto según contenido: cabecera + filas de botones + estado y
+       honestidad al pie. El panel crece con los contactos, sin
+       tapar de más cuando no los hay. */
+    var rowH = 0.24, rowGap = 0.075;
+    var bodyH = rows.length ? rows.length * rowH + (rows.length - 1) * rowGap : 0.96;
+    var footH = info.url ? (noContacts ? 0.52 : 0.40) : 0.16;
+    var panelH = 0.62 + bodyH + footH;
+    var top = panelH / 2;
+    var glow = glowPlane(Math.max(4.2, panelH + 1.4), '#0e7490', 0.16);
     glow.setAttribute('position', '0 0 -0.10');
     menu.appendChild(glow);
-    var panel = glassPanelPlane(2.6, 2.45);
+    var panel = glassPanelPlane(3.05, panelH);
     panel.setAttribute('position', '0 0 -0.06');
     menu.appendChild(panel);
-    var title = labelPlane('Compartir', 2.2, 0.24, { w: 1200, h: 120, size: 68, weight: 800,
+    var title = labelPlane('Compartir', 2.2, 0.22, { w: 1200, h: 112, size: 66, weight: 800,
       color: '#ffffff', font: '"Orbitron", "Rajdhani", sans-serif', upper: true, spacing: 3, glowBlur: 6 });
-    title.setAttribute('position', '0 1.02 0');
+    title.setAttribute('position', '0 ' + (top - 0.20).toFixed(3) + ' 0');
     menu.appendChild(title);
-    var name = labelPlane(info.name, 2.35, 0.16, { w: 1400, h: 84, size: 50, weight: 650, color: '#8fd8ea' });
-    name.setAttribute('position', '0 0.83 0');
+    var name = labelPlane(info.name + (info.url ? ' · código ' + info.code : ''),
+      2.8, 0.15, { w: 1600, h: 80, size: 47, weight: 650, color: '#8fd8ea' });
+    name.setAttribute('position', '0 ' + (top - 0.43).toFixed(3) + ' 0');
     menu.appendChild(name);
+    var y = top - 0.62 - rowH / 2;
     if (info.url) {
-      var qr = qrDataURL(info.url, 512);
-      if (qr) {
-        var backing = document.createElement('a-plane');
-        backing.setAttribute('width', 1.20);
-        backing.setAttribute('height', 1.20);
-        backing.setAttribute('material', { shader: 'flat', color: '#ffffff' });
-        backing.setAttribute('position', '0 0.13 0.004');
-        menu.appendChild(backing);
-        var qrPlane = document.createElement('a-plane');
-        qrPlane.setAttribute('width', 1.08);
-        qrPlane.setAttribute('height', 1.08);
-        qrPlane.setAttribute('material', { shader: 'flat', src: qr });
-        qrPlane.setAttribute('position', '0 0.13 0.012');
-        applyAniso(qrPlane);
-        menu.appendChild(qrPlane);
-      } else {
-        var noQr = labelPlane('Código corto: ' + info.code, 2.3, 0.2,
-          { w: 1400, h: 100, size: 56, weight: 700, color: '#a5f0fb' });
-        noQr.setAttribute('position', '0 0.13 0');
-        menu.appendChild(noQr);
+      rows.forEach(function (items, r) {
+        var total = items.reduce(function (sum, it) { return sum + it.w + 0.08; }, -0.08);
+        var x = -total / 2;
+        items.forEach(function (it, i) {
+          var btn = panelButton(it.text, it.w, rowH,
+            { size: 42, accent: !!it.accent, active: !!it.active, delay: (r * 2 + i) * 35 }, it.fn);
+          btn.setAttribute('position', (x + it.w / 2).toFixed(3) + ' ' + y.toFixed(3) + ' 0.01');
+          x += it.w + 0.08;
+          menu.appendChild(btn);
+        });
+        y -= rowH + rowGap;
+      });
+      y += rowGap; /* borde inferior de la última fila */
+      if (noContacts) {
+        var hint = labelPlane('Sin contactos frecuentes: guárdalos en Cuenta y aquí podrás enviarles directo.',
+          2.85, 0.11, { w: 1750, h: 62, size: 38, weight: 600, color: '#7fa3b8' });
+        hint.setAttribute('position', '0 ' + (y - 0.13).toFixed(3) + ' 0');
+        menu.appendChild(hint);
+        y -= 0.12;
       }
-      var link = labelPlane(info.url.replace('https://', ''), 2.4, 0.13,
-        { w: 1700, h: 72, size: 42, weight: 600, color: '#cfe7f2', glow: false });
-      link.setAttribute('position', '0 -0.58 0');
-      menu.appendChild(link);
-      var instr = labelPlane(info.note
-          ? 'Escanéalo con tu teléfono · algunas fotos locales aún no viajan'
-          : 'Escanéalo con tu teléfono · código ' + info.code,
-        2.4, 0.12, { w: 1700, h: 66, size: 40, weight: 600, color: '#7fa3b8' });
-      instr.setAttribute('position', '0 -0.75 0');
-      menu.appendChild(instr);
+      /* Estado del último canal usado, o la honestidad del prototipo */
+      var status = labelPlane(vrShare.msg ||
+          (info.note ? 'Algunas fotos de este álbum aún viven solo aquí y no viajan con el enlace.'
+                     : 'Con la nube, 360cloud enviará directo sin salir de la foto; hoy prepara el mensaje o lo deja listo al salir.'),
+        2.85, 0.13, { w: 1750, h: 72, size: 39, weight: 650,
+          color: vrShare.msg ? '#a5f3fc' : '#7fa3b8' });
+      status.setAttribute('position', '0 ' + (y - 0.17).toFixed(3) + ' 0');
+      menu.appendChild(status);
     } else {
       var lines = info.kind === 'photo'
         ? ['Esta foto aún vive solo', 'en este dispositivo.', 'Al conectar la nube, este', 'mismo botón la compartirá.']
         : ['Este álbum aún vive solo', 'en este dispositivo.', 'Al conectar la nube, este', 'mismo botón lo compartirá.'];
       lines.forEach(function (line, i) {
         var el = labelPlane(line, 2.3, 0.17, { w: 1400, h: 88, size: 52, weight: 650, color: '#fef3c7' });
-        el.setAttribute('position', '0 ' + (0.42 - i * 0.24).toFixed(2) + ' 0');
+        el.setAttribute('position', '0 ' + (top - 0.78 - i * 0.24).toFixed(3) + ' 0');
         menu.appendChild(el);
       });
+      var closeBtn = panelButton('Cerrar', 0.92, 0.26, { size: 44, accent: true }, closeVRShare);
+      closeBtn.setAttribute('position', '0 ' + (-top + 0.24).toFixed(3) + ' 0.01');
+      menu.appendChild(closeBtn);
     }
-    var closeBtn = panelButton('Cerrar', 0.92, 0.26, { size: 44, accent: true }, closeVRShare);
-    closeBtn.setAttribute('position', '0 -1.02 0.01');
-    menu.appendChild(closeBtn);
   }
 
   function applyMenuVisibility() {
@@ -4606,6 +4855,7 @@
     });
     scene.addEventListener('exit-vr', function () {
       inVR = false;
+      vrShare = null; /* el panel de canales es solo de la inmersión */
       clearStickState();
       stickSuppress.left = stickSuppress.right = false;
       stickClickPrev.left = stickClickPrev.right = false;
@@ -4619,6 +4869,10 @@
         resetFlatView();
         rebuildCurrentView();
       }
+      /* «Compartir al salir» (v1.9): si el enlace quedó en cola
+         dentro de los lentes, el popup plano aparece solo ahora,
+         en la pantalla que ya se está viendo sin visor. */
+      flushShareOnExit();
       updateDiag();
     });
   }
@@ -5393,7 +5647,7 @@
       dock.push(exitItem);
       buttonDock(lobby, dock, 0.72, -3.1);
       /* Sello de versión: confirma en los lentes que cargó esta base */
-      var seal = labelPlane('360cloud · v1.8 compartir', 0.95, 0.075,
+      var seal = labelPlane('360cloud · v1.9 compartir VR', 0.95, 0.075,
         { w: 760, h: 60, size: 36, weight: 600, color: '#5f87a0', upper: true, spacing: 3, glow: false });
       seal.setAttribute('position', '0 0.30 -3.1');
       lobby.appendChild(seal);
@@ -5445,6 +5699,25 @@
     buttonDock(lobby, dock, 0.42, -3.0);
     refreshRaycasters();
   }
+
+  /* Diagnóstico mínimo (consola/sonda): permite verificar sin
+     lentes que el panel VR no lleva QR, qué canales ofrece con los
+     contactos guardados y que la cola «compartir al salir» dispara
+     el popup plano al salir de VR. Solo lee estado y usa las mismas
+     funciones del panel; no expone datos fuera de esta pestaña. */
+  window.__360cloud = {
+    version: 'v1.9 compartir VR',
+    vrShareLabels: function (kind, id) {
+      var info = shareInfo(kind, id);
+      if (!info || !info.url) return [];
+      return vrShareActions(info).reduce(function (acc, row) {
+        return acc.concat(row.map(function (b) { return b.text; }));
+      }, []);
+    },
+    queueShareOnExit: queueShareOnExit,
+    pendingShareOnExit: function () { return pendingShareOnExit; },
+    contacts: function () { return account.contacts.slice(); }
+  };
 
   /* ================= Arranque ================= */
   syncQualitySeg();
