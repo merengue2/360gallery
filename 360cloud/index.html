@@ -16,6 +16,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+<!-- QR generado en el cliente: la librería corre local, el enlace
+     compartido no se manda a ningún servicio externo. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -253,6 +256,7 @@
   }
   .empty h2 { margin: 0 0 8px; font-size: 19px; color: #fff; }
   .empty p { margin: 0 auto 18px; max-width: 440px; line-height: 1.55; font-size: 14.5px; }
+
 
   /* ================= MODO VISOR ================= */
   .hud { position: fixed; inset: 0; z-index: 10; pointer-events: none;
@@ -791,6 +795,44 @@
     body.view-list .card .name { font-size:15px; }
   }
 
+  /* ===== v1.8 compartir ===== */
+  .main-head .spacer { flex:1; }
+  #btnShareAlbum { align-self:center; }
+  #btnShareAlbum[hidden] { display:none; }
+  .share-sheet { width:min(480px,100%); }
+  .share-qr-wrap { display:flex; flex-direction:column; align-items:center; gap:9px; margin:4px 0 16px; }
+  .share-qr-wrap[hidden] { display:none; }
+  .share-qr {
+    width:196px; height:196px; padding:10px; border-radius:18px; background:#fff;
+    box-shadow:0 0 0 1px rgba(103,232,249,.55), 0 0 28px rgba(34,211,238,.35);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .share-qr img, .share-qr canvas { width:176px; height:176px; display:block; }
+  .share-qr-cap { font-size:13px; color:#9fd8e8; text-align:center; }
+  .share-link-row { display:flex; gap:8px; }
+  .share-link-row input { flex:1; min-width:0; font-size:14px !important; }
+  .share-link-row .btn { flex:none; }
+  .share-ways { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .share-ways .btn { flex:1 1 120px; justify-content:center; text-decoration:none; min-height:50px; }
+  .share-ways .btn[hidden] { display:none; }
+  .share-note {
+    margin:14px 0 0; padding:12px 14px; border-radius:14px; font-size:14px; line-height:1.55;
+    color:#fef3c7; background:rgba(69,42,4,.5); border:1px solid rgba(251,191,36,.55);
+  }
+  .share-note[hidden] { display:none; }
+  .share-code { margin-top:10px; font-size:13px; color:#7fa3b8; text-align:center; }
+  .share-code b { color:#a5f0fb; letter-spacing:.08em; }
+  @media (max-width:760px) {
+    /* En el teléfono Compartir va como icono en los controles temporales */
+    body.touch-device #btnShareViewer { width:48px; padding:10px 0; overflow:hidden; text-align:center; flex:none; }
+    body.touch-device #btnShareViewer .share-label { display:none; }
+    .main-head .spacer { display:none; }
+    #btnShareAlbum { margin-left:auto; }
+    .card-menu { width:184px; } /* que no se salga por la izquierda */
+    .share-link-row { flex-direction:column; }
+    .share-link-row .btn { justify-content:center; min-height:50px; }
+  }
+
 </style>
 </head>
 <body>
@@ -861,7 +903,7 @@
 <div id="admin">
   <div class="admin-wrap">
     <header class="admin-head">
-      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">v1.7 regreso</span></div>
+      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">v1.8 compartir</span></div>
       <div class="head-actions">
         <button id="btnUpload" class="btn primary" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
@@ -942,6 +984,11 @@
         <button id="btnBackHome" class="btn back-chip" type="button" hidden>‹ Últimas fotos</button>
         <h1 id="viewTitle">Últimas fotos</h1>
         <span class="sub" id="viewSub"></span>
+        <span class="spacer"></span>
+        <button id="btnShareAlbum" class="btn" type="button" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.3 10.8 6.9-4M8.3 13.2l6.9 4"/></svg>
+          Compartir
+        </button>
       </div>
       <div class="grid" id="grid"></div>
       <div class="empty" id="emptyState" hidden>
@@ -975,6 +1022,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6 6.5-6 6.5"/></svg>
       </button>
       <button id="btnFavViewer" class="btn" type="button" aria-pressed="false">★ Favorito</button>
+      <button id="btnShareViewer" class="btn" type="button" aria-label="Compartir esta foto">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.3 10.8 6.9-4M8.3 13.2l6.9 4"/></svg>
+        <span class="share-label">Compartir</span>
+      </button>
       <button id="btnHomeViewer" class="btn" type="button">Inicio</button>
       <button id="btnFlatMode" class="btn" type="button" aria-pressed="false" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
@@ -990,7 +1041,7 @@
 <div id="vrGate" hidden>
   <div class="gate-card">
     <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span></div>
-    <div class="version-seal">v1.7 regreso</div>
+    <div class="version-seal">v1.8 compartir</div>
     <p>Detectamos tus lentes VR. Entra al lobby holográfico y camina dentro de tus fotos 360, con tus álbumes flotando frente a ti.</p>
     <button id="btnGateVR" class="btn vr" type="button">Entrar en VR</button>
     <p class="frame-notice" data-frame-notice hidden>Estás viendo el prototipo dentro de un marco que bloquea el modo VR. Ábrelo desde su enlace directo en el navegador de tus lentes.</p>
@@ -1141,6 +1192,35 @@
   </div>
 </div>
 
+<!-- Compartir: enlace directo, QR local, WhatsApp, correo y hoja nativa -->
+<div class="modal-back sheet-back" id="shareBack" hidden>
+  <div class="modal sheet share-sheet" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <h2 id="shareTitle">Compartir</h2>
+    <p class="sheet-sub" id="shareSub"></p>
+    <div class="share-qr-wrap" id="shareQrWrap">
+      <div class="share-qr" id="shareQr" aria-label="Código QR del enlace"></div>
+      <div class="share-qr-cap">Quien lo escanee entra directo, sin cuenta ni lentes.</div>
+    </div>
+    <div id="shareLinkBox">
+      <label class="f-label" for="shareLink">Enlace directo</label>
+      <div class="share-link-row">
+        <input type="text" id="shareLink" readonly autocomplete="off" aria-label="Enlace directo para compartir">
+        <button class="btn primary" id="btnShareCopy" type="button">Copiar enlace</button>
+      </div>
+      <div class="share-ways">
+        <button class="btn" id="btnShareNative" type="button" hidden>Compartir…</button>
+        <a class="btn" id="btnShareWhats" href="#" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="btn" id="btnShareMail" href="#">Correo</a>
+      </div>
+      <div class="share-code" id="shareCode"></div>
+    </div>
+    <p class="share-note" id="shareNote" hidden></p>
+    <div class="actions">
+      <button class="btn primary" type="button" data-close-sheet="shareBack">Listo</button>
+    </div>
+  </div>
+</div>
+
 <div class="panel" id="creditsPanel" hidden role="dialog" aria-label="Créditos y ayuda">
   <button class="close btn" id="btnCloseCredits" type="button" aria-label="Cerrar">
     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -1155,6 +1235,7 @@
     <li><b>Dentro de una foto</b> la vista va limpia, sin líneas láser, solo la imagen: mantén apretado el <b>gatillo izquierdo</b> para invocar el menú —anterior, siguiente, favorito, volver al álbum, inicio y salir de VR— y los láseres reaparecen para elegir con el derecho. Suelta el gatillo y el menú y los láseres desaparecen. Si prefieres no mantenerlo apretado, <b>A</b> en el control derecho o <b>X</b> en el izquierdo fija el menú; apriétalo otra vez para soltarlo. En el lobby y en el álbum los láseres se ven siempre.</li>
     <li><b>Volver atrás en VR:</b> aprieta el <b>grip</b> (botón lateral) de cualquier control, o <b>B</b> en el derecho / <b>Y</b> en el izquierdo. De la foto regresas a tu álbum y del álbum al inicio; en el inicio el grip no te expulsa: para salir está el botón «Salir de VR». Nunca quedas atrapado.</li>
     <li><b>Rotar y acercar la foto con los joysticks</b> (solo dentro de una foto): el <b>joystick derecho</b> hacia la izquierda o la derecha gira la foto solo en horizontal, con el horizonte siempre nivelado, imposible inclinarlo; hacia <b>arriba acerca</b> lo que estás mirando, como dar un paso hacia ello dentro de la esfera, y hacia <b>abajo aleja</b> hasta regresar a la vista normal (no se aleja más allá ni se deforma). El zoom tiene un tope suave y no inclina el horizonte; en diagonal puedes girar y acercar a la vez. El <b>joystick izquierdo</b> a los lados gira igual que el derecho, y hacia <b>arriba mira hacia arriba</b> y hacia <b>abajo mira hacia abajo</b>, como asentir con la cabeza: el horizonte se desplaza pero permanece horizontal, sin ladearse, estés mirando hacia donde estés (con un tope de ±60° para no dar la vuelta completa). En primera persona en ambos ejes: empujar a la derecha gira la vista hacia la derecha y empujar arriba la sube, y si empujas <b>ambos joysticks hacia el mismo lado</b>, gira más rápido que con uno solo a fondo. Empuja suave para moverte despacio y a fondo para ir más rápido. Si te pierdes, <b>aprieta el joystick</b> (clic, cualquiera de los dos) y la foto regresa a su orientación original, con el horizonte nivelado y el zoom normal. Al cambiar de foto, orientación y zoom también regresan solos a lo normal. En pantalla plana, la tecla <b>C</b> centra la foto y el zoom.</li>
+    <li><b>Compartir:</b> el botón <b>Compartir</b> está en los controles de la foto (computadora y teléfono), en el encabezado de cada álbum, en el menú de cada tarjeta y en Mis álbumes. Abre un popup con el <b>enlace directo</b> a esa foto o álbum, su <b>código QR</b>, copiar, WhatsApp, correo y, en el teléfono, la hoja de compartir del sistema. Quien abre el enlace entra directo a la foto o al álbum, sin pasar por la portada; al salir de una foto compartida regresas a Últimas fotos. En VR, <b>Compartir</b> en el menú de la foto (o en el álbum del lobby) muestra el QR grande para escanearlo con el teléfono; se cierra con el botón Cerrar o con el grip. Las fotos de ejemplo se comparten de verdad; una foto subida en este dispositivo todavía vive solo aquí, y el popup te lo dice en vez de darte un enlace que no llevaría a ningún lado.</li>
     <li><b>Sonido:</b> clics sutiles de interfaz al seleccionar; se silencian en Menú → Configuración.</li>
     <li>Próximamente, en un plan premium: moverte un poco <em>dentro</em> de la foto (Gaussian Splatting). Todavía no es una función actual.</li>
     <li>Es un prototipo: todo vive solo en esta pestaña, nada se sube a un servidor todavía.</li>
@@ -1262,6 +1343,9 @@
      para que si la sesión termina desde fuera, el plano recuerde el
      origen real. */
   var photoOrigin = 'gallery';    /* gallery | lobby */
+  var vrShare = null;             /* {kind,id} panel QR abierto en VR */
+  var vrSharePrevPinned = false;  /* menú fijado antes de compartir */
+  var leftTriggerHeld = false;    /* gatillo izquierdo apretado ahora */
   var galleryReturn = null;       /* foto de la galería al salir de ella */
   var soundOn = true;
   var pendingExitToGallery = false, lastSelectAt = 0, lastBackAt = 0;
@@ -1392,6 +1476,7 @@
     grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>',
     star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8Z"/></svg>',
     folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>',
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.3 10.8 6.9-4M8.3 13.2l6.9 4"/></svg>',
     dots: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
     pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/></svg>',
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>'
@@ -1415,6 +1500,11 @@
     var coverHtml = cover
       ? '<img class="album-cover" src="' + esc(cover) + '" alt="" loading="lazy" decoding="async">'
       : '<span class="album-cover album-cover-empty">' + icon + '</span>';
+    var shareBtn = type !== 'fav'
+      ? '<button type="button" class="btn icon-btn" data-share-type="' + type + '"' +
+        (id ? ' data-share-id="' + esc(id) + '"' : '') +
+        ' aria-label="Compartir ' + esc(name) + '">' + ICONS.share + '</button>'
+      : '';
     var manage = type === 'album'
       ? '<button type="button" class="btn icon-btn" data-rename="' + esc(id) + '" aria-label="Renombrar álbum ' + esc(name) + '">' + ICONS.pencil + '</button>' +
         '<button type="button" class="btn icon-btn" data-delete="' + esc(id) + '" aria-label="Eliminar álbum ' + esc(name) + '">' + ICONS.trash + '</button>'
@@ -1422,7 +1512,7 @@
     return '<div class="album-row' + (active ? ' active' : '') + '">' + coverHtml +
       '<div class="album-info"><div class="a-name">' + esc(name) + '</div>' +
       '<div class="a-sub">' + esc(sub) + '</div></div>' +
-      '<div class="album-actions">' + manage +
+      '<div class="album-actions">' + shareBtn + manage +
       '<button type="button" class="btn enter" data-enter-type="' + type + '"' +
       (id ? ' data-enter-id="' + esc(id) + '"' : '') + '>Entrar</button></div></div>';
   }
@@ -1451,6 +1541,11 @@
         showAdminView('home');
         renderAdmin();
         admin.scrollTop = 0;
+      });
+    });
+    sideNav.querySelectorAll('[data-share-type]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openShareAlbum(btn.dataset.shareType === 'all' ? '__all' : btn.dataset.shareId);
       });
     });
     sideNav.querySelectorAll('[data-rename]').forEach(function (btn) {
@@ -1558,6 +1653,7 @@
     $('viewSub').textContent = countLabel(list.length) +
       (filter.type === 'all' ? ' · la más reciente primero' : '');
     $('btnBackHome').hidden = filter.type === 'all';
+    $('btnShareAlbum').hidden = filter.type === 'fav';
 
     grid.innerHTML = list.map(function (p) {
       return '<article class="card" data-id="' + p.id + '">' +
@@ -1608,7 +1704,8 @@
   }
 
   function buildCardMenu(el, p) {
-    var html = '<div class="menu-label">Mover a álbum</div>';
+    var html = '<button type="button" data-act="share">' + ICONS.share + 'Compartir</button>' +
+      '<div class="menu-label">Mover a álbum</div>';
     albums.forEach(function (a) {
       html += '<button type="button" data-move="' + esc(a.id) + '">' + ICONS.folder + esc(a.name) +
         (a.id === p.album ? '<span class="check">✓</span>' : '') + '</button>';
@@ -1625,6 +1722,10 @@
         closeCardMenus();
         renderAdmin();
       });
+    });
+    el.querySelector('[data-act="share"]').addEventListener('click', function () {
+      closeCardMenus();
+      openSharePhoto(p);
     });
     el.querySelector('[data-act="rename"]').addEventListener('click', function () {
       closeCardMenus();
@@ -2020,6 +2121,179 @@
     panel.hidden = !show;
   }
   $('btnCloseCredits').addEventListener('click', function () { togglePanel(false); });
+
+  /* ================= Compartir (v1.8) =================
+     Enlace directo a la foto o al álbum, con QR generado en el
+     cliente (la librería corre local; el enlace no viaja a ningún
+     servicio). La base es la dirección pública del prototipo: la
+     dirección de esta pestaña puede ser un marco interno y nunca
+     debe compartirse. Al abrir el enlace, el hash entra directo a
+     la foto o al álbum (handleDeepLink, en el arranque).
+     Honestidad: las fotos de ejemplo viven en la nube de ejemplo y
+     se comparten de verdad. Una foto subida aquí aún vive solo en
+     este dispositivo: no se genera un enlace que no llevaría a
+     ningún lado, se dice claro. Igual un álbum creado aquí; y si
+     un álbum de ejemplo trae fotos locales, se avisa que esas aún
+     no viajan. */
+  var SHARE_BASE = 'https://merengue2.github.io/360gallery/360cloud/';
+  var EXAMPLE_ALBUMS = { viajes: 1, propiedades: 1, naturaleza: 1, ciudad: 1 };
+  var shareTarget = null; /* info del popup abierto */
+  function shareInfo(kind, id) {
+    if (kind === 'photo') {
+      var p = photoById(id);
+      if (!p) return null;
+      if (p.mine) return { kind: kind, id: id, name: p.name, url: null,
+        note: 'Esta foto aún vive solo en este dispositivo; al conectar la nube, este mismo botón la compartirá con su enlace.' };
+      return { kind: kind, id: id, name: p.name,
+        url: SHARE_BASE + '#f=' + p.id, code: 'F-' + p.id.toUpperCase(), note: null };
+    }
+    var isAll = id === '__all';
+    var name = isAll ? 'Últimas fotos' : albumName(id);
+    if (!isAll && !EXAMPLE_ALBUMS[id]) return { kind: kind, id: id, name: name, url: null,
+      note: 'Este álbum se creó en este dispositivo y aún vive solo aquí; al conectar la nube, este mismo botón lo compartirá con su enlace.' };
+    var list = isAll ? photos : albumPhotos(id);
+    var local = list.filter(function (x) { return x.mine; }).length;
+    return { kind: kind, id: id, name: name,
+      url: SHARE_BASE + '#a=' + (isAll ? 'ultimas' : id),
+      code: 'A-' + (isAll ? 'ULTIMAS' : id.toUpperCase()),
+      note: local ? 'Ojo: ' + local + (local === 1 ? ' foto de este álbum aún vive' : ' fotos de este álbum aún viven') +
+        ' solo en este dispositivo y no viajará' + (local === 1 ? '' : 'n') +
+        ' con el enlace todavía; las demás sí se comparten.' : null };
+  }
+  function shareText(info) {
+    return info.kind === 'photo'
+      ? 'Te comparto “' + info.name + '” en 360cloud: una foto 360 para entrar en ella desde tu teléfono o computadora, sin lentes. ' + info.url
+      : 'Te comparto el álbum “' + info.name + '” en 360cloud: fotos 360 para entrar en ellas desde tu teléfono o computadora, sin lentes. ' + info.url;
+  }
+  /* QR como dataURL, generado local. Si la librería no cargó,
+     devuelve null y se muestra el enlace con su código corto. */
+  function qrDataURL(url, size) {
+    if (!window.QRCode) return null;
+    try {
+      var holder = document.createElement('div');
+      holder.style.cssText = 'position:fixed;left:-9999px;top:0;width:' + size + 'px;height:' + size + 'px;';
+      document.body.appendChild(holder);
+      new window.QRCode(holder, { text: url, width: size, height: size,
+        correctLevel: window.QRCode.CorrectLevel.M });
+      var canvas = holder.querySelector('canvas');
+      var img = holder.querySelector('img');
+      var out = canvas ? canvas.toDataURL('image/png') : (img && img.src ? img.src : null);
+      document.body.removeChild(holder);
+      return out;
+    } catch (e) { return null; }
+  }
+  function openShare(kind, id) {
+    var info = shareInfo(kind, id);
+    if (!info) return;
+    if (inVR) { openVRShare(kind, id); return; }
+    shareTarget = info;
+    $('shareTitle').textContent = kind === 'photo' ? 'Compartir foto' : 'Compartir álbum';
+    $('shareSub').textContent = info.url
+      ? '“' + info.name + '” · quien abra el enlace entra directo, sin cuenta ni lentes.'
+      : '“' + info.name + '”';
+    var note = $('shareNote');
+    note.hidden = !info.note;
+    note.textContent = info.note || '';
+    $('shareLinkBox').hidden = !info.url;
+    var qrWrap = $('shareQrWrap');
+    if (info.url) {
+      $('shareLink').value = info.url;
+      var copyBtn = $('btnShareCopy');
+      copyBtn.textContent = 'Copiar enlace';
+      var text = shareText(info);
+      $('btnShareWhats').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+      $('btnShareMail').href = 'mailto:?subject=' +
+        encodeURIComponent((kind === 'photo' ? 'Foto 360: ' : 'Álbum 360: ') + info.name + ' · 360cloud') +
+        '&body=' + encodeURIComponent(text);
+      $('btnShareNative').hidden = !navigator.share;
+      $('shareCode').innerHTML = 'Código corto: <b>' + esc(info.code) + '</b>';
+      var qr = qrDataURL(info.url, 352);
+      if (qr) {
+        $('shareQr').innerHTML = '<img src="' + qr + '" alt="Código QR del enlace de ' + esc(info.name) + '">';
+        qrWrap.hidden = false;
+      } else {
+        qrWrap.hidden = true; /* sin QR local, quedan enlace y código */
+      }
+    } else {
+      qrWrap.hidden = true;
+    }
+    openSheet('shareBack');
+    blip(980);
+  }
+  function openSharePhoto(p) { if (p) openShare('photo', p.id); }
+  function openShareAlbum(id) { openShare('album', id); }
+  $('btnShareCopy').addEventListener('click', function () {
+    if (!shareTarget || !shareTarget.url) return;
+    var btn = this;
+    function done() {
+      btn.textContent = '¡Copiado!';
+      showToast('Enlace copiado. Pégalo donde quieras compartirlo.');
+      setTimeout(function () { btn.textContent = 'Copiar enlace'; }, 2600);
+    }
+    function fallback() {
+      var input = $('shareLink');
+      input.focus(); input.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      if (ok) done();
+      else showToast('No pude copiarlo solo; quedó seleccionado para copiar.');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareTarget.url).then(done, fallback);
+    } else fallback();
+  });
+  $('btnShareNative').addEventListener('click', function () {
+    if (!shareTarget || !shareTarget.url || !navigator.share) return;
+    navigator.share({ title: '360cloud · ' + shareTarget.name,
+      text: shareText(shareTarget), url: shareTarget.url }).catch(function () { /* cancelado */ });
+  });
+  $('btnShareAlbum').addEventListener('click', function () {
+    if (filter.type === 'album') openShareAlbum(filter.id);
+    else if (filter.type === 'all') openShareAlbum('__all');
+  });
+  $('btnShareViewer').addEventListener('click', function () {
+    openSharePhoto(photoById(currentId));
+  });
+  /* Enlace directo al abrir: #f=p103 entra a la foto, #a=viajes al
+     álbum (también ?foto= / ?album=). Sin pasar por la portada;
+     Esc/salir de la foto regresa a Últimas fotos. */
+  function handleDeepLink() {
+    var raw = (window.location.hash || '').replace(/^#/, '');
+    if (!raw && window.location.search) raw = window.location.search.replace(/^\?/, '');
+    if (!raw) return;
+    var params = {};
+    raw.split('&').forEach(function (pair) {
+      var i = pair.indexOf('=');
+      if (i > 0) params[decodeURIComponent(pair.slice(0, i))] = decodeURIComponent(pair.slice(i + 1));
+    });
+    var fotoId = params.f || params.foto;
+    var albumId = params.a || params.album;
+    if (fotoId) {
+      var p = photoById(fotoId);
+      if (!p) { showToast('Ese enlace no corresponde a una foto de esta galería.'); return; }
+      filter = { type: 'all', id: null };
+      query = '';
+      showAdminView('home');
+      renderAdmin();
+      galleryReturn = { view: 'home', filterType: 'all', filterId: null, query: '', scroll: 0 };
+      photoOrigin = 'gallery';
+      vrAlbum = '__all'; lobbyAlbum = '__all'; lobbyView = 'album';
+      openStage('photo', p.id);
+      showToast('Foto compartida: “' + p.name + '”. Al salir regresas a Últimas fotos.', 4600);
+      return;
+    }
+    if (albumId) {
+      var id = albumId === 'ultimas' ? '__all' : albumId;
+      var exists = id === '__all' || albums.some(function (a) { return a.id === id; });
+      if (!exists) { showToast('Ese enlace no corresponde a un álbum de esta galería.'); return; }
+      syncFlatFilter(id);
+      query = '';
+      showAdminView('home');
+      renderAdmin();
+      admin.scrollTop = 0;
+      showToast('Álbum compartido: “' + collectionName(id) + '”.', 4200);
+    }
+  }
 
   /* ================= MODO VISOR ================= */
   /* UN SOLO camino para mostrar una foto en el sky, llegue como llegue:
@@ -3011,6 +3285,7 @@
   }
 
   function openStage(kind, id) {
+    vrShare = null;
     stage = kind;
     inViewer = true;
     admin.hidden = true;
@@ -3212,7 +3487,7 @@
     /* Solo los clicables de la vista actual existen; esto además apaga
        los del menú cuando está oculto dentro de la foto. */
     setContainerClickable(lobby, !isPhoto);
-    if (!isPhoto) setContainerClickable(menu, false);
+    if (!isPhoto && !vrShare) setContainerClickable(menu, false);
     else applyMenuVisibility();
     hud.classList.toggle('is-photo', isPhoto);
     document.body.classList.toggle('photo-flat', isPhoto && !inVR);
@@ -3226,6 +3501,7 @@
        Arrastrar/Ventana. Todo temporal, nada permanente, y sin botón
        de menú: en plano no hay menú 3D que mostrar. */
     $('btnFavViewer').hidden = !isPhoto;
+    $('btnShareViewer').hidden = !isPhoto;
     $('btnHomeViewer').hidden = isPhoto || lobbyView === 'home';
     $('btnFlatMode').hidden = !isPhoto || inVR || !touch ||
       !('DeviceOrientationEvent' in window);
@@ -3293,6 +3569,7 @@
     setTimeout(refreshRaycastersNow, 250);
   }
   function closeViewer() {
+    vrShare = null;
     if (inVR && scene.exitVR) scene.exitVR();
     inViewer = false;
     if (controlsTimer) clearTimeout(controlsTimer);
@@ -3355,6 +3632,7 @@
     if (now - lastBackAt < 450) return; /* grip y squeeze pueden llegar juntos */
     lastBackAt = now;
     blip(620);
+    if (vrShare && inVR) { closeVRShare(); return; }
     if (stage === 'photo') {
       if (inVR || photoOrigin === 'lobby') {
         lobbyAlbum = vrAlbum;
@@ -3426,6 +3704,7 @@
       return;
     }
     if (id === currentId) return;
+    vrShare = null;
     currentId = id;
     var list = contextList(p);
     lobbyPage = Math.floor(Math.max(0, list.indexOf(p)) / 8);
@@ -3447,7 +3726,7 @@
   $('btnPrev').addEventListener('click', function () { stepPhoto(-1); });
   $('btnNext').addEventListener('click', function () { stepPhoto(1); });
   window.addEventListener('keydown', function (e) {
-    if (!inViewer || !modalBack.hidden) return;
+    if (!inViewer || !modalBack.hidden || !$('shareBack').hidden) return;
     if (e.key === 'm' || e.key === 'M') {
       /* M alterna igual que el clic sobre la imagen */
       if (!inVR && stage === 'photo') togglePhotoControls(true);
@@ -4005,40 +4284,44 @@
   function buildPanel() {
     clearContainer(menu);
     if (!inVR) {
+      vrShare = null;
       menuVisible = false;
       menuPinned = false;
       menu.setAttribute('visible', false);
       return;
     }
     if (!window.AFRAME) return;
+    if (vrShare) { buildVRSharePanel(); applyMenuVisibility(); return; }
     var current = photoById(currentId);
     if (!current) return;
     var list = contextList(current);
     var idx = list.indexOf(current);
 
-    var menuGlow = glowPlane(4.4, '#0e7490', 0.16);
+    var menuGlow = glowPlane(5.0, '#0e7490', 0.16);
     menuGlow.setAttribute('position', '0 0 -0.10');
     menu.appendChild(menuGlow);
-    var menuPanel = glassPanelPlane(3.3, 1.62);
+    var menuPanel = glassPanelPlane(3.95, 1.62);
     menuPanel.setAttribute('position', '0 0 -0.06');
     menu.appendChild(menuPanel);
-    var title = labelPlane(current.name, 3.0, 0.24, { w: 1500, h: 120, size: 64, weight: 800,
+    var title = labelPlane(current.name, 3.6, 0.24, { w: 1500, h: 120, size: 64, weight: 800,
       color: '#ffffff', font: '"Orbitron", "Rajdhani", sans-serif', upper: true, spacing: 2, glowBlur: 6 });
     title.setAttribute('position', '0 0.58 0');
     menu.appendChild(title);
     var sub = labelPlane(collectionName(vrAlbum) + (list.length > 1 ? ' · foto ' + (idx + 1) + ' de ' + list.length : ''),
-      2.6, 0.16, { w: 1300, h: 80, size: 46, weight: 650, color: '#8fd8ea' });
+      3.0, 0.16, { w: 1300, h: 80, size: 46, weight: 650, color: '#8fd8ea' });
     sub.setAttribute('position', '0 0.36 0');
     menu.appendChild(sub);
 
     var rows = [];
     var row1 = [];
     if (list.length > 1) {
-      row1.push({ text: '‹ Anterior', w: 0.98, fn: function () { stepPhoto(-1); } });
-      row1.push({ text: 'Siguiente ›', w: 1.04, fn: function () { stepPhoto(1); } });
+      row1.push({ text: '‹ Anterior', w: 0.84, fn: function () { stepPhoto(-1); } });
+      row1.push({ text: 'Siguiente ›', w: 0.90, fn: function () { stepPhoto(1); } });
     }
-    row1.push({ text: current.fav ? '★ Favorita' : '☆ Favorito', w: 1.0, accent: true,
+    row1.push({ text: current.fav ? '★ Favorita' : '☆ Favorito', w: 0.88, accent: true,
       active: current.fav, fn: function () { $('btnFavViewer').click(); } });
+    row1.push({ text: 'Compartir', w: 0.96,
+      fn: function () { openVRShare('photo', current.id); } });
     rows.push(row1);
     rows.push([
       { text: 'Volver al álbum', w: 1.18, active: true, fn: goBack },
@@ -4058,11 +4341,108 @@
     });
     /* Recordatorio de los joysticks, para probarlos sin salir de la foto */
     var stickHint = labelPlane('Derecho: gira + zoom · izquierdo: gira y mira arriba/abajo · clic: centrar',
-      3.0, 0.11, { w: 1800, h: 66, size: 40, weight: 650, color: '#7fa3b8' });
+      3.6, 0.11, { w: 1800, h: 66, size: 40, weight: 650, color: '#7fa3b8' });
     stickHint.setAttribute('position', '0 -0.69 0');
     menu.appendChild(stickHint);
 
     applyMenuVisibility();
+  }
+
+
+  /* Compartir en VR: no hay dónde copiar, así que el menú se
+     convierte en un panel con el QR grande para escanearlo con el
+     teléfono, el enlace en texto y el código corto. Se cierra con
+     el botón Cerrar, el grip o B/Y (goBack). Si la foto o el álbum
+     aún vive solo en este dispositivo, se dice claro, sin QR falso. */
+  function openVRShare(kind, id) {
+    vrShare = { kind: kind, id: id };
+    vrSharePrevPinned = menuPinned;
+    menuPinned = true; /* el panel no se cae al soltar el gatillo */
+    menuVisible = true;
+    blip(980);
+    clearContainer(menu);
+    buildVRSharePanel();
+    applyMenuVisibility();
+    updateLasers();
+  }
+  function closeVRShare() {
+    vrShare = null;
+    menuPinned = vrSharePrevPinned;
+    blip(700);
+    if (stage === 'photo') {
+      buildPanel();
+      setMenu(menuPinned || leftTriggerHeld);
+    } else {
+      menuVisible = false;
+      menuPinned = false;
+      clearContainer(menu);
+      menu.setAttribute('visible', false);
+      setContainerClickable(menu, false);
+      refreshRaycasters();
+      updateLasers();
+    }
+  }
+  function buildVRSharePanel() {
+    var info = shareInfo(vrShare.kind, vrShare.id);
+    if (!info) { vrShare = null; return; }
+    var glow = glowPlane(4.2, '#0e7490', 0.16);
+    glow.setAttribute('position', '0 0 -0.10');
+    menu.appendChild(glow);
+    var panel = glassPanelPlane(2.6, 2.45);
+    panel.setAttribute('position', '0 0 -0.06');
+    menu.appendChild(panel);
+    var title = labelPlane('Compartir', 2.2, 0.24, { w: 1200, h: 120, size: 68, weight: 800,
+      color: '#ffffff', font: '"Orbitron", "Rajdhani", sans-serif', upper: true, spacing: 3, glowBlur: 6 });
+    title.setAttribute('position', '0 1.02 0');
+    menu.appendChild(title);
+    var name = labelPlane(info.name, 2.35, 0.16, { w: 1400, h: 84, size: 50, weight: 650, color: '#8fd8ea' });
+    name.setAttribute('position', '0 0.83 0');
+    menu.appendChild(name);
+    if (info.url) {
+      var qr = qrDataURL(info.url, 512);
+      if (qr) {
+        var backing = document.createElement('a-plane');
+        backing.setAttribute('width', 1.20);
+        backing.setAttribute('height', 1.20);
+        backing.setAttribute('material', { shader: 'flat', color: '#ffffff' });
+        backing.setAttribute('position', '0 0.13 0.004');
+        menu.appendChild(backing);
+        var qrPlane = document.createElement('a-plane');
+        qrPlane.setAttribute('width', 1.08);
+        qrPlane.setAttribute('height', 1.08);
+        qrPlane.setAttribute('material', { shader: 'flat', src: qr });
+        qrPlane.setAttribute('position', '0 0.13 0.012');
+        applyAniso(qrPlane);
+        menu.appendChild(qrPlane);
+      } else {
+        var noQr = labelPlane('Código corto: ' + info.code, 2.3, 0.2,
+          { w: 1400, h: 100, size: 56, weight: 700, color: '#a5f0fb' });
+        noQr.setAttribute('position', '0 0.13 0');
+        menu.appendChild(noQr);
+      }
+      var link = labelPlane(info.url.replace('https://', ''), 2.4, 0.13,
+        { w: 1700, h: 72, size: 42, weight: 600, color: '#cfe7f2', glow: false });
+      link.setAttribute('position', '0 -0.58 0');
+      menu.appendChild(link);
+      var instr = labelPlane(info.note
+          ? 'Escanéalo con tu teléfono · algunas fotos locales aún no viajan'
+          : 'Escanéalo con tu teléfono · código ' + info.code,
+        2.4, 0.12, { w: 1700, h: 66, size: 40, weight: 600, color: '#7fa3b8' });
+      instr.setAttribute('position', '0 -0.75 0');
+      menu.appendChild(instr);
+    } else {
+      var lines = info.kind === 'photo'
+        ? ['Esta foto aún vive solo', 'en este dispositivo.', 'Al conectar la nube, este', 'mismo botón la compartirá.']
+        : ['Este álbum aún vive solo', 'en este dispositivo.', 'Al conectar la nube, este', 'mismo botón lo compartirá.'];
+      lines.forEach(function (line, i) {
+        var el = labelPlane(line, 2.3, 0.17, { w: 1400, h: 88, size: 52, weight: 650, color: '#fef3c7' });
+        el.setAttribute('position', '0 ' + (0.42 - i * 0.24).toFixed(2) + ' 0');
+        menu.appendChild(el);
+      });
+    }
+    var closeBtn = panelButton('Cerrar', 0.92, 0.26, { size: 44, accent: true }, closeVRShare);
+    closeBtn.setAttribute('position', '0 -1.02 0.01');
+    menu.appendChild(closeBtn);
   }
 
   function applyMenuVisibility() {
@@ -4131,9 +4511,11 @@
        de la foto se filtran por origen en registerClickable, así el
        derecho responde al instante aunque el izquierdo siga apretado. */
     left.addEventListener('triggerdown', function () {
+      leftTriggerHeld = true;
       if (inVR && inViewer && stage === 'photo') setMenu(true);
     });
     left.addEventListener('triggerup', function () {
+      leftTriggerHeld = false;
       if (inVR && stage === 'photo' && !menuPinned) setMenu(false);
     });
     /* Atrás con grip (lateral) o B/Y, en cualquier control */
@@ -4146,7 +4528,7 @@
     /* A (derecho) / X (izquierdo): fija o suelta el menú dentro de la
        foto, para no tener que mantener apretado el gatillo izquierdo. */
     function togglePinnedMenu() {
-      if (!inVR || stage !== 'photo') return;
+      if (!inVR || stage !== 'photo' || vrShare) return;
       menuPinned = !menuPinned;
       setMenu(menuPinned);
       blip(menuPinned ? 980 : 700);
@@ -5011,7 +5393,7 @@
       dock.push(exitItem);
       buttonDock(lobby, dock, 0.72, -3.1);
       /* Sello de versión: confirma en los lentes que cargó esta base */
-      var seal = labelPlane('360cloud · v1.7 regreso', 0.95, 0.075,
+      var seal = labelPlane('360cloud · v1.8 compartir', 0.95, 0.075,
         { w: 760, h: 60, size: 36, weight: 600, color: '#5f87a0', upper: true, spacing: 3, glow: false });
       seal.setAttribute('position', '0 0.30 -3.1');
       lobby.appendChild(seal);
@@ -5053,8 +5435,12 @@
       dock.push({ text: 'Página ›', w: 0.88, fn: function () {
         blip(); lobbyPage = (lobbyPage + 1) % pages; rebuildLobby(); } });
     }
-    dock.push({ text: '⌂ Inicio', w: 0.88, active: true,
+    dock.push({ text: '⌂ Inicio', w: 0.82, active: true,
       fn: function () { blip(); openStage('lobby', 'home'); } });
+    if (lobbyAlbum !== '__fav') {
+      dock.push({ text: 'Compartir', w: 0.92,
+        fn: function () { openShare('album', lobbyAlbum); } });
+    }
     dock.push(exitItem);
     buttonDock(lobby, dock, 0.42, -3.0);
     refreshRaycasters();
@@ -5067,6 +5453,7 @@
   syncAccountMenu();
   showAdminView('home');
   renderAdmin();
+  handleDeepLink();
   var started = false;
   function start() {
     if (started || !window.AFRAME) return;
