@@ -965,7 +965,7 @@
 <div id="admin">
   <div class="admin-wrap">
     <header class="admin-head">
-      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">v1.10 filas</span></div>
+      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">v1.11 álbum</span></div>
       <div class="head-actions">
         <button id="btnUpload" class="btn primary" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
@@ -1114,7 +1114,7 @@
 <div id="vrGate" hidden>
   <div class="gate-card">
     <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span></div>
-    <div class="version-seal">v1.10 filas</div>
+    <div class="version-seal">v1.11 álbum</div>
     <p>Detectamos tus lentes VR. Entra al lobby holográfico y camina dentro de tus fotos 360, con tus álbumes flotando frente a ti.</p>
     <button id="btnGateVR" class="btn vr" type="button">Entrar en VR</button>
     <p class="frame-notice" data-frame-notice hidden>Estás viendo el prototipo dentro de un marco que bloquea el modo VR. Ábrelo desde su enlace directo en el navegador de tus lentes.</p>
@@ -1439,7 +1439,15 @@
   var gridState = null;
   var gridMemory = {};
   var gridStickSuppress = false;  /* sticks heredados al cambiar de vista: neutro primero */
-  var gridTriggerSuppress = false;
+  /* v1.11 álbum: la presión que abre un álbum no debe filtrarse a la
+     vista nueva. Al construir cualquier vista del lobby/panel se arma
+     la supresión por mano: ese gatillo no abre lo enfocado (la última
+     foto vista, por la memoria de foco) hasta que se suelta de verdad
+     con la mano presente. Si una mano se pierde y regresa con el
+     gatillo aún apretado, su supresión sigue armada. */
+  var gridTriggerSuppressHands = { left: false, right: false };
+  var viewBuiltAt = 0;       /* cuándo se construyó la vista actual */
+  var lastTriggerDownAt = 0; /* cuándo empezó la presión actual */
   var gridNavHeld = { dir: null, nextAt: 0, repeats: 0 };
   var triggerPrev = { left: false, right: false };
   var lastGridPollAt = 0;
@@ -1556,6 +1564,25 @@
     lobbyAlbum = id; vrAlbum = id; lobbyPage = 0;
     syncFlatFilter(id);
   }
+  /* Vista nueva construida: la presión heredada (la que causó el
+     cambio) no actúa sobre ella. Se suelta mano por mano al ver el
+     gatillo liberado con esa mano presente (pollXRSticks). */
+  function armViewGuards() {
+    viewBuiltAt = Date.now();
+    gridTriggerSuppressHands.left = true;
+    gridTriggerSuppressHands.right = true;
+    gridStickSuppress = true;
+    gridNavHeld.dir = null;
+  }
+  /* Entrar a un álbum SIEMPRE muestra primero sus fotos/archivos,
+     como abrir una carpeta: nunca reanuda la última foto vista.
+     El foco sí puede quedar sobre esa foto, listo para elegir. */
+  function enterAlbum(id) {
+    setCollection(id);
+    lobbyView = 'album';
+    if (inViewer && stage === 'lobby') rebuildLobby();
+    else openStage('lobby', 'album');
+  }
   function contextList(p) {
     var list = collectionPhotos(vrAlbum);
     if (list.indexOf(p) === -1) list = albumPhotos(p.album);
@@ -1637,7 +1664,12 @@
     sideNav.innerHTML = html;
     sideNav.querySelectorAll('[data-enter-type]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        filter = { type: btn.dataset.enterType, id: btn.dataset.enterId || null };
+        /* Entrar a un álbum muestra sus archivos en cuadrícula y deja
+           el estado del lobby en ese álbum, sin foto residual. */
+        var cid = btn.dataset.enterType === 'all' ? '__all'
+          : btn.dataset.enterType === 'fav' ? '__fav' : btn.dataset.enterId;
+        setCollection(cid);
+        lobbyView = 'album';
         if (filter.type === 'album') uploadAlbum.value = filter.id;
         query = ''; $('searchInput').value = '';
         showAdminView('home');
@@ -1912,7 +1944,8 @@
       onOk: function (v) {
         if (!v) { showToast('Ponle un nombre al álbum.'); return false; }
         var id = createAlbum(v);
-        filter = { type: 'album', id: id };
+        setCollection(id);
+        lobbyView = 'album';
         showAdminView('home');
         renderAdmin();
         showToast('Álbum “' + v + '” creado. Ya puedes subir fotos a él.');
@@ -1920,14 +1953,16 @@
     });
   });
   $('btnAlbumsBack').addEventListener('click', function () {
-    filter = { type: 'all', id: null };
+    setCollection('__all');
+    lobbyView = 'album';
     query = ''; $('searchInput').value = '';
     showAdminView('home');
     renderAdmin();
     admin.scrollTop = 0;
   });
   $('btnBackHome').addEventListener('click', function () {
-    filter = { type: 'all', id: null };
+    setCollection('__all');
+    lobbyView = 'album';
     renderAdmin();
     admin.scrollTop = 0;
   });
@@ -2062,7 +2097,8 @@
   function finishUpload(added, target, notWide, skipped) {
     if (!added.length) { showToast('No pude leer esas imágenes. Prueba con JPG o PNG equirectangulares (2:1).'); return; }
     photos = added.concat(photos);
-    filter = { type: 'album', id: target };
+    setCollection(target);
+    lobbyView = 'album';
     query = ''; $('searchInput').value = '';
     showAdminView('home');
     renderAdmin();
@@ -2713,7 +2749,10 @@
       var id = albumId === 'ultimas' ? '__all' : albumId;
       var exists = id === '__all' || albums.some(function (a) { return a.id === id; });
       if (!exists) { showToast('Ese enlace no corresponde a un álbum de esta galería.'); return; }
-      syncFlatFilter(id);
+      /* Enlace de álbum: archivos primero, en plano y en el lobby.
+         (El de foto, arriba, sí entra directo a la foto.) */
+      setCollection(id);
+      lobbyView = 'album';
       query = '';
       showAdminView('home');
       renderAdmin();
@@ -3424,11 +3463,18 @@
           centerFromStick();
         }
         stickClickPrev[hand] = s.click;
+        /* La supresión de esta mano se suelta solo al verla presente
+           con el gatillo liberado: una mano que se pierde y regresa
+           con el gatillo apretado no genera una presión nueva. */
+        if (!s.trigger) gridTriggerSuppressHands[hand] = false;
         /* Gatillo en lobby/álbum: abre lo enfocado si el láser no
            disparó a otra cosa (scheduleGridOpen lo comprueba). */
-        if (s.trigger && !triggerPrev[hand] && inVR && inViewer &&
-            stage === 'lobby' && !vrShare && !gridTriggerSuppress) {
-          scheduleGridOpen();
+        if (s.trigger && !triggerPrev[hand]) {
+          lastTriggerDownAt = Date.now();
+          if (inVR && inViewer && stage === 'lobby' && !vrShare &&
+              !gridTriggerSuppressHands[hand]) {
+            scheduleGridOpen();
+          }
         }
         triggerPrev[hand] = !!s.trigger;
       } else {
@@ -3438,12 +3484,10 @@
         if (session) { stickState[hand].x = 0; stickState[hand].y = 0; }
         stickClickPrev[hand] = false;
         triggerPrev[hand] = false;
+        /* Ojo: la supresión de esta mano NO se suelta por ausencia;
+           solo al verla presente con el gatillo liberado. */
       }
     });
-    if (gridTriggerSuppress &&
-        !triggerPrev.left && !triggerPrev.right) {
-      gridTriggerSuppress = false;
-    }
   }
   function updateStickView(deltaMs) {
     if (!inViewer || stage !== 'photo') return;
@@ -3733,9 +3777,7 @@
 
   function openStage(kind, id) {
     vrShare = null;
-    gridStickSuppress = true;   /* sticks heredados no mueven nada */
-    gridTriggerSuppress = true; /* gatillo heredado no abre nada */
-    gridNavHeld.dir = null;
+    armViewGuards(); /* sticks y gatillo heredados no actúan aquí */
     if (kind === 'photo') gridState = null;
     stage = kind;
     inViewer = true;
@@ -4208,7 +4250,7 @@
     }
     else if (stage === 'lobby' && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
-      openFocusedGrid();
+      if (!e.repeat) openFocusedGrid(); /* tecla mantenida no abre la foto */
     }
     else if (stage === 'lobby' && e.key === 'PageDown') { e.preventDefault(); scrollGridBy(2); }
     else if (stage === 'lobby' && e.key === 'PageUp') { e.preventDefault(); scrollGridBy(-2); }
@@ -4714,6 +4756,11 @@
     el.addEventListener('click', function (event) {
       if (!el.isConnected || isLeftMenuHand(event)) return;
       if (inVR && token.lastPress && Date.now() - token.lastPress < 1000) return;
+      /* v1.11: soltar el gatillo sobre una vista que no existía cuando
+         empezó la presión no elige nada ahí. Esa presión ya hizo lo
+         suyo (abrir el álbum); la foto bajo el láser espera una
+         presión nueva, ya dentro de los archivos del álbum. */
+      if (inVR && lastTriggerDownAt < viewBuiltAt) return;
       if (opts.onPress) opts.onPress();
       activateClickable(fn, event);
     });
@@ -4868,6 +4915,7 @@
      2D temporales. En VR: anterior/siguiente, favorito, volver al
      álbum, inicio y salir. Nada más: cada botón funciona. */
   function buildPanel() {
+    armViewGuards();
     clearContainer(menu);
     if (!inVR) {
       vrShare = null;
@@ -4963,6 +5011,7 @@
      aún vive solo en este dispositivo, se dice claro, sin enlace
      falso. */
   function openVRShare(kind, id) {
+    armViewGuards(); /* soltar el gatillo no elige un canal */
     vrShare = { kind: kind, id: id, msg: null };
     vrSharePrevPinned = menuPinned;
     menuPinned = true; /* el panel no se cae al soltar el gatillo */
@@ -5285,9 +5334,18 @@
        el láser no disparó a otra cosa. */
     [left, right].forEach(function (hand) {
       hand.addEventListener('triggerdown', function () {
+        lastTriggerDownAt = Date.now();
+        var handName = hand.id === 'leftHand' ? 'left' : 'right';
         if (inVR && inViewer && stage === 'lobby' && !vrShare &&
-            !gridTriggerSuppress && Date.now() - stickPollFoundAt >= 500) {
+            !gridTriggerSuppressHands[handName] &&
+            Date.now() - stickPollFoundAt >= 500) {
           scheduleGridOpen();
+        }
+      });
+      hand.addEventListener('triggerup', function () {
+        /* Respaldo sin lectura directa: soltar suelta la supresión */
+        if (Date.now() - stickPollFoundAt >= 500) {
+          gridTriggerSuppressHands[hand.id === 'leftHand' ? 'left' : 'right'] = false;
         }
       });
     });
@@ -6336,8 +6394,14 @@
      gatillo abre la enfocada. La pequeña espera deja que el clic
      del láser, si lo hubo, se registre primero. */
   function scheduleGridOpen() {
+    /* La apertura pertenece a la vista donde empezó la presión: si
+       esa presión ya cambió la vista (entró al álbum con el láser),
+       lo programado muere con la vista anterior y no abre lo
+       enfocado en la nueva (que sería la última foto vista). */
+    var scheduledGrid = gridState;
     setTimeout(function () {
       if (!inVR || !inViewer || stage !== 'lobby' || vrShare) return;
+      if (gridState !== scheduledGrid) return;
       if (Date.now() - lastSelectAt < 220) return;
       openFocusedGrid();
     }, 90);
@@ -6431,6 +6495,7 @@
     setRenderOrder(sub, 5);
   }
   function buildLobby() {
+    armViewGuards(); /* entrar a un álbum muestra archivos, sin presión heredada */
     if (!window.AFRAME) { gridState = null; return; }
     clearContainer(lobby);
     var exitItem = { text: inVR ? 'Salir de VR' : 'Salir del lobby', w: 0.88, accent: true, fn: exitToGallery };
@@ -6445,7 +6510,7 @@
           sub: list.length + (list.length === 1 ? ' foto 360' : ' fotos 360'),
           src: list.length ? list[0].thumb : null,
           active: a.id === lobbyAlbum,
-          onClick: function () { blip(); setCollection(a.id); lobbyView = 'album'; rebuildLobby(); }
+          onClick: function () { blip(); enterAlbum(a.id); }
         };
       });
     } else {
@@ -6533,7 +6598,7 @@
     dock.push(exitItem);
     buttonDock(lobby, dock, 0.42, DEPTH.dockZ);
     /* Sello de versión: confirma en los lentes que cargó esta base */
-    var seal = labelPlane('360cloud · v1.10 filas', 0.95, 0.075,
+    var seal = labelPlane('360cloud · v1.11 álbum', 0.95, 0.075,
       { w: 760, h: 60, size: 36, weight: 600, color: '#5f87a0', upper: true, spacing: 3, glow: false });
     seal.setAttribute('position', '0 0.13 ' + DEPTH.dockZ);
     lobby.appendChild(seal);
@@ -6548,7 +6613,7 @@
      salir de VR. Solo lee estado y usa las mismas funciones de la
      interfaz; no expone datos fuera de esta pestaña. */
   window.__360cloud = {
-    version: 'v1.10 filas',
+    version: 'v1.11 álbum',
     vrShareLabels: function (kind, id) {
       var info = shareInfo(kind, id);
       if (!info || !info.url) return [];
@@ -6604,8 +6669,12 @@
       var p = photoById(id || currentId);
       return p ? photoFileName(p) : null;
     },
+    enterAlbum: enterAlbum,
+    goBack: goBack,
+    selectPhoto: selectPhoto,
     state: function () {
       return { inVR: inVR, inViewer: inViewer, stage: stage, lobbyView: lobbyView,
+        lobbyAlbum: lobbyAlbum, currentId: currentId,
         justExitedVR: justExitedVR,
         backToVRVisible: !$('backToVRWrap').hidden,
         adminVisible: !admin.hidden, hudVisible: !hud.hidden,
