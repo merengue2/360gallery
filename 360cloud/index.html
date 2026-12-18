@@ -795,7 +795,7 @@
     body.view-list .card .name { font-size:15px; }
   }
 
-  /* ===== v1.9 compartir VR ===== */
+  /* ===== v1.8 compartir (plano) ===== */
   .main-head .spacer { flex:1; }
   #btnShareAlbum { align-self:center; }
   #btnShareAlbum[hidden] { display:none; }
@@ -823,7 +823,7 @@
   .share-code { margin-top:10px; font-size:13px; color:#7fa3b8; text-align:center; }
   .share-code b { color:#a5f0fb; letter-spacing:.08em; }
 
-  /* ===== v1.9 compartir VR: contactos frecuentes en Cuenta =====
+  /* ===== v1.10 filas: contactos frecuentes en Cuenta =====
      El QR vive solo en pantalla plana; dentro de los lentes se
      comparte por canales reales (correo, WhatsApp, copiar o dejar
      el popup listo al salir). Los contactos guardados aquí aparecen
@@ -859,6 +859,42 @@
     .share-link-row .btn { justify-content:center; min-height:50px; }
   }
 
+  /* ===== v1.10 filas: salida de VR operable, sin QR en lentes =====
+     A-Frame puede dejar la clase a-fullscreen con el canvas por
+     encima de todo (z-index altísimo): al salir de VR eso tapaba la
+     galería y el puntero de los Quest no alcanzaba ningún botón.
+     El canvas siempre va detrás de la interfaz plana; dentro de la
+     sesión inmersiva el DOM no se dibuja, así que no afecta a VR. */
+  a-scene { z-index:0; }
+  html.a-fullscreen .a-canvas, body.a-fullscreen .a-canvas,
+  .a-fullscreen .a-canvas { z-index:0 !important; }
+  #admin, .modal-back, .panel, #vrGate, #vrError, #toast { pointer-events:auto; }
+  #backToVRWrap {
+    position:fixed; z-index:66;
+    right:calc(16px + env(safe-area-inset-right, 0px));
+    bottom:calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    display:flex; align-items:stretch; gap:8px;
+  }
+  #backToVRWrap[hidden] { display:none; }
+  #btnBackToVR {
+    min-height:64px; padding:16px 28px; font-size:19px; border-radius:999px;
+  }
+  #btnBackToVRDismiss {
+    width:64px; min-height:64px; padding:0; justify-content:center; border-radius:50%;
+    font-size:20px;
+  }
+  .share-noqr {
+    margin:0 0 16px; padding:12px 14px; border-radius:14px; font-size:14.5px; line-height:1.55;
+    color:#d7f3fb; background:rgba(8,47,73,.55); border:1px solid rgba(103,232,249,.45);
+  }
+  .share-noqr[hidden] { display:none; }
+  @media (max-width:760px) {
+    body.touch-device #btnDownloadViewer { width:48px; padding:10px 0; overflow:hidden; text-align:center; flex:none; }
+    body.touch-device #btnDownloadViewer .download-label { display:none; }
+    #btnBackToVR { min-height:60px; padding:14px 22px; font-size:17px; }
+    #btnBackToVRDismiss { width:60px; min-height:60px; }
+  }
+
 </style>
 </head>
 <body>
@@ -891,7 +927,7 @@
             material="shader: flat; side: back; color: #00040a; transparent: true; opacity: 0"></a-sphere>
   <!-- Menú holográfico dentro de la foto: SOLO en VR (gatillo izquierdo).
        En pantalla plana nunca se construye: nada anclado a la esfera. -->
-  <a-entity id="menu" position="0 1.58 -3.4" visible="false"></a-entity>
+  <a-entity id="menu" position="0 1.58 -2.4" visible="false"></a-entity>
 
   <a-entity id="rig">
     <a-entity id="camera" camera="fov: 80"
@@ -929,7 +965,7 @@
 <div id="admin">
   <div class="admin-wrap">
     <header class="admin-head">
-      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">v1.9 compartir VR</span></div>
+      <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span><span class="chip">v1.10 filas</span></div>
       <div class="head-actions">
         <button id="btnUpload" class="btn primary" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
@@ -1052,6 +1088,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.3 10.8 6.9-4M8.3 13.2l6.9 4"/></svg>
         <span class="share-label">Compartir</span>
       </button>
+      <button id="btnDownloadViewer" class="btn" type="button" aria-label="Descargar una copia local de esta foto">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
+        <span class="download-label">Descargar</span>
+      </button>
       <button id="btnHomeViewer" class="btn" type="button">Inicio</button>
       <button id="btnFlatMode" class="btn" type="button" aria-pressed="false" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
@@ -1063,11 +1103,18 @@
   </div>
 </div>
 
+<!-- Tras salir de VR: regreso grande y alcanzable con el puntero de
+     los controles, sin depender de encontrar el menú. Se puede cerrar. -->
+<div id="backToVRWrap" hidden>
+  <button id="btnBackToVR" class="btn vr big" type="button">Volver a VR</button>
+  <button id="btnBackToVRDismiss" class="btn" type="button" aria-label="Cerrar aviso de volver a VR">✕</button>
+</div>
+
 <!-- Portada inmersiva: aparece solo si se detectan lentes VR -->
 <div id="vrGate" hidden>
   <div class="gate-card">
     <div class="wordmark"><span class="n360">360</span>cloud<span class="dot">.</span></div>
-    <div class="version-seal">v1.9 compartir VR</div>
+    <div class="version-seal">v1.10 filas</div>
     <p>Detectamos tus lentes VR. Entra al lobby holográfico y camina dentro de tus fotos 360, con tus álbumes flotando frente a ti.</p>
     <button id="btnGateVR" class="btn vr" type="button">Entrar en VR</button>
     <p class="frame-notice" data-frame-notice hidden>Estás viendo el prototipo dentro de un marco que bloquea el modo VR. Ábrelo desde su enlace directo en el navegador de tus lentes.</p>
@@ -1231,6 +1278,7 @@
   <div class="modal sheet share-sheet" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
     <h2 id="shareTitle">Compartir</h2>
     <p class="sheet-sub" id="shareSub"></p>
+    <p class="share-noqr" id="shareNoQr" hidden>Estás en tus lentes: aquí no va código QR, porque con el visor puesto no hay con qué escanearlo. Usa copiar, WhatsApp, correo o tus contactos.</p>
     <div class="share-qr-wrap" id="shareQrWrap">
       <div class="share-qr" id="shareQr" aria-label="Código QR del enlace"></div>
       <div class="share-qr-cap">Quien lo escanee entra directo, sin cuenta ni lentes.</div>
@@ -1266,11 +1314,11 @@
   <ul>
     <li><b>Administrar:</b> la portada muestra tus <b>Últimas fotos</b>, de la más reciente a la más antigua. Con <b>Subir fotos 360</b> se abre el popup para elegir archivos y álbum destino (o crear uno). En el botón de menú circular están <b>Mis álbumes</b> (administrador de carpetas, con buscador), <b>Cuenta</b>, <b>Configuración</b>, <b>Vista</b> y <b>Contacto</b>; en computadora también está el <b>Lobby holográfico</b>, como opción para ver tus álbumes flotando en pantalla —solo entras si tú lo eliges, nunca es un paso forzoso—. Marca favoritas, mueve, renombra o elimina fotos desde el menú de cada tarjeta.</li>
     <li><b>Visor:</b> toca una foto para entrar. En el teléfono la foto va limpia, sin menús: un toque muestra controles mínimos temporales (volver, anterior/siguiente, favorito y el toggle de modo) que se desvanecen solos. Hay dos modos: <b>Arrastrar</b> (desplazarte con el dedo) y <b>Ventana</b> (mover el teléfono para mirar alrededor, con el horizonte estable); el toggle cambia entre ambos sin perder la foto. En computadora la foto también va completa y limpia, sin barra fija ni menú dentro de la imagen: al entrar aparecen controles mínimos (salir, anterior/siguiente, favorito y el título) que se desvanecen solos a los pocos segundos, y un <b>clic</b> sobre la imagen los muestra u oculta cuando quieras, igual que la tecla <b>M</b>; la <b>rueda del ratón</b> acerca y aleja con límite, <b>← →</b> cambian de foto, <b>C</b> centra, <b>F</b> marca favorito y <b>Esc</b> (o «Salir del visor») regresa a donde estabas antes de abrir la foto: Últimas fotos, el álbum del que entraste o, solo si abriste la foto desde el lobby holográfico, ese lobby. Cada foto entra en vista previa y se afina sola a alta calidad —abajo verás «Cargando alta calidad…» mientras tanto—, también al llegar con anterior o siguiente; la anterior y la siguiente se precargan para que el cambio ya venga en alta calidad.</li>
-    <li><b>En VR</b> (botón «Ver en VR» en Meta Quest y otros lentes con WebXR): llegas al lobby con tus álbumes flotando —Últimas, Favoritos y cada álbum—. Apunta con el <b>láser derecho</b> (cian) o el <b>izquierdo</b> (naranja) y dispara el gatillo para elegir un álbum; dentro verás sus fotos y al disparar a una entras en ella. Si un álbum tiene muchas fotos, abajo están los botones de página.</li>
-    <li><b>Dentro de una foto</b> la vista va limpia, sin líneas láser, solo la imagen: mantén apretado el <b>gatillo izquierdo</b> para invocar el menú —anterior, siguiente, favorito, volver al álbum, inicio y salir de VR— y los láseres reaparecen para elegir con el derecho. Suelta el gatillo y el menú y los láseres desaparecen. Si prefieres no mantenerlo apretado, <b>A</b> en el control derecho o <b>X</b> en el izquierdo fija el menú; apriétalo otra vez para soltarlo. En el lobby y en el álbum los láseres se ven siempre.</li>
+    <li><b>En VR</b> (botón «Ver en VR» en Meta Quest y otros lentes con WebXR): llegas al lobby con tus álbumes flotando —Últimas, Favoritos y cada álbum—. Apunta con el <b>láser derecho</b> (cian) o el <b>izquierdo</b> (naranja) y dispara el gatillo para elegir un álbum; dentro verás sus fotos y al disparar a una entras en ella. Álbumes y fotos se ordenan como archivos en filas de 4: solo se ven 3 filas a la vez y las de los bordes se difuminan al desplazar, así que funciona igual con 4 álbumes que con 100. El <b>joystick izquierdo</b> mueve la selección (izquierda, derecha, arriba, abajo, como en una carpeta; manténlo para seguir avanzando), el <b>joystick derecho</b> desplaza las filas y el <b>gatillo</b> abre lo seleccionado; el láser sigue apuntando directo a lo que quieras. Una barra fina a la derecha y «Fila X de Y» te dicen dónde estás. Al salir de VR la página plana queda operable con el puntero de tus controles y aparece un botón grande <b>Volver a VR</b>.</li>
+    <li><b>Dentro de una foto</b> la vista va limpia, sin líneas láser, solo la imagen: mantén apretado el <b>gatillo izquierdo</b> para invocar el menú —anterior, siguiente, favorito, compartir, <b>Guardar en los lentes</b> (descarga una copia local a la carpeta Descargas del dispositivo; en computadora y teléfono es el botón <b>Descargar</b>), volver al álbum, inicio y salir de VR—, claramente por delante de la foto, sin traslaparse con las tarjetas del lobby, que viven más atrás y los láseres reaparecen para elegir con el derecho. Suelta el gatillo y el menú y los láseres desaparecen. Si prefieres no mantenerlo apretado, <b>A</b> en el control derecho o <b>X</b> en el izquierdo fija el menú; apriétalo otra vez para soltarlo. En el lobby y en el álbum los láseres se ven siempre.</li>
     <li><b>Volver atrás en VR:</b> aprieta el <b>grip</b> (botón lateral) de cualquier control, o <b>B</b> en el derecho / <b>Y</b> en el izquierdo. De la foto regresas a tu álbum y del álbum al inicio; en el inicio el grip no te expulsa: para salir está el botón «Salir de VR». Nunca quedas atrapado.</li>
     <li><b>Rotar y acercar la foto con los joysticks</b> (solo dentro de una foto): el <b>joystick derecho</b> hacia la izquierda o la derecha gira la foto solo en horizontal, con el horizonte siempre nivelado, imposible inclinarlo; hacia <b>arriba acerca</b> lo que estás mirando, como dar un paso hacia ello dentro de la esfera, y hacia <b>abajo aleja</b> hasta regresar a la vista normal (no se aleja más allá ni se deforma). El zoom tiene un tope suave y no inclina el horizonte; en diagonal puedes girar y acercar a la vez. El <b>joystick izquierdo</b> a los lados gira igual que el derecho, y hacia <b>arriba mira hacia arriba</b> y hacia <b>abajo mira hacia abajo</b>, como asentir con la cabeza: el horizonte se desplaza pero permanece horizontal, sin ladearse, estés mirando hacia donde estés (con un tope de ±60° para no dar la vuelta completa). En primera persona en ambos ejes: empujar a la derecha gira la vista hacia la derecha y empujar arriba la sube, y si empujas <b>ambos joysticks hacia el mismo lado</b>, gira más rápido que con uno solo a fondo. Empuja suave para moverte despacio y a fondo para ir más rápido. Si te pierdes, <b>aprieta el joystick</b> (clic, cualquiera de los dos) y la foto regresa a su orientación original, con el horizonte nivelado y el zoom normal. Al cambiar de foto, orientación y zoom también regresan solos a lo normal. En pantalla plana, la tecla <b>C</b> centra la foto y el zoom.</li>
-    <li><b>Compartir:</b> el botón <b>Compartir</b> está en los controles de la foto (computadora y teléfono), en el encabezado de cada álbum, en el menú de cada tarjeta y en Mis álbumes. Abre un popup con el <b>enlace directo</b> a esa foto o álbum, su <b>código QR</b>, copiar, WhatsApp, correo y, en el teléfono, la hoja de compartir del sistema. Quien abre el enlace entra directo a la foto o al álbum, sin pasar por la portada; al salir de una foto compartida regresas a Últimas fotos. El QR solo vive en pantalla plana, donde sí hay otra persona u otro dispositivo enfrente. En VR no hay QR —dentro de los lentes no habría con qué escanearlo—: <b>Compartir</b> en el menú de la foto (o en el álbum del lobby) abre un panel con canales reales sin quitarte el visor: <b>Compartir al salir</b> deja el enlace en cola y al salir de VR este popup aparece solo en la pantalla plana; <b>Enviarme el enlace por correo</b> usa el correo guardado en Cuenta; tus <b>contactos frecuentes</b> de Cuenta aparecen como botones «Enviar a…»; y también están WhatsApp, Correo y Copiar enlace. Se cierra con el botón Cerrar o con el grip. Hoy el prototipo prepara el mensaje o lo deja listo al salir; con la nube, 360cloud enviará directo sin salir de la foto. Las fotos de ejemplo se comparten de verdad; una foto subida en este dispositivo todavía vive solo aquí, y el popup te lo dice en vez de darte un enlace que no llevaría a ningún lado.</li>
+    <li><b>Compartir:</b> el botón <b>Compartir</b> está en los controles de la foto (computadora y teléfono), en el encabezado de cada álbum, en el menú de cada tarjeta y en Mis álbumes. Abre un popup con el <b>enlace directo</b> a esa foto o álbum, su <b>código QR</b>, copiar, WhatsApp, correo y, en el teléfono, la hoja de compartir del sistema. Quien abre el enlace entra directo a la foto o al álbum, sin pasar por la portada; al salir de una foto compartida regresas a Últimas fotos. El QR solo vive en computadora y teléfono de verdad, donde sí hay otra persona u otro dispositivo enfrente: si el compartir nació en VR o estás en el navegador de tus Quest, el popup posterior tampoco muestra QR, solo canales accionables (copiar, WhatsApp, correo y contactos). En VR no hay QR —dentro de los lentes no habría con qué escanearlo—: <b>Compartir</b> en el menú de la foto (o en el álbum del lobby) abre un panel con canales reales sin quitarte el visor: <b>Compartir al salir</b> deja el enlace en cola y al salir de VR el popup aparece solo, sin QR, con copiar, WhatsApp, correo y contactos; <b>Enviarme el enlace por correo</b> usa el correo guardado en Cuenta; tus <b>contactos frecuentes</b> de Cuenta aparecen como botones «Enviar a…»; y también están WhatsApp, Correo y Copiar enlace. Se cierra con el botón Cerrar o con el grip. Hoy el prototipo prepara el mensaje o lo deja listo al salir; con la nube, 360cloud enviará directo sin salir de la foto. Las fotos de ejemplo se comparten de verdad; una foto subida en este dispositivo todavía vive solo aquí, y el popup te lo dice en vez de darte un enlace que no llevaría a ningún lado.</li>
     <li><b>Sonido:</b> clics sutiles de interfaz al seleccionar; se silencian en Menú → Configuración.</li>
     <li>Próximamente, en un plan premium: moverte un poco <em>dentro</em> de la foto (Gaussian Splatting). Todavía no es una función actual.</li>
     <li>Es un prototipo: todo vive solo en esta pestaña, nada se sube a un servidor todavía.</li>
@@ -1380,7 +1428,22 @@
   var photoOrigin = 'gallery';    /* gallery | lobby */
   var vrShare = null;             /* {kind,id,msg} panel de canales abierto en VR (sin QR) */
   var vrSharePrevPinned = false;  /* menú fijado antes de compartir */
-  var pendingShareOnExit = null;  /* {kind,id} en cola: al salir de VR se abre el popup plano */
+  var pendingShareOnExit = null;  /* {kind,id} en cola: al salir de VR se abre el popup plano (sin QR) */
+  var vrDownloadMsg = null;       /* {id,msg} confirmación de «Guardar en los lentes» en el panel */
+  var justExitedVR = false;       /* acabas de salir: botón grande Volver a VR y controles fijos */
+  var lastExitHandledAt = 0;      /* salida de VR ya recuperada (exit-vr y end pueden llegar juntos) */
+  var exitGuardTimers = [];
+  /* v1.10 filas: álbumes/fotos como archivos. 4 por fila, 3 filas
+     visibles, bordes difuminados. gridState es la vista actual del
+     lobby; gridMemory recuerda foco y desplazamiento por vista. */
+  var gridState = null;
+  var gridMemory = {};
+  var gridStickSuppress = false;  /* sticks heredados al cambiar de vista: neutro primero */
+  var gridTriggerSuppress = false;
+  var gridNavHeld = { dir: null, nextAt: 0, repeats: 0 };
+  var triggerPrev = { left: false, right: false };
+  var lastGridPollAt = 0;
+  var lastGridOpenAt = 0;
   var leftTriggerHeld = false;    /* gatillo izquierdo apretado ahora */
   var galleryReturn = null;       /* foto de la galería al salir de ella */
   var soundOn = true;
@@ -1457,6 +1520,8 @@
     $('btnLobbyFlat').hidden = isTouchDevice() && !cap;
     $('menuSep').hidden = $('btnEnterVR').hidden && $('btnLobbyFlat').hidden;
     $('btnViewerVR').hidden = !cap || inVR;
+    $('btnViewerVR').textContent = justExitedVR ? 'Volver a VR' : 'Ver en VR';
+    if (typeof updateBackToVR === 'function') updateBackToVR();
   }
   function albumName(id) {
     for (var i = 0; i < albums.length; i++) if (albums[i].id === id) return albums[i].name;
@@ -1513,6 +1578,7 @@
     star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8Z"/></svg>',
     folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.3 10.8 6.9-4M8.3 13.2l6.9 4"/></svg>',
+    download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>',
     dots: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
     pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/></svg>',
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>'
@@ -1741,6 +1807,7 @@
 
   function buildCardMenu(el, p) {
     var html = '<button type="button" data-act="share">' + ICONS.share + 'Compartir</button>' +
+      '<button type="button" data-act="download">' + ICONS.download + 'Descargar copia local</button>' +
       '<div class="menu-label">Mover a álbum</div>';
     albums.forEach(function (a) {
       html += '<button type="button" data-move="' + esc(a.id) + '">' + ICONS.folder + esc(a.name) +
@@ -1762,6 +1829,10 @@
     el.querySelector('[data-act="share"]').addEventListener('click', function () {
       closeCardMenus();
       openSharePhoto(p);
+    });
+    el.querySelector('[data-act="download"]').addEventListener('click', function () {
+      closeCardMenus();
+      downloadPhoto(p, false);
     });
     el.querySelector('[data-act="rename"]').addEventListener('click', function () {
       closeCardMenus();
@@ -1976,7 +2047,8 @@
         added.push({
           id: 'p' + (++seq), name: file.name.replace(/\.[^.]+$/, ''), album: target,
           date: today, ts: now.getTime(), sizeMB: Math.max(0.1, file.size / 1048576),
-          fav: false, thumb: url, full: url, mine: true
+          fav: false, thumb: url, full: url, mine: true, fileType: file.type || '',
+            fileExt: (file.name.match(/\.([a-z0-9]+)$/i) || [])[1] || ''
         });
         if (--pending === 0) finishUpload(added, target, notWide, files.length - images.length);
       };
@@ -2200,6 +2272,107 @@
   }
   $('btnCloseCredits').addEventListener('click', function () { togglePanel(false); });
 
+  /* ================= Descarga local (v1.10) =================
+     «Guardar en los lentes» dentro de la foto y «Descargar» en
+     plano: baja el archivo de la foto a Descargas del dispositivo.
+     La copia se prepara en segundo plano al abrir el menú VR (el
+     archivo completo ya se está viendo, suele venir de caché) para
+     que el clic del gatillo dispare la descarga al instante, sin
+     perder la activación del usuario esperando la red. Si el
+     navegador de Quest bloquea la descarga directa, se abre el
+     archivo en una pestaña nueva con la instrucción de guardarlo
+     desde ahí: nunca un botón muerto. */
+  var downloadCache = { id: null, url: null, ready: false, failed: false, preparing: false };
+  function photoFileName(p) {
+    var base = String(p.name || 'foto-360')
+      .normalize ? String(p.name || 'foto-360').normalize('NFD').replace(/[\u0300-\u036f]/g, '') : String(p.name || 'foto-360');
+    base = base.replace(/[^a-zA-Z0-9 _-]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'foto-360';
+    var ext = (p.fileExt || '').toLowerCase();
+    if (!/^(jpe?g|png|webp)$/.test(ext)) {
+      ext = p.fileType === 'image/png' ? 'png' : p.fileType === 'image/webp' ? 'webp' : 'jpg';
+    }
+    return base + '-360cloud-360.' + ext;
+  }
+  function prepareDownload(p) {
+    if (!p) return;
+    if (downloadCache.id === p.id && (downloadCache.ready || downloadCache.preparing)) return;
+    if (downloadCache.url) { try { URL.revokeObjectURL(downloadCache.url); } catch (e) { /* nada */ } }
+    downloadCache = { id: p.id, url: null, ready: false, failed: false, preparing: true };
+    var cache = downloadCache;
+    fetch(p.full).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.blob();
+    }).then(function (blob) {
+      if (downloadCache !== cache) return;
+      cache.url = URL.createObjectURL(blob);
+      cache.ready = true;
+      cache.preparing = false;
+    }).catch(function () {
+      if (downloadCache !== cache) return;
+      cache.failed = true;
+      cache.preparing = false;
+    });
+  }
+  function triggerDownload(url, filename) {
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 400);
+  }
+  function setDownloadMsg(p, msg, inPanel) {
+    if (inPanel) {
+      vrDownloadMsg = { id: p.id, msg: msg };
+      if (inVR && stage === 'photo' && !vrShare) { buildPanel(); applyMenuVisibility(); }
+    } else {
+      showToast(msg, 6200);
+    }
+  }
+  function downloadPhoto(p, inPanel) {
+    if (!p) return;
+    var filename = photoFileName(p);
+    var where = inPanel ? 'tus Quest' : 'este dispositivo';
+    function started() {
+      blip(1180);
+      setDownloadMsg(p, '✓ Descarga iniciada: «' + filename + '» va a la carpeta Descargas de ' + where + '.', inPanel);
+    }
+    function fallbackTab() {
+      var w = null;
+      try { w = window.open(p.full, '_blank'); } catch (e) { w = null; }
+      blip(w ? 980 : 520);
+      setDownloadMsg(p, w
+        ? 'Se abrió la foto en una pestaña nueva: ahí usa el menú del navegador (⋮) → Descargar / Guardar imagen, y quedará en Descargas de ' + where + '.'
+        : 'El navegador bloqueó la descarga y la pestaña nueva. Sal de VR y usa «Descargar» en la foto plana para guardar tu copia.', inPanel);
+    }
+    if (downloadCache.id === p.id && downloadCache.ready && downloadCache.url) {
+      triggerDownload(downloadCache.url, filename);
+      started();
+      return;
+    }
+    if (downloadCache.id === p.id && downloadCache.failed) { fallbackTab(); return; }
+    if (inPanel) {
+      /* En VR no se espera a la red con el gatillo ya soltado: se
+         prepara y el siguiente toque descarga al instante. */
+      prepareDownload(p);
+      blip(760);
+      setDownloadMsg(p, 'Preparando tu copia local… toca «Guardar en los lentes» otra vez en unos segundos.', true);
+      return;
+    }
+    showToast('Preparando tu copia local de «' + p.name + '»…', 4200);
+    fetch(p.full).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.blob();
+    }).then(function (blob) {
+      var url = URL.createObjectURL(blob);
+      triggerDownload(url, filename);
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { /* nada */ } }, 60000);
+      started();
+    }).catch(function () { fallbackTab(); });
+  }
+
   /* ================= Compartir (v1.8 plano · v1.9 VR) =================
      Enlace directo a la foto o al álbum, con QR generado en el
      cliente (la librería corre local; el enlace no viaja a ningún
@@ -2279,8 +2452,10 @@
     pendingShareOnExit = null;
     setTimeout(function () {
       if (inVR) { pendingShareOnExit = q; return; } /* volvió a entrar: la cola espera */
-      openShare(q.kind, q.id);
-      showToast('Tu compartir de VR, listo aquí: enlace, QR, WhatsApp y correo sin teclear nada.', 5200);
+      /* Nació en VR y sigues con los lentes puestos viendo la
+         página plana: aquí tampoco sirve un QR. Solo canales. */
+      openShare(q.kind, q.id, { fromVR: true, noQr: true });
+      showToast('Tu compartir de VR, listo aquí: copiar, WhatsApp, correo o contactos, sin QR.', 5200);
     }, 450);
     return true;
   }
@@ -2413,11 +2588,24 @@
       return out;
     } catch (e) { return null; }
   }
-  function openShare(kind, id) {
+  function isQuestBrowser() {
+    return !!headsetName || /OculusBrowser|Quest/i.test(navigator.userAgent || '');
+  }
+  /* Regla v1.10: QR solo desde computadora/teléfono de verdad. Si
+     el compartir nació en VR o el navegador es de Quest (aunque ya
+     saliste de la sesión y ves la página plana con los lentes
+     puestos), el popup no muestra QR nunca. */
+  function shareShouldHideQR(opts) {
+    opts = opts || {};
+    return !!(opts.noQr || opts.fromVR || isQuestBrowser());
+  }
+  function openShare(kind, id, opts) {
     var info = shareInfo(kind, id);
     if (!info) return;
     if (inVR) { openVRShare(kind, id); return; }
     shareTarget = info;
+    var hideQr = shareShouldHideQR(opts);
+    shareTarget.noQr = hideQr;
     $('shareTitle').textContent = kind === 'photo' ? 'Compartir foto' : 'Compartir álbum';
     $('shareSub').textContent = info.url
       ? '“' + info.name + '” · quien abra el enlace entra directo, sin cuenta ni lentes.'
@@ -2440,7 +2628,9 @@
       }).join('');
       $('btnShareNative').hidden = !navigator.share;
       $('shareCode').innerHTML = 'Código corto: <b>' + esc(info.code) + '</b>';
-      var qr = qrDataURL(info.url, 352);
+      $('shareCode').hidden = hideQr;
+      $('shareNoQr').hidden = !hideQr;
+      var qr = hideQr ? null : qrDataURL(info.url, 352);
       if (qr) {
         $('shareQr').innerHTML = '<img src="' + qr + '" alt="Código QR del enlace de ' + esc(info.name) + '">';
         qrWrap.hidden = false;
@@ -2449,6 +2639,7 @@
       }
     } else {
       qrWrap.hidden = true;
+      $('shareNoQr').hidden = true;
     }
     openSheet('shareBack');
     blip(980);
@@ -2486,6 +2677,9 @@
   });
   $('btnShareViewer').addEventListener('click', function () {
     openSharePhoto(photoById(currentId));
+  });
+  $('btnDownloadViewer').addEventListener('click', function () {
+    downloadPhoto(photoById(currentId), false);
   });
   /* Enlace directo al abrir: #f=p103 entra a la foto, #a=viajes al
      álbum (también ?foto= / ?album=). Sin pasar por la portada;
@@ -2622,7 +2816,7 @@
     return { x: x0, y: y0 };
   }
   function emptyStickRead() {
-    return { found: false, x: 0, y: 0, click: false };
+    return { found: false, x: 0, y: 0, click: false, trigger: false };
   }
   function stickReadFromGamepad(gamepad) {
     if (!gamepad) return emptyStickRead();
@@ -2631,8 +2825,10 @@
     /* xr-standard: buttons[3] es el clic del joystick
        (0 gatillo, 1 grip, 2 touchpad, 3 joystick, 4 A/X, 5 B/Y). */
     var btn = gamepad.buttons && gamepad.buttons[3];
+    var trigger = gamepad.buttons && gamepad.buttons[0];
     return { found: true, x: picked.x, y: picked.y,
-             click: !!(btn && btn.pressed) };
+             click: !!(btn && btn.pressed),
+             trigger: !!(trigger && trigger.pressed) };
   }
   /* Lee ambos joysticks de una sesión XR (o de un objeto con la misma
      forma). Asigna por handedness; un control sin mano declarada
@@ -3173,10 +3369,16 @@
      mismo tope suave del joystick (1× a PHOTO_ZOOM_MAX, sin deformar
      ni alejarse más allá de la vista normal). */
   window.addEventListener('wheel', function (e) {
-    if (inVR || !inViewer || stage !== 'photo') return;
+    if (inVR || !inViewer) return;
     if (e.target && e.target.closest && e.target.closest('.panel, .modal-back')) return;
-    e.preventDefault();
     var delta = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? window.innerHeight : 1);
+    if (stage === 'lobby') {
+      e.preventDefault();
+      setGridScrollTarget((gridState ? gridState.targetScroll : 0) + delta * 0.004);
+      return;
+    }
+    if (stage !== 'photo') return;
+    e.preventDefault();
     var before = photoZoom;
     photoZoom = Math.max(1, Math.min(PHOTO_ZOOM_MAX, photoZoom * Math.exp(-delta * 0.0012)));
     if (Math.abs(photoZoom - before) > 0.00001) {
@@ -3222,14 +3424,26 @@
           centerFromStick();
         }
         stickClickPrev[hand] = s.click;
+        /* Gatillo en lobby/álbum: abre lo enfocado si el láser no
+           disparó a otra cosa (scheduleGridOpen lo comprueba). */
+        if (s.trigger && !triggerPrev[hand] && inVR && inViewer &&
+            stage === 'lobby' && !vrShare && !gridTriggerSuppress) {
+          scheduleGridOpen();
+        }
+        triggerPrev[hand] = !!s.trigger;
       } else {
         /* Con sesión viva y sin control de esta mano, nada debe
            quedarse girando con un valor viejo. Sin sesión, manda el
            respaldo por eventos y no se toca su estado. */
         if (session) { stickState[hand].x = 0; stickState[hand].y = 0; }
         stickClickPrev[hand] = false;
+        triggerPrev[hand] = false;
       }
     });
+    if (gridTriggerSuppress &&
+        !triggerPrev.left && !triggerPrev.right) {
+      gridTriggerSuppress = false;
+    }
   }
   function updateStickView(deltaMs) {
     if (!inViewer || stage !== 'photo') return;
@@ -3519,6 +3733,10 @@
 
   function openStage(kind, id) {
     vrShare = null;
+    gridStickSuppress = true;   /* sticks heredados no mueven nada */
+    gridTriggerSuppress = true; /* gatillo heredado no abre nada */
+    gridNavHeld.dir = null;
+    if (kind === 'photo') gridState = null;
     stage = kind;
     inViewer = true;
     admin.hidden = true;
@@ -3533,8 +3751,9 @@
       currentId = p.id;
       if (collectionPhotos(vrAlbum).indexOf(p) === -1) vrAlbum = p.album;
       lobbyAlbum = vrAlbum;
-      var list = contextList(p);
-      lobbyPage = Math.floor(Math.max(0, list.indexOf(p)) / 8);
+      if (vrDownloadMsg && vrDownloadMsg.id !== p.id) vrDownloadMsg = null;
+      syncGridMemoryForPhoto(p);
+      if (inVR || headsetName) prepareDownload(p);
       /* Brillo original: blanco y opacidad completa, sin velo */
       sky.setAttribute('material', 'color', '#ffffff');
       sky.setAttribute('material', 'opacity', '1');
@@ -3735,6 +3954,7 @@
        de menú: en plano no hay menú 3D que mostrar. */
     $('btnFavViewer').hidden = !isPhoto;
     $('btnShareViewer').hidden = !isPhoto;
+    $('btnDownloadViewer').hidden = !isPhoto;
     $('btnHomeViewer').hidden = isPhoto || lobbyView === 'home';
     $('btnFlatMode').hidden = !isPhoto || inVR || !touch ||
       !('DeviceOrientationEvent' in window);
@@ -3762,10 +3982,10 @@
     $('viewerHint').innerHTML =
       !isPhoto
         ? (lobbyView === 'home'
-            ? 'Elige un álbum flotante para ver sus fotos · <b>Esc</b> regresa a la galería'
-            : 'Toca una foto para entrar en ella · <b>Inicio</b> o <b>Esc</b> vuelve a los álbumes') +
+            ? 'Elige un álbum en filas · flechas mueven la selección · <b>Enter</b> abre · <b>Esc</b> regresa a la galería'
+            : 'Toca una foto para entrar · flechas mueven la selección · rueda desplaza filas · <b>Esc</b> vuelve a los álbumes') +
           (vrCapable()
-            ? '<span class="vr-line">En VR apunta con el láser <b>cian</b> (derecho) o <b>naranja</b> (izquierdo) y dispara para entrar · <b>grip</b> o <b>B/Y</b> = atrás</span>'
+            ? '<span class="vr-line">En VR: joystick <b>izquierdo</b> elige, <b>derecho</b> desplaza filas, <b>gatillo</b> abre lo seleccionado o apunta con el láser · <b>grip</b> o <b>B/Y</b> = atrás</span>'
             : '')
         : touch
           ? (flatMode === 'window'
@@ -3778,8 +3998,11 @@
   }
   function setContainerClickable(container, on) {
     container.querySelectorAll('.vr-click, .vr-off').forEach(function (el) {
-      el.classList.toggle('vr-click', on);
-      el.classList.toggle('vr-off', !on);
+      /* Filas difuminadas fuera de la ventana: nunca clicables,
+         aunque la vista en general esté activa. */
+      var locked = el.dataset && el.dataset.gridLocked === '1';
+      el.classList.toggle('vr-click', on && !locked);
+      el.classList.toggle('vr-off', !on || locked);
     });
   }
   /* El raycaster cachea su lista de objetos: se refresca al momento y otra
@@ -3830,7 +4053,9 @@
     env.setAttribute('visible', false);
     sky.setAttribute('visible', false);
     refreshRaycasters();
+    gridState = null;
     renderAdmin();
+    updateBackToVR();
     /* Regreso a la galería tal como estaba: si la vista, el filtro y
        la búsqueda son los mismos de cuando saliste, se restaura tu
        posición; si navegaste a otro álbum (lobby/VR), ese álbum abre
@@ -3846,7 +4071,16 @@
   }
   function exitToGallery() {
     blip(520);
-    if (inVR) { pendingExitToGallery = true; if (scene.exitVR) scene.exitVR(); }
+    if (inVR) {
+      pendingExitToGallery = true;
+      if (scene.exitVR) scene.exitVR();
+      setTimeout(function () {
+        if (pendingExitToGallery && !currentXRSession()) {
+          lastExitHandledAt = 0;
+          handleExitVR();
+        }
+      }, 1200);
+    }
     else closeViewer();
   }
   /* Atrás universal: grip / B / Y / Esc. Nunca te deja atrapado y
@@ -3939,8 +4173,9 @@
     if (id === currentId) return;
     vrShare = null;
     currentId = id;
-    var list = contextList(p);
-    lobbyPage = Math.floor(Math.max(0, list.indexOf(p)) / 8);
+    if (vrDownloadMsg && vrDownloadMsg.id !== id) vrDownloadMsg = null;
+    syncGridMemoryForPhoto(p);
+    if (inVR || headsetName) prepareDownload(p);
     updateNow();
     /* La orientación y el zoom regresan a lo normal justo cuando el
        fundido cambia la foto, no antes: la saliente no da un salto. */
@@ -3966,8 +4201,26 @@
     }
     else if (e.key === 'f' || e.key === 'F') { if (stage === 'photo') $('btnFavViewer').click(); }
     else if (e.key === 'c' || e.key === 'C') { if (stage === 'photo') { resetPhotoView(); if (!inVR) resetFlatView(); blip(880); } }
+    else if (stage === 'lobby' && e.key.indexOf('Arrow') === 0) {
+      e.preventDefault();
+      moveGridFocus(e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0,
+                    e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0);
+    }
+    else if (stage === 'lobby' && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      openFocusedGrid();
+    }
+    else if (stage === 'lobby' && e.key === 'PageDown') { e.preventDefault(); scrollGridBy(2); }
+    else if (stage === 'lobby' && e.key === 'PageUp') { e.preventDefault(); scrollGridBy(-2); }
+    else if (stage === 'lobby' && e.key === 'Home') { e.preventDefault(); setGridFocus(0, { center: true }); }
+    else if (stage === 'lobby' && e.key === 'End' && gridState) {
+      e.preventDefault(); setGridFocus(gridState.items.length - 1, { center: true });
+    }
     else if (e.key === 'ArrowRight') stepPhoto(1);
     else if (e.key === 'ArrowLeft') stepPhoto(-1);
+    else if ((e.key === 'd' || e.key === 'D') && stage === 'photo' && !inVR) {
+      downloadPhoto(photoById(currentId), false);
+    }
     else if (e.key === 'Escape') goBack();
   });
 
@@ -4469,6 +4722,105 @@
     el.addEventListener('object3dset', refreshRaycasters);
     return token;
   }
+  /* ===== Profundidad v1.10: tarjetas atrás, menús adelante =====
+     En inmersión el menú flotante se traslapaba con las imágenes
+     porque todo vivía casi a la misma distancia. Ahora hay capas
+     con separación real respecto al espectador: tarjetas de
+     álbumes/fotos en un arco a 4.9 m, título detrás a 5.5 m, y
+     dock/menú/paneles claramente adelante a ~2.4 m, con orden de
+     dibujo explícito (tarjetas 10, dock 35, botones 40). Al girar
+     la cabeza no se intersectan: entre capas hay ~2.5 m. */
+  var DEPTH = { cardRadius: 4.9, dockZ: -2.35, menuZ: -2.4, titleZ: -5.5 };
+  function setRenderOrder(root, order) {
+    if (!root) return;
+    function apply() {
+      if (!root.object3D) return;
+      root.object3D.traverse(function (obj) {
+        obj.renderOrder = order;
+        if (obj.material) obj.material.depthTest = true;
+      });
+    }
+    apply();
+    root.addEventListener('object3dset', apply);
+    setTimeout(apply, 0);
+    setTimeout(apply, 160);
+  }
+  /* Marco de selección (foco del joystick izquierdo): borde naranja
+     grueso con resplandor, centro transparente. */
+  function focusRingTexture(w, h) {
+    var key = 'focus|' + w + '|' + h;
+    if (texCache[key]) return texCache[key];
+    var W = 1024, H = Math.round(W * h / w);
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d');
+    roundRectPath(g, 14, 14, W - 28, H - 28, 54);
+    g.strokeStyle = 'rgba(251,146,60,.98)';
+    g.lineWidth = 13;
+    g.shadowColor = 'rgba(251,146,60,.9)';
+    g.shadowBlur = 26;
+    g.stroke();
+    g.shadowBlur = 0;
+    roundRectPath(g, 30, 30, W - 60, H - 60, 44);
+    g.strokeStyle = 'rgba(255,255,255,.75)';
+    g.lineWidth = 4;
+    g.stroke();
+    texCache[key] = c.toDataURL('image/png');
+    return texCache[key];
+  }
+
+  /* ===== Filas tipo archivos (v1.10): matemática pura =====
+     4 por fila, 3 filas visibles. La fila central manda; las de
+     los bordes se difuminan y las que salen se apagan del todo,
+     en vez de ver la lista completa. Escala a 100+ sin saturar:
+     solo se construye una ventana de filas alrededor del scroll.
+     Puro, para probarlo con listas simuladas largas sin tocar la
+     galería real. */
+  var GRID_COLS = 4, GRID_VISIBLE_ROWS = 3;
+  function gridRowCount(count) { return Math.max(1, Math.ceil((count || 0) / GRID_COLS)); }
+  function gridScrollRange(count) {
+    var rows = gridRowCount(count);
+    if (rows <= GRID_VISIBLE_ROWS) {
+      var centered = (rows - GRID_VISIBLE_ROWS) / 2;
+      return { min: centered, max: centered, rows: rows };
+    }
+    return { min: 0, max: rows - GRID_VISIBLE_ROWS, rows: rows };
+  }
+  function clampGridScroll(count, scroll) {
+    var r = gridScrollRange(count);
+    return Math.max(r.min, Math.min(r.max, scroll));
+  }
+  /* Difuminado por distancia a la fila central visible */
+  function gridDim(row, scroll) {
+    var dist = Math.abs(row - (scroll + 1));
+    /* Centro pleno, bordes difuminados y fuera de las 3 filas
+       nada: ni una cuarta fila fantasma. Al desplazar, la que
+       entra aparece difuminándose y la que sale se apaga. */
+    var dim = dist <= 1
+      ? 1 - Math.max(0, dist - 0.55) * 0.62
+      : 0.721 - (dist - 1) * 0.9;
+    return Math.max(0, Math.min(1, dim));
+  }
+  function gridMoveIndex(count, focus, dx, dy) {
+    if (!count) return 0;
+    var rows = gridRowCount(count);
+    var row = Math.floor(focus / GRID_COLS), col = focus % GRID_COLS;
+    col = Math.max(0, Math.min(GRID_COLS - 1, col + dx));
+    row = Math.max(0, Math.min(rows - 1, row + dy));
+    return Math.min(count - 1, row * GRID_COLS + col);
+  }
+  function gridLayoutFor(count, focus, scroll) {
+    var sc = clampGridScroll(count, scroll);
+    var rows = [];
+    for (var r = 0; r < gridRowCount(count); r++) {
+      var dim = gridDim(r, sc);
+      rows.push({ row: r, dim: Math.round(dim * 1000) / 1000, visible: dim > 0.03 });
+    }
+    return { count: count, rows: gridRowCount(count), focus: focus,
+      focusRow: Math.floor(focus / GRID_COLS), focusCol: focus % GRID_COLS,
+      scroll: sc, range: gridScrollRange(count),
+      visibleRows: rows.filter(function (x) { return x.visible; }) };
+  }
+
   /* Botón de vidrio redondeado: una sola textura de alta resolución
      con estados normal/apuntado, icono vectorial y transiciones
      suaves de escala y resplandor. La superficie clicable es el plano
@@ -4478,7 +4830,7 @@
     var group = document.createElement('a-entity');
     var accent = opts.accent ? '#fb923c' : '#22d3ee';
     var glow = glowPlane(Math.max(w, h) * 1.75, accent, opts.active ? 0.16 : 0);
-    glow.setAttribute('position', '0 0 -0.03');
+    glow.setAttribute('position', '0 0 -0.06');
     group.appendChild(glow);
     var face = el('a-plane', { width: w + BTN_PAD * 2, height: h + BTN_PAD * 2,
       material: { shader: 'flat', transparent: true, depthWrite: false,
@@ -4493,7 +4845,7 @@
         tweenOpacity(glow, 0.34, 240);
       };
       var hoverOut = function () {
-        tweenScale(group, 1, 240);
+        tweenScale(group, group._baseScale || 1, 240);
         face.setAttribute('material', 'src', normalSrc);
         tweenOpacity(glow, opts.active ? 0.16 : 0, 260);
       };
@@ -4504,7 +4856,8 @@
       registerClickable(face, onClick,
         { label: text, onEnter: hoverIn, onLeave: hoverOut, onPress: pressFlash });
     }
-    if (!reducedMotion) group.setAttribute('pop-in', { delay: opts.delay || 0 });
+    if (!reducedMotion && !opts.noPop) group.setAttribute('pop-in', { delay: opts.delay || 0 });
+    setRenderOrder(group, 40); /* menús y docks: capa delantera */
     return group;
   }
 
@@ -4530,53 +4883,68 @@
     var list = contextList(current);
     var idx = list.indexOf(current);
 
+    prepareDownload(current); /* copia local lista para el gatillo */
     var menuGlow = glowPlane(5.0, '#0e7490', 0.16);
-    menuGlow.setAttribute('position', '0 0 -0.10');
+    menuGlow.setAttribute('position', '0 0 -0.16');
     menu.appendChild(menuGlow);
-    var menuPanel = glassPanelPlane(3.95, 1.62);
-    menuPanel.setAttribute('position', '0 0 -0.06');
+    setRenderOrder(menuGlow, 25);
+    var menuPanel = glassPanelPlane(3.95, 1.98);
+    menuPanel.setAttribute('position', '0 0 -0.12');
     menu.appendChild(menuPanel);
+    setRenderOrder(menuPanel, 30);
     var title = labelPlane(current.name, 3.6, 0.24, { w: 1500, h: 120, size: 64, weight: 800,
       color: '#ffffff', font: '"Orbitron", "Rajdhani", sans-serif', upper: true, spacing: 2, glowBlur: 6 });
-    title.setAttribute('position', '0 0.58 0');
+    title.setAttribute('position', '0 0.76 0');
     menu.appendChild(title);
+    setRenderOrder(title, 38);
     var sub = labelPlane(collectionName(vrAlbum) + (list.length > 1 ? ' · foto ' + (idx + 1) + ' de ' + list.length : ''),
       3.0, 0.16, { w: 1300, h: 80, size: 46, weight: 650, color: '#8fd8ea' });
-    sub.setAttribute('position', '0 0.36 0');
+    sub.setAttribute('position', '0 0.54 0');
     menu.appendChild(sub);
+    setRenderOrder(sub, 38);
 
     var rows = [];
     var row1 = [];
     if (list.length > 1) {
-      row1.push({ text: '‹ Anterior', w: 0.84, fn: function () { stepPhoto(-1); } });
-      row1.push({ text: 'Siguiente ›', w: 0.90, fn: function () { stepPhoto(1); } });
+      row1.push({ text: '‹ Anterior', w: 0.78, fn: function () { stepPhoto(-1); } });
+      row1.push({ text: 'Siguiente ›', w: 0.84, fn: function () { stepPhoto(1); } });
     }
-    row1.push({ text: current.fav ? '★ Favorita' : '☆ Favorito', w: 0.88, accent: true,
+    row1.push({ text: current.fav ? '★ Favorita' : '☆ Favorito', w: 0.82, accent: true,
       active: current.fav, fn: function () { $('btnFavViewer').click(); } });
-    row1.push({ text: 'Compartir', w: 0.96,
+    row1.push({ text: 'Compartir', w: 0.90,
       fn: function () { openVRShare('photo', current.id); } });
     rows.push(row1);
     rows.push([
-      { text: 'Volver al álbum', w: 1.18, active: true, fn: goBack },
-      { text: '⌂ Inicio', w: 0.82, fn: function () { blip(); openStage('lobby', 'home'); } },
+      { text: 'Guardar en los lentes', w: 1.46, accent: true,
+        fn: function () { downloadPhoto(current, true); } },
+      { text: 'Volver al álbum', w: 1.08, active: true, fn: goBack },
+      { text: '⌂ Inicio', w: 0.72, fn: function () { blip(); openStage('lobby', 'home'); } }
+    ]);
+    rows.push([
       { text: inVR ? 'Salir de VR' : 'Salir del visor', w: 1.04, accent: true, fn: exitToGallery }
     ]);
+    var rowY = [0.20, -0.20, -0.60];
     rows.forEach(function (items, r) {
       var total = items.reduce(function (sum, it) { return sum + it.w + 0.08; }, -0.08);
-      var x = -total / 2, y = r === 0 ? 0.02 : -0.42;
+      var x = -total / 2, y = rowY[r];
       items.forEach(function (it, i) {
         var btn = panelButton(it.text, it.w, 0.26,
           { size: 44, accent: !!it.accent, active: !!it.active, delay: i * 40 }, it.fn);
-        btn.setAttribute('position', (x + it.w / 2).toFixed(3) + ' ' + y + ' 0.01');
+        btn.setAttribute('position', (x + it.w / 2).toFixed(3) + ' ' + y + ' 0.04');
         x += it.w + 0.08;
         menu.appendChild(btn);
       });
     });
-    /* Recordatorio de los joysticks, para probarlos sin salir de la foto */
-    var stickHint = labelPlane('Derecho: gira + zoom · izquierdo: gira y mira arriba/abajo · clic: centrar',
-      3.6, 0.11, { w: 1800, h: 66, size: 40, weight: 650, color: '#7fa3b8' });
-    stickHint.setAttribute('position', '0 -0.69 0');
+    /* Confirmación de descarga si la hubo; si no, recordatorio de
+       los joysticks para probarlos sin salir de la foto. */
+    var dlMsg = vrDownloadMsg && vrDownloadMsg.id === current.id ? vrDownloadMsg.msg : null;
+    var stickHint = labelPlane(dlMsg ||
+        'Derecho: gira + zoom · izquierdo: gira y mira arriba/abajo · clic: centrar',
+      3.7, 0.12, { w: 1900, h: 70, size: 40, weight: 650,
+        color: dlMsg ? '#a5f3fc' : '#7fa3b8' });
+    stickHint.setAttribute('position', '0 -0.88 0.02');
     menu.appendChild(stickHint);
+    setRenderOrder(stickHint, 38);
 
     applyMenuVisibility();
   }
@@ -4599,6 +4967,10 @@
     vrSharePrevPinned = menuPinned;
     menuPinned = true; /* el panel no se cae al soltar el gatillo */
     menuVisible = true;
+    /* Panel adelante, tarjetas atrás y sin clic mientras tanto:
+       el láser solo puede elegir canales, no disparar a una foto
+       que se ve detrás del panel. */
+    if (stage === 'lobby') setContainerClickable(lobby, false);
     blip(980);
     clearContainer(menu);
     buildVRSharePanel();
@@ -4618,6 +4990,7 @@
       clearContainer(menu);
       menu.setAttribute('visible', false);
       setContainerClickable(menu, false);
+      setContainerClickable(lobby, true); /* respeta filas difuminadas */
       refreshRaycasters();
       updateLasers();
     }
@@ -4636,11 +5009,13 @@
     var panelH = 0.62 + bodyH + footH;
     var top = panelH / 2;
     var glow = glowPlane(Math.max(4.2, panelH + 1.4), '#0e7490', 0.16);
-    glow.setAttribute('position', '0 0 -0.10');
+    glow.setAttribute('position', '0 0 -0.16');
     menu.appendChild(glow);
+    setRenderOrder(glow, 25);
     var panel = glassPanelPlane(3.05, panelH);
-    panel.setAttribute('position', '0 0 -0.06');
+    panel.setAttribute('position', '0 0 -0.12');
     menu.appendChild(panel);
+    setRenderOrder(panel, 30);
     var title = labelPlane('Compartir', 2.2, 0.22, { w: 1200, h: 112, size: 66, weight: 800,
       color: '#ffffff', font: '"Orbitron", "Rajdhani", sans-serif', upper: true, spacing: 3, glowBlur: 6 });
     title.setAttribute('position', '0 ' + (top - 0.20).toFixed(3) + ' 0');
@@ -4657,7 +5032,7 @@
         items.forEach(function (it, i) {
           var btn = panelButton(it.text, it.w, rowH,
             { size: 42, accent: !!it.accent, active: !!it.active, delay: (r * 2 + i) * 35 }, it.fn);
-          btn.setAttribute('position', (x + it.w / 2).toFixed(3) + ' ' + y.toFixed(3) + ' 0.01');
+          btn.setAttribute('position', (x + it.w / 2).toFixed(3) + ' ' + y.toFixed(3) + ' 0.04');
           x += it.w + 0.08;
           menu.appendChild(btn);
         });
@@ -4689,7 +5064,7 @@
         menu.appendChild(el);
       });
       var closeBtn = panelButton('Cerrar', 0.92, 0.26, { size: 44, accent: true }, closeVRShare);
-      closeBtn.setAttribute('position', '0 ' + (-top + 0.24).toFixed(3) + ' 0.01');
+      closeBtn.setAttribute('position', '0 ' + (-top + 0.24).toFixed(3) + ' 0.04');
       menu.appendChild(closeBtn);
     }
   }
@@ -4712,15 +5087,19 @@
 
   function fitMenu() { fitStage(); }
   function fitStage() {
+    /* Profundidad v1.10: menú adelante (2.4 m, escala 0.8 para que
+       se lea igual pero viva claramente frente a ti), tarjetas
+       atrás en su arco de 4.9 m dentro del lobby. */
+    menu.setAttribute('position', '0 1.58 ' + DEPTH.menuZ);
     if (inVR) {
-      menu.setAttribute('scale', '1 1 1');
+      menu.setAttribute('scale', '0.8 0.8 0.8');
       lobby.setAttribute('position', '0 0 0');
       return;
     }
     var aspect = window.innerWidth / Math.max(1, window.innerHeight);
-    var s = aspect >= 1.15 ? 1 : (aspect >= 0.8 ? 0.85 : 0.62);
+    var s = (aspect >= 1.15 ? 1 : (aspect >= 0.8 ? 0.85 : 0.62)) * 0.8;
     menu.setAttribute('scale', s + ' ' + s + ' ' + s);
-    var back = aspect >= 1.15 ? 0 : (aspect >= 0.8 ? -1.5 : -3.1);
+    var back = aspect >= 1.15 ? 0 : (aspect >= 0.8 ? -0.9 : -2.4);
     lobby.setAttribute('position', '0 0 ' + back);
   }
   window.addEventListener('resize', fitStage);
@@ -4733,6 +5112,140 @@
     suppressClick = Math.hypot(e.clientX - downX, e.clientY - downY) > 9;
     if (suppressClick) setTimeout(function () { suppressClick = false; }, 120);
   }, true);
+
+  /* ===== Salida de VR blindada (v1.10) =====
+     Reporte de Juan: al salir de VR la página quedó como en
+     computadora/teléfono pero sin responder a los controles de
+     los Quest; tuvo que reiniciar. Causas probables que esto
+     desarma todas a la vez:
+     - A-Frame deja la clase a-fullscreen y el canvas con z-index
+       altísimo tapando galería y HUD: el puntero cae en el canvas
+       y ningún botón recibe el clic. Se quita la clase, el canvas
+       va a z-index 0 (y el CSS lo refuerza siempre).
+     - Controles de la foto desvanecidos en pantalla plana de
+       Quest: quedan fijos y visibles tras salir.
+     - Capas abiertas (menú, hojas, panel) bloqueando el puntero.
+     - Estado VR a medias (inVR, láseres, sticks, sesión muerta).
+     Al terminar: página plana 100% operable con el puntero de los
+     controles y botón grande «Volver a VR». Un guardián revisa
+     a los 0.4/1.4/3.2 s y si algo quedó intermedio, lo recupera
+     solo a galería plana funcional. Nunca sin control. */
+  function updateBackToVR() {
+    var wrap = $('backToVRWrap');
+    if (!wrap) return;
+    wrap.hidden = !(justExitedVR && !inVR && (vrCapable() || headsetName));
+  }
+  function clearFullscreenTraps() {
+    document.documentElement.classList.remove('a-fullscreen');
+    document.body.classList.remove('a-fullscreen', 'cursor-hidden', 'dragging-photo');
+    if (scene.classList) scene.classList.remove('a-fullscreen');
+    if (scene.canvas) {
+      scene.canvas.style.zIndex = '0';
+      scene.canvas.style.pointerEvents = 'auto';
+    }
+    if (scene.removeState) {
+      try { scene.removeState('vr-mode'); } catch (e) { /* nada */ }
+    }
+  }
+  function guardianFlatCheck() {
+    if (inVR || currentXRSession()) return;
+    clearFullscreenTraps();
+    if (admin.hidden && hud.hidden) {
+      /* Estado intermedio sin nada operable: galería plana ya */
+      inViewer = false;
+      gridState = null;
+      admin.hidden = false;
+      document.body.classList.remove('in-viewer', 'photo-flat');
+      renderAdmin();
+    }
+    if (inViewer && stage === 'photo' && headsetName &&
+        hud.classList.contains('controls-hidden')) {
+      controlsSuppressed = false;
+      controlsPinned = true;
+      if (controlsTimer) clearTimeout(controlsTimer);
+      hud.classList.remove('controls-hidden', 'hint-hidden');
+    }
+    if (inViewer && scene.resize && scene.canvas && !scene.canvas.clientWidth) {
+      try { scene.resize(); } catch (e) { /* nada */ }
+    }
+    updateBackToVR();
+    updateVRButtons();
+  }
+  function handleExitVR() {
+    var now = Date.now();
+    if (now - lastExitHandledAt < 900) { guardianFlatCheck(); return; }
+    lastExitHandledAt = now;
+    inVR = false;
+    justExitedVR = true;
+    vrRequestPending = false;
+    vrShare = null;
+    leftTriggerHeld = false;
+    menuVisible = false;
+    menuPinned = false;
+    clearStickState();
+    stickSuppress.left = stickSuppress.right = false;
+    stickClickPrev.left = stickClickPrev.right = false;
+    triggerPrev.left = triggerPrev.right = false;
+    gridNavHeld.dir = null;
+    scene.xrSession = undefined;
+    clearFullscreenTraps();
+    /* Ninguna capa invisible o abierta bloqueando el puntero */
+    setMainMenu(false);
+    closeCardMenus();
+    togglePanel(false);
+    ['uploadBack', 'accountBack', 'configBack', 'viewBack', 'contactBack', 'modalBack']
+      .forEach(function (id) { $(id).hidden = true; });
+    $('vrGate').hidden = true;
+    fitStage();
+    if (pendingExitToGallery) {
+      pendingExitToGallery = false;
+      closeViewer();
+    } else if (inViewer) {
+      if (stage === 'photo') {
+        controlsSuppressed = false;
+        controlsPinned = !!headsetName; /* en Quest quedan a la vista */
+        hintArmed = true;
+      }
+      resetFlatView();
+      resetPointers();
+      if (stage === 'photo') { clearContainer(lobby); buildPanel(); }
+      else { clearContainer(menu); buildLobby(); }
+      applyStage();
+      if (stage === 'photo' && headsetName) {
+        if (controlsTimer) clearTimeout(controlsTimer);
+        hud.classList.remove('controls-hidden', 'hint-hidden');
+      }
+    }
+    updateLasers(); /* láseres y entidades VR apagados en plano */
+    refreshRaycasters();
+    if (scene.resize) { try { scene.resize(); } catch (e) { /* nada */ } }
+    updateBackToVR();
+    updateVRButtons();
+    updateDiag();
+    checkXRSupport();
+    var hadQueuedShare = !!pendingShareOnExit;
+    flushShareOnExit(); /* popup sin QR: nació en VR */
+    if (!hadQueuedShare) {
+      showToast('Saliste de VR. La página sigue operable con el puntero de tus controles; «Volver a VR» está abajo a la derecha.', 5600);
+    }
+    setTimeout(function () {
+      var btn = $('btnBackToVR');
+      if (btn && !$('backToVRWrap').hidden && btn.focus) {
+        try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }
+      }
+    }, 120);
+    exitGuardTimers.forEach(clearTimeout);
+    exitGuardTimers = [400, 1400, 3200].map(function (ms) {
+      return setTimeout(function () {
+        if (inVR && !currentXRSession()) {
+          lastExitHandledAt = 0;
+          handleExitVR();
+        } else {
+          guardianFlatCheck();
+        }
+      }, ms);
+    });
+  }
 
   /* ================= VR: gatillo izquierdo = panel, derecho = láser ================= */
   function wireVR() {
@@ -4767,6 +5280,17 @@
       leftTriggerHeld = false;
       if (inVR && stage === 'photo' && !menuPinned) setMenu(false);
     });
+    /* Respaldo por evento del gatillo en el lobby, por si la lectura
+       directa no expone el botón: misma regla, abre lo enfocado si
+       el láser no disparó a otra cosa. */
+    [left, right].forEach(function (hand) {
+      hand.addEventListener('triggerdown', function () {
+        if (inVR && inViewer && stage === 'lobby' && !vrShare &&
+            !gridTriggerSuppress && Date.now() - stickPollFoundAt >= 500) {
+          scheduleGridOpen();
+        }
+      });
+    });
     /* Atrás con grip (lateral) o B/Y, en cualquier control */
     [left, right].forEach(function (hand) {
       hand.addEventListener('gripdown', function () { if (inVR) goBack(); });
@@ -4792,8 +5316,10 @@
        ella manda y el evento no pisa su estado. */
     function onStickEvent(hand, x, y) {
       if (Date.now() - stickPollFoundAt < 500) return; /* manda la lectura directa */
-      if (!inViewer || stage !== 'photo') return;
-      if (stickSuppress[hand]) return;
+      if (!inViewer) return;
+      if (stage === 'photo' && stickSuppress[hand]) return;
+      /* En foto: giro/zoom. En lobby: selección y scroll de filas.
+         Ambos leen stickState en el tick. */
       stickState[hand].x = x;
       stickState[hand].y = y;
     }
@@ -4839,6 +5365,10 @@
     }
     scene.addEventListener('enter-vr', function () {
       inVR = true;
+      justExitedVR = false;
+      exitGuardTimers.forEach(clearTimeout);
+      exitGuardTimers = [];
+      updateBackToVR();
       /* La rotación plana no debe desplazar la vista en los lentes */
       var camEl = $('camera');
       if (camEl && camEl.object3D) camEl.object3D.rotation.set(0, 0, 0);
@@ -4854,26 +5384,7 @@
       setTimeout(refreshRaycasters, 900);
     });
     scene.addEventListener('exit-vr', function () {
-      inVR = false;
-      vrShare = null; /* el panel de canales es solo de la inmersión */
-      clearStickState();
-      stickSuppress.left = stickSuppress.right = false;
-      stickClickPrev.left = stickClickPrev.right = false;
-      scene.xrSession = undefined;
-      fitStage();
-      if (pendingExitToGallery) {
-        pendingExitToGallery = false;
-        closeViewer();
-      } else if (inViewer) {
-        if (stage === 'photo') { menuVisible = false; menuPinned = false; controlsSuppressed = false; controlsPinned = false; hintArmed = true; }
-        resetFlatView();
-        rebuildCurrentView();
-      }
-      /* «Compartir al salir» (v1.9): si el enlace quedó en cola
-         dentro de los lentes, el popup plano aparece solo ahora,
-         en la pantalla que ya se está viendo sin visor. */
-      flushShareOnExit();
-      updateDiag();
+      handleExitVR();
     });
   }
 
@@ -5075,6 +5586,14 @@
     }
     scene.xrSession = session;
     if (scene.exitVRBound) session.addEventListener('end', scene.exitVRBound);
+    /* Si la sesión termina desde el sistema de los Quest y exit-vr
+       no llegara, la recuperación plana corre igual. */
+    session.addEventListener('end', function () {
+      setTimeout(function () {
+        if (inVR) { lastExitHandledAt = 0; handleExitVR(); }
+        else guardianFlatCheck();
+      }, 60);
+    });
     return renderer.xr.setSession(session).then(function () {
       try {
         var rendererData = scene.getAttribute && scene.getAttribute('renderer');
@@ -5165,6 +5684,14 @@
       showVRError(err);
     });
   }
+  $('btnBackToVR').addEventListener('click', function () {
+    enterImmersion(inViewer ? stage : 'lobby');
+  });
+  $('btnBackToVRDismiss').addEventListener('click', function () {
+    justExitedVR = false;
+    updateBackToVR();
+    updateVRButtons();
+  });
   $('btnEnterVR').addEventListener('click', function () { enterImmersion('lobby'); });
   $('btnViewerVR').addEventListener('click', function () { enterImmersion(stage); });
   $('btnGateVR').addEventListener('click', function () { gateDismissed = true; enterImmersion('lobby'); });
@@ -5217,6 +5744,7 @@
         pumpTickJobs();
         enforceLasers();            /* láseres ocultos en foto sin menú */
         pollXRSticks();             /* joysticks: lectura directa XR */
+        updateGridNav(delta);       /* filas del lobby: foco y scroll */
         updateStickView(delta); /* y giro/zoom de la foto si toca */
         updateFlatView(delta);  /* arrastre/ventana en pantalla plana */
       }
@@ -5248,10 +5776,11 @@
         if (this.done) return;
         var t = (performance.now() - this.start) / this.data.dur;
         if (t < 0) return;
-        if (t >= 1) { this.el.object3D.scale.set(1, 1, 1); this.done = true; return; }
+        var base = this.el._baseScale || 1;
+        if (t >= 1) { this.el.object3D.scale.set(base, base, base); this.done = true; return; }
         var c = 1.70158, u = t - 1;
         var ease = 1 + (c + 1) * u * u * u + c * u * u; /* easeOutBack */
-        var sc = 0.55 + 0.45 * ease;
+        var sc = (0.55 + 0.45 * ease) * base;
         this.el.object3D.scale.set(sc, sc, sc);
       }
     });
@@ -5511,45 +6040,58 @@
     var group = document.createElement('a-entity');
     group.setAttribute('position', opts.position);
     group.setAttribute('rotation', '0 ' + opts.rotY + ' 0');
+    group._baseScale = opts.baseScale || 1;
     var glow = glowPlane(Math.max(opts.w, opts.h) * 1.85, opts.active ? '#fb923c' : '#22d3ee',
       opts.active ? 0.26 : 0.11);
-    glow.setAttribute('position', '0 0 -0.04');
+    glow.setAttribute('position', '0 0 -0.09');
     group.appendChild(glow);
-    var backing = el('a-plane', { width: opts.w + 0.02, height: opts.h + 0.02, position: '0 0 -0.004',
+    var backing = el('a-plane', { width: opts.w + 0.02, height: opts.h + 0.02, position: '0 0 -0.03',
       material: { shader: 'flat', color: '#07304a', transparent: true, opacity: 0.92 } }, group);
     var img = el('a-plane', { width: opts.w + 0.02, height: opts.h + 0.02,
-      material: opts.src ? { shader: 'flat', src: opts.src, color: '#ffffff' }
+      material: opts.src ? { shader: 'flat', src: opts.src, color: '#ffffff', transparent: true, opacity: 1 }
                          : { shader: 'flat', color: '#07304a', transparent: true, opacity: 0.92 } }, group);
-    var overlay = el('a-plane', { width: opts.w + 0.08, height: opts.h + 0.08, position: '0 0 0.012',
+    var overlay = el('a-plane', { width: opts.w + 0.08, height: opts.h + 0.08, position: '0 0 0.03',
       material: { shader: 'flat', transparent: true, depthWrite: false,
         src: cardOverlayTexture(opts, 'normal') } }, group);
+    /* Anillo de foco del joystick: solo en la tarjeta seleccionada */
+    var ring = el('a-plane', { width: opts.w + 0.17, height: opts.h + 0.17, position: '0 0 0.055',
+      visible: !!opts.focused,
+      material: { shader: 'flat', transparent: true, depthWrite: false,
+        src: focusRingTexture(opts.w + 0.17, opts.h + 0.17) } }, group);
     /* Plano de impacto un poco más grande que la tarjeta: superficie
        VISIBLE tipo cristal (tinte cian leve), como siempre. Al
        apuntarla se tiñe naranja suave y al disparar destella. */
     var hit = el('a-plane', { width: opts.w + 0.1, height: opts.h + 0.16,
-      position: '0 0 0.02',
+      position: '0 0 0.07',
       material: { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.04, depthWrite: false } }, group);
     var hoverSrc = cardOverlayTexture(opts, 'hover');
     var normalSrc = cardOverlayTexture(opts, 'normal');
+    group._cardParts = { glow: glow, backing: backing, img: img, overlay: overlay,
+      ring: ring, hit: hit, opts: opts, hoverSrc: hoverSrc, normalSrc: normalSrc };
     var hoverIn = function () {
-      tweenScale(group, 1.035, 230);
+      if (opts.onHover) opts.onHover();
+      tweenScale(group, (group._baseScale || 1) * 1.035, 230);
       overlay.setAttribute('material', 'src', hoverSrc);
       hit.setAttribute('material', { shader: 'flat', color: '#fb923c', transparent: true, opacity: 0.13, depthWrite: false });
       glow.setAttribute('material', 'color', '#fb923c');
-      tweenOpacity(glow, 0.42, 250);
+      tweenOpacity(glow, 0.42 * (group._dim == null ? 1 : group._dim), 250);
     };
     var hoverOut = function () {
-      tweenScale(group, 1, 260);
-      overlay.setAttribute('material', 'src', normalSrc);
-      hit.setAttribute('material', { shader: 'flat', color: '#22d3ee', transparent: true, opacity: 0.04, depthWrite: false });
-      glow.setAttribute('material', 'color', opts.active ? '#fb923c' : '#22d3ee');
-      tweenOpacity(glow, opts.active ? 0.26 : 0.11, 280);
+      tweenScale(group, group._baseScale || 1, 260);
+      if (!group._focused) overlay.setAttribute('material', 'src', normalSrc);
+      hit.setAttribute('material', { shader: 'flat', color: '#22d3ee', transparent: true,
+        opacity: group._focused ? 0.10 : 0.04, depthWrite: false });
+      glow.setAttribute('material', 'color', opts.active || group._focused ? '#fb923c' : '#22d3ee');
+      tweenOpacity(glow, (opts.active || group._focused ? 0.30 : 0.11) *
+        (group._dim == null ? 1 : group._dim), 280);
     };
     var pressFlash = function () {
       hit.setAttribute('material', { shader: 'flat', color: '#ffffff', transparent: true, opacity: 0.38, depthWrite: false });
       setMeshOpacity(glow, 0.7);
       tweenOpacity(glow, 0.42, 400);
     };
+    group._hoverIn = hoverIn;
+    group._hoverOut = hoverOut;
     /* Todas las superficies de la tarjeta comparten el mismo registro
        y token que los botones: plano de impacto, marco, imagen y
        fondo. Toque el rayo la que toque, entra. */
@@ -5559,31 +6101,306 @@
       registerClickable(surface, opts.onClick,
         { label: opts.label, token: token, onEnter: hoverIn, onLeave: hoverOut, onPress: pressFlash });
     });
-    group.setAttribute('holo-float', { phase: opts.phase || 0, amp: 0.028 });
-    if (!reducedMotion) group.setAttribute('pop-in', { delay: opts.delay || 0 });
+    group.setAttribute('holo-float', { phase: opts.phase || 0, amp: 0.014 });
+    if (!reducedMotion && !opts.noPop) group.setAttribute('pop-in', { delay: opts.delay || 0 });
+    setRenderOrder(group, 10); /* tarjetas: capa trasera */
     return group;
+  }
+  /* Difuminado de una fila: opacidad, escala leve y clicable o no.
+     Las filas fuera de la ventana se apagan y dejan de recibir el
+     láser (gridLocked), para que nunca se dispare a lo invisible. */
+  function setCardDim(card, dim, focused) {
+    var parts = card._cardParts;
+    if (!parts) return;
+    card._dim = dim;
+    card._focused = !!focused;
+    var visible = dim > 0.03;
+    card.setAttribute('visible', visible);
+    setMeshOpacity(parts.img, 0.12 + 0.88 * dim);
+    setMeshOpacity(parts.backing, 0.92 * dim);
+    setMeshOpacity(parts.overlay, dim);
+    setMeshOpacity(parts.glow, (parts.opts.active || focused ? 0.30 : 0.11) * dim);
+    setMeshOpacity(parts.ring, focused ? Math.max(0.35, dim) : 0);
+    parts.ring.setAttribute('visible', !!focused && visible);
+    var overlaySrc = focused ? parts.hoverSrc : parts.normalSrc;
+    if (card._overlaySrc !== overlaySrc) {
+      card._overlaySrc = overlaySrc;
+      parts.overlay.setAttribute('material', 'src', overlaySrc);
+    }
+    if (card._hitFocused !== !!focused) {
+      card._hitFocused = !!focused;
+      parts.hit.setAttribute('material', { shader: 'flat',
+        color: focused ? '#fb923c' : '#22d3ee', transparent: true,
+        opacity: (focused ? 0.10 : 0.04) * dim, depthWrite: false });
+    } else {
+      setMeshOpacity(parts.hit, (focused ? 0.10 : 0.04) * dim);
+    }
+    var locked = !visible || dim < 0.30;
+    [parts.hit, parts.overlay, parts.img, parts.backing].forEach(function (surface) {
+      if (surface.dataset) surface.dataset.gridLocked = locked ? '1' : '0';
+      surface.classList.toggle('vr-click', !locked && stage !== 'photo');
+      surface.classList.toggle('vr-off', locked || stage === 'photo');
+    });
+    card._baseScale = (0.94 + 0.06 * dim) * (focused ? 1.055 : 1);
+    if (card.object3D) card.object3D.scale.set(card._baseScale, card._baseScale, card._baseScale);
   }
   function arcPos(angleDeg, radius, y) {
     var a = angleDeg * Math.PI / 180;
     return (Math.sin(a) * radius).toFixed(3) + ' ' + y + ' ' + (-Math.cos(a) * radius).toFixed(3);
   }
-  /* Barra de botones holográfica centrada */
+  /* Barra de botones holográfica centrada, en la capa delantera
+     (z ≈ -2.35) muy por delante de las tarjetas (4.9 m). */
   function buttonDock(parent, items, y, z) {
     var total = items.reduce(function (sum, it) { return sum + it.w + 0.07; }, -0.07);
+    var dock = document.createElement('a-entity');
+    dock.setAttribute('position', '0 ' + y + ' ' + z);
+    dock.setAttribute('scale', '0.82 0.82 0.82');
+    parent.appendChild(dock);
     var backing = glassPanelPlane(total + 0.28, 0.38, { pill: true });
-    backing.setAttribute('position', '0 ' + y + ' ' + (z - 0.05));
-    parent.appendChild(backing);
+    backing.setAttribute('position', '0 0 -0.12');
+    dock.appendChild(backing);
+    setRenderOrder(backing, 35);
     var x = -total / 2;
     items.forEach(function (it, i) {
       var btn = panelButton(it.text, it.w, 0.2,
         { size: it.size || 38, active: !!it.active, accent: !!it.accent,
           disabled: !!it.disabled, delay: i * 45 }, it.fn);
-      btn.setAttribute('position', (x + it.w / 2).toFixed(3) + ' ' + y + ' ' + z);
+      btn.setAttribute('position', (x + it.w / 2).toFixed(3) + ' 0 0.02');
       x += it.w + 0.07;
-      parent.appendChild(btn);
+      dock.appendChild(btn);
     });
     return total;
   }
+  /* ===== Motor de filas del lobby (v1.10) =====
+     Como una carpeta de archivos: foco que se mueve en 4
+     direcciones con el joystick izquierdo, scroll de filas con el
+     derecho, 3 filas visibles con bordes difuminados y solo una
+     ventana de tarjetas construida (100 álbumes no saturan). El
+     láser apunta directo y al pasar sobre una tarjeta el foco la
+     sigue; el gatillo abre la enfocada si el láser no está sobre
+     otra cosa. Dentro de una foto los joysticks no cambian. */
+  function saveGridMemory() {
+    if (!gridState) return;
+    gridMemory[gridState.key] = { focus: gridState.focus, scroll: gridState.targetScroll };
+    if (gridState.key === 'home') homePage = Math.round(gridState.targetScroll);
+    else lobbyPage = Math.round(gridState.targetScroll);
+  }
+  function layoutGrid() {
+    if (!gridState) return;
+    var scroll = gridState.scroll;
+    gridState.cards.forEach(function (card) {
+      var idx = card._gridIndex;
+      var row = Math.floor(idx / GRID_COLS), col = idx % GRID_COLS;
+      var angle = (col - (GRID_COLS - 1) / 2) * 19;
+      var y = 1.58 + (scroll + 1 - row) * 0.86;
+      card.setAttribute('position', arcPos(angle, DEPTH.cardRadius, y.toFixed(3)));
+      card.setAttribute('rotation', '0 ' + (-angle).toFixed(2) + ' 0');
+      var floatComp = card.components && card.components['holo-float'];
+      if (floatComp) floatComp.baseY = y;
+      setCardDim(card, gridDim(row, scroll), idx === gridState.focus);
+    });
+    updateGridIndicator();
+  }
+  function updateGridIndicator() {
+    if (!gridState || !gridState.indicator) return;
+    var ind = gridState.indicator;
+    var rows = gridRowCount(gridState.items.length);
+    var range = gridScrollRange(gridState.items.length);
+    var thumbH = Math.max(0.18, 1.9 * GRID_VISIBLE_ROWS / rows);
+    var progress = range.max > range.min
+      ? (gridState.scroll - range.min) / (range.max - range.min) : 0;
+    var thumbY = 1.58 + 0.95 - thumbH / 2 - progress * (1.9 - thumbH);
+    ind.thumb.setAttribute('height', thumbH.toFixed(3));
+    ind.thumb.setAttribute('position', '0 ' + thumbY.toFixed(3) + ' 0.01');
+    var text = 'Fila ' + (Math.floor(gridState.focus / GRID_COLS) + 1) + ' de ' + rows;
+    if (ind.lastText !== text) {
+      ind.lastText = text;
+      ind.label.setAttribute('material', 'src', textTexture(text,
+        { w: 900, h: 110, size: 58, weight: 700, color: '#a5f3fc' }));
+    }
+  }
+  function renderGridWindow(firstBuild) {
+    if (!gridState || !gridState.group) return;
+    clearContainer(gridState.group);
+    gridState.cards = [];
+    var start = gridState.windowStart, end = gridState.windowEnd;
+    var order = 0;
+    for (var idx = start * GRID_COLS; idx < gridState.items.length && idx < (end + 1) * GRID_COLS; idx++) {
+      (function (index) {
+        var item = gridState.items[index];
+        var card = holoCard({
+          position: '0 1.58 -4.9', rotY: 0,
+          w: 1.32, h: 0.64, src: item.src, label: item.label, sub: item.sub,
+          upper: !!item.upper, fav: !!item.fav, active: !!item.active,
+          focused: index === gridState.focus,
+          phase: index * 0.7, delay: firstBuild ? order * 45 : 0, noPop: !firstBuild,
+          onHover: function () {
+            if (gridState && gridState.focus !== index &&
+                gridDim(Math.floor(index / GRID_COLS), gridState.scroll) >= 0.3) {
+              gridState.focus = index;
+              saveGridMemory();
+              layoutGrid();
+            }
+          },
+          onClick: function () {
+            if (gridState) { gridState.focus = index; saveGridMemory(); }
+            item.onClick();
+          }
+        });
+        card._gridIndex = index;
+        gridState.group.appendChild(card);
+        gridState.cards.push(card);
+        order++;
+      })(idx);
+    }
+    layoutGrid();
+    refreshRaycasters();
+  }
+  function ensureGridWindow(firstBuild) {
+    if (!gridState) return;
+    var rows = gridRowCount(gridState.items.length);
+    var lo = Math.min(gridState.scroll, gridState.targetScroll);
+    var hi = Math.max(gridState.scroll, gridState.targetScroll);
+    var desiredStart = Math.max(0, Math.floor(lo) - 1);
+    var desiredEnd = Math.min(rows - 1, Math.ceil(hi) + GRID_VISIBLE_ROWS);
+    if (gridState.windowStart == null || desiredStart < gridState.windowStart ||
+        desiredEnd > gridState.windowEnd) {
+      gridState.windowStart = Math.max(0, desiredStart - 1);
+      gridState.windowEnd = Math.min(rows - 1, desiredEnd + 1);
+      renderGridWindow(!!firstBuild);
+    }
+  }
+  function setGridFocus(index, opts) {
+    if (!gridState || !gridState.items.length) return;
+    opts = opts || {};
+    gridState.focus = Math.max(0, Math.min(gridState.items.length - 1, index));
+    var row = Math.floor(gridState.focus / GRID_COLS);
+    if (opts.center) {
+      gridState.targetScroll = clampGridScroll(gridState.items.length, row - 1);
+    } else if (!opts.keepScroll) {
+      if (row < gridState.targetScroll) gridState.targetScroll = row;
+      else if (row > gridState.targetScroll + GRID_VISIBLE_ROWS - 1) {
+        gridState.targetScroll = row - GRID_VISIBLE_ROWS + 1;
+      }
+      gridState.targetScroll = clampGridScroll(gridState.items.length, gridState.targetScroll);
+    }
+    saveGridMemory();
+    ensureGridWindow(false);
+    layoutGrid();
+  }
+  function moveGridFocus(dx, dy) {
+    if (!gridState || !gridState.items.length || stage !== 'lobby') return false;
+    var next = gridMoveIndex(gridState.items.length, gridState.focus, dx, dy);
+    if (next === gridState.focus) { blip(440); return false; }
+    setGridFocus(next, { center: dy !== 0 });
+    blip(780);
+    return true;
+  }
+  function setGridScrollTarget(value) {
+    if (!gridState || !gridState.items.length) return false;
+    var target = clampGridScroll(gridState.items.length, value);
+    if (Math.abs(target - gridState.targetScroll) < 0.0001) return false;
+    gridState.targetScroll = target;
+    /* La selección sigue a la ventana: nunca queda fuera de vista */
+    var col = gridState.focus % GRID_COLS;
+    var focusRow = Math.floor(gridState.focus / GRID_COLS);
+    var firstRow = Math.round(target);
+    var clampedRow = Math.max(firstRow, Math.min(firstRow + GRID_VISIBLE_ROWS - 1, focusRow));
+    if (clampedRow !== focusRow) {
+      gridState.focus = Math.min(gridState.items.length - 1, clampedRow * GRID_COLS + col);
+    }
+    saveGridMemory();
+    ensureGridWindow(false);
+    layoutGrid();
+    return true;
+  }
+  function scrollGridBy(deltaRows) {
+    if (!gridState) return;
+    if (setGridScrollTarget(gridState.targetScroll + deltaRows)) blip(660);
+    else blip(440);
+  }
+  function openFocusedGrid() {
+    if (!gridState || !gridState.items.length || stage !== 'lobby' || vrShare) return false;
+    var now = Date.now();
+    if (now - lastGridOpenAt < 500) return false;
+    lastGridOpenAt = now;
+    lastSelectAt = now; /* el clic del láser de la misma presión no duplica */
+    var item = gridState.items[gridState.focus];
+    if (!item) return false;
+    blip(980);
+    item.onClick();
+    return true;
+  }
+  /* Gatillo en el lobby: si el láser está sobre una tarjeta o el
+     dock, ese clic manda (apuntar directo). Si apunta al vacío, el
+     gatillo abre la enfocada. La pequeña espera deja que el clic
+     del láser, si lo hubo, se registre primero. */
+  function scheduleGridOpen() {
+    setTimeout(function () {
+      if (!inVR || !inViewer || stage !== 'lobby' || vrShare) return;
+      if (Date.now() - lastSelectAt < 220) return;
+      openFocusedGrid();
+    }, 90);
+  }
+  function updateGridNav(deltaMs) {
+    if (!inViewer || stage !== 'lobby' || !gridState) return;
+    var dt = Math.min(Math.max(deltaMs || 16, 0), 50) / 1000;
+    if (Math.abs(gridState.targetScroll - gridState.scroll) > 0.001) {
+      gridState.scroll += (gridState.targetScroll - gridState.scroll) *
+        (1 - Math.exp(-dt * 7));
+      if (Math.abs(gridState.targetScroll - gridState.scroll) <= 0.001) {
+        gridState.scroll = gridState.targetScroll;
+      }
+      ensureGridWindow(false);
+      layoutGrid();
+    }
+    if (vrShare || !(inVR || currentXRSession())) return;
+    var left = stickState.left, right = stickState.right;
+    if (gridStickSuppress) {
+      if (Math.max(Math.abs(left.x), Math.abs(left.y),
+                   Math.abs(right.x), Math.abs(right.y)) < 0.3) {
+        gridStickSuppress = false;
+      }
+      return;
+    }
+    /* Izquierdo: selección en 4 direcciones, con repetición al
+       mantener (como mantener una flecha en una carpeta). */
+    var ax = Math.abs(left.x), ay = Math.abs(left.y);
+    var dir = null;
+    if (Math.max(ax, ay) > 0.55) {
+      dir = ax >= ay ? (left.x > 0 ? 'right' : 'left') : (left.y > 0 ? 'down' : 'up');
+    }
+    var now = Date.now();
+    if (dir) {
+      if (dir !== gridNavHeld.dir) {
+        gridNavHeld = { dir: dir, nextAt: now + 380, repeats: 0 };
+        moveGridFocus(dir === 'right' ? 1 : dir === 'left' ? -1 : 0,
+                      dir === 'down' ? 1 : dir === 'up' ? -1 : 0);
+      } else if (now >= gridNavHeld.nextAt) {
+        gridNavHeld.repeats++;
+        gridNavHeld.nextAt = now + Math.max(115, 175 - gridNavHeld.repeats * 12);
+        moveGridFocus(dir === 'right' ? 1 : dir === 'left' ? -1 : 0,
+                      dir === 'down' ? 1 : dir === 'up' ? -1 : 0);
+      }
+    } else {
+      gridNavHeld.dir = null;
+    }
+    /* Derecho: scroll de filas (abajo desplaza hacia abajo). */
+    if (Math.abs(right.y) > 0.22) {
+      setGridScrollTarget(gridState.targetScroll + stickCurve(right.y) * dt * 2.4);
+    }
+  }
+  function syncGridMemoryForPhoto(p) {
+    if (!p) return;
+    var list = contextList(p);
+    var idx = list.indexOf(p);
+    if (idx === -1) return;
+    gridMemory['album:' + vrAlbum] = {
+      focus: idx,
+      scroll: clampGridScroll(list.length, Math.floor(idx / GRID_COLS) - 1)
+    };
+  }
+
   function rebuildLobby() {
     menuVisible = false;
     menuPinned = false;
@@ -5594,119 +6411,144 @@
   }
 
   /* ================= Lobby holográfico (solo álbumes) =================
-     Inicio: tarjetas de álbum en arco + salir.
-     Álbum: fotos en arco + paginación + inicio + salir.
-     Sin menús laterales, sin riel de carpetas, sin docks apilados:
-     nada se superpone y cada clicable pertenece a esta vista. */
+     Inicio: álbumes como archivos en filas. Álbum: sus fotos en
+     filas. 4 por fila, 3 filas visibles con bordes difuminados,
+     tarjetas atrás (4.9 m) y dock/menús adelante (2.35 m): nada
+     se traslapa y cada clicable pertenece a esta vista. */
   function lobbyTitle(text, subText) {
-    var title = labelPlane(text, 2.6, 0.36, { w: 1300, h: 180, size: 104, weight: 800,
+    var title = labelPlane(text, 3.2, 0.44, { w: 1600, h: 220, size: 128, weight: 800,
       color: '#ffffff', font: '"Orbitron", sans-serif', upper: true, spacing: 5, glowBlur: 8 });
-    title.setAttribute('position', '0 2.95 -4.4');
+    title.setAttribute('position', '0 3.52 ' + DEPTH.titleZ);
     lobby.appendChild(title);
-    var titleLine = fadeLinePlane(2.3, 0.035, '#fb923c', 0.85);
-    titleLine.setAttribute('position', '0 2.72 -4.4');
+    setRenderOrder(title, 5);
+    var titleLine = fadeLinePlane(2.8, 0.04, '#fb923c', 0.85);
+    titleLine.setAttribute('position', '0 3.26 ' + DEPTH.titleZ);
     lobby.appendChild(titleLine);
-    var sub = labelPlane(subText, 3.4, 0.18, { w: 1500, h: 80, size: 46, weight: 650, color: '#a5f3fc' });
-    sub.setAttribute('position', '0 2.52 -4.4');
+    setRenderOrder(titleLine, 5);
+    var sub = labelPlane(subText, 4.0, 0.22, { w: 1800, h: 100, size: 56, weight: 650, color: '#a5f3fc' });
+    sub.setAttribute('position', '0 3.04 ' + DEPTH.titleZ);
     lobby.appendChild(sub);
+    setRenderOrder(sub, 5);
   }
   function buildLobby() {
-    if (!window.AFRAME) return;
+    if (!window.AFRAME) { gridState = null; return; }
     clearContainer(lobby);
-    var exitItem = { text: inVR ? 'Salir de VR' : 'Salir del lobby', w: 1.04, accent: true, fn: exitToGallery };
-
-    if (lobbyView === 'home') {
+    var exitItem = { text: inVR ? 'Salir de VR' : 'Salir del lobby', w: 0.88, accent: true, fn: exitToGallery };
+    var isHome = lobbyView === 'home';
+    var items;
+    if (isHome) {
       lobbyTitle('360cloud', 'Elige un álbum para ver sus fotos 360');
-      var tabs = collections();
-      var perPage = 6;
-      var pages = Math.max(1, Math.ceil(tabs.length / perPage));
-      if (homePage >= pages) homePage = pages - 1;
-      if (homePage < 0) homePage = 0;
-      var shown = tabs.slice(homePage * perPage, homePage * perPage + perPage);
-      var step = shown.length > 1 ? Math.min(21, 110 / (shown.length - 1)) : 0;
-      shown.forEach(function (a, i) {
-        var angle = (i - (shown.length - 1) / 2) * step;
+      items = collections().map(function (a) {
         var list = collectionPhotos(a.id);
-        var card = holoCard({
-          position: arcPos(angle, 3.9, 1.78), rotY: (-angle).toFixed(2),
-          w: 1.08, h: 0.62, src: list.length ? list[0].thumb : null,
-          label: a.name, upper: true,
+        return {
+          id: a.id, label: a.name, upper: true,
           sub: list.length + (list.length === 1 ? ' foto 360' : ' fotos 360'),
-          active: a.id === lobbyAlbum, phase: i * 0.9, delay: i * 60,
+          src: list.length ? list[0].thumb : null,
+          active: a.id === lobbyAlbum,
           onClick: function () { blip(); setCollection(a.id); lobbyView = 'album'; rebuildLobby(); }
-        });
-        lobby.appendChild(card);
+        };
       });
-      var dock = [];
-      if (pages > 1) {
-        dock.push({ text: '‹ Álbumes', w: 0.92, fn: function () {
-          blip(); homePage = (homePage - 1 + pages) % pages; rebuildLobby(); } });
-        dock.push({ text: 'Álbumes ›', w: 0.92, fn: function () {
-          blip(); homePage = (homePage + 1) % pages; rebuildLobby(); } });
-      }
-      dock.push(exitItem);
-      buttonDock(lobby, dock, 0.72, -3.1);
-      /* Sello de versión: confirma en los lentes que cargó esta base */
-      var seal = labelPlane('360cloud · v1.9 compartir VR', 0.95, 0.075,
-        { w: 760, h: 60, size: 36, weight: 600, color: '#5f87a0', upper: true, spacing: 3, glow: false });
-      seal.setAttribute('position', '0 0.30 -3.1');
-      lobby.appendChild(seal);
-      refreshRaycasters();
-      return;
+    } else {
+      var list = collectionPhotos(lobbyAlbum);
+      lobbyTitle(collectionName(lobbyAlbum),
+        list.length + (list.length === 1 ? ' foto 360' : ' fotos 360') +
+        ' · dispara a una foto para entrar');
+      items = list.map(function (p) {
+        return {
+          id: p.id, label: p.name, sub: p.date, src: p.thumb,
+          fav: p.fav, active: p.id === currentId,
+          onClick: function () { vrAlbum = lobbyAlbum; selectPhoto(p.id); }
+        };
+      });
     }
-
-    /* Vista de álbum: solo sus fotos */
-    var list = collectionPhotos(lobbyAlbum);
-    var pages = Math.max(1, Math.ceil(list.length / 8));
-    if (lobbyPage >= pages) lobbyPage = pages - 1;
-    if (lobbyPage < 0) lobbyPage = 0;
-    lobbyTitle(collectionName(lobbyAlbum),
-      list.length + (list.length === 1 ? ' foto 360' : ' fotos 360') +
-      (pages > 1 ? ' · página ' + (lobbyPage + 1) + ' de ' + pages : '') +
-      ' · dispara a una foto para entrar');
-    var pagePhotos = list.slice(lobbyPage * 8, lobbyPage * 8 + 8);
-    if (!pagePhotos.length) {
+    var key = isHome ? 'home' : 'album:' + lobbyAlbum;
+    var mem = gridMemory[key] || {};
+    var focus = typeof mem.focus === 'number' ? mem.focus : 0;
+    if (!isHome && typeof mem.focus !== 'number' && currentId) {
+      var currentIdx = items.findIndex(function (it) { return it.id === currentId; });
+      if (currentIdx !== -1) focus = currentIdx;
+    }
+    focus = items.length ? Math.max(0, Math.min(items.length - 1, focus)) : 0;
+    var scroll = clampGridScroll(items.length,
+      typeof mem.scroll === 'number' ? mem.scroll
+        : Math.floor(focus / GRID_COLS) - 1);
+    var group = document.createElement('a-entity');
+    lobby.appendChild(group);
+    gridState = {
+      key: key, items: items, focus: focus,
+      scroll: scroll, targetScroll: scroll,
+      group: group, cards: [], windowStart: null, windowEnd: null,
+      indicator: null
+    };
+    gridNavHeld.dir = null;
+    if (!items.length) {
       var emptyLabel = labelPlane('Este álbum está vacío. Sube fotos 360 desde la galería plana.',
-        3.4, 0.22, { w: 1500, h: 96, size: 46, weight: 600, color: '#9fd8e8' });
-      emptyLabel.setAttribute('position', '0 1.45 -3.5');
+        3.8, 0.24, { w: 1700, h: 110, size: 54, weight: 600, color: '#9fd8e8' });
+      emptyLabel.setAttribute('position', '0 1.58 -4.9');
       lobby.appendChild(emptyLabel);
+      setRenderOrder(emptyLabel, 10);
+    } else {
+      ensureGridWindow(true);
+      layoutGrid();
     }
-    pagePhotos.forEach(function (p, i) {
-      var col = i % 4, row = Math.floor(i / 4);
-      var angle = (col - 1.5) * 20;
-      var card = holoCard({
-        position: arcPos(angle, 3.45, row === 0 ? 1.82 : 1.08), rotY: (-angle).toFixed(2),
-        w: 0.96, h: 0.5, src: p.thumb, label: p.name, fav: p.fav,
-        active: p.id === currentId, phase: 1.5 + i * 0.7, delay: i * 50,
-        onClick: function () { vrAlbum = lobbyAlbum; selectPhoto(p.id); }
-      });
-      lobby.appendChild(card);
-    });
+    var rows = gridRowCount(items.length);
+    if (rows > GRID_VISIBLE_ROWS) {
+      /* Indicador sutil de posición: barra fina + «Fila X de Y» */
+      var indGroup = document.createElement('a-entity');
+      indGroup.setAttribute('position', '3.0 0 -4.6');
+      lobby.appendChild(indGroup);
+      var track = el('a-plane', { width: 0.035, height: 1.9, position: '0 1.58 0',
+        material: { shader: 'flat', color: '#164e63', transparent: true, opacity: 0.75, depthWrite: false } }, indGroup);
+      var thumb = el('a-plane', { width: 0.075, height: 0.3, position: '0 2.3 0.01',
+        material: { shader: 'flat', color: '#fb923c', transparent: true, opacity: 0.95, depthWrite: false } }, indGroup);
+      var indLabel = labelPlane('Fila 1 de ' + rows, 1.15, 0.15,
+        { w: 900, h: 110, size: 58, weight: 700, color: '#a5f3fc' });
+      indLabel.setAttribute('position', '0 2.92 0');
+      indGroup.appendChild(indLabel);
+      gridState.indicator = { group: indGroup, track: track, thumb: thumb,
+        label: indLabel, lastText: null };
+      setRenderOrder(indGroup, 15);
+      updateGridIndicator();
+    }
+    if (inVR && items.length > 1) {
+      var hint = labelPlane('Izquierdo: elegir · derecho: desplazar filas · gatillo: abrir',
+        3.4, 0.11, { w: 1800, h: 66, size: 40, weight: 650, color: '#7fa3b8' });
+      hint.setAttribute('position', '0 0.76 -2.55');
+      lobby.appendChild(hint);
+      setRenderOrder(hint, 38);
+    }
     var dock = [];
-    if (pages > 1) {
-      dock.push({ text: '‹ Página', w: 0.88, fn: function () {
-        blip(); lobbyPage = (lobbyPage - 1 + pages) % pages; rebuildLobby(); } });
-      dock.push({ text: 'Página ›', w: 0.88, fn: function () {
-        blip(); lobbyPage = (lobbyPage + 1) % pages; rebuildLobby(); } });
+    if (rows > GRID_VISIBLE_ROWS) {
+      dock.push({ text: 'Subir filas', w: 0.78, fn: function () { scrollGridBy(-2); } });
+      dock.push({ text: 'Bajar filas', w: 0.78, fn: function () { scrollGridBy(2); } });
     }
-    dock.push({ text: '⌂ Inicio', w: 0.82, active: true,
-      fn: function () { blip(); openStage('lobby', 'home'); } });
-    if (lobbyAlbum !== '__fav') {
-      dock.push({ text: 'Compartir', w: 0.92,
-        fn: function () { openShare('album', lobbyAlbum); } });
+    if (!isHome) {
+      dock.push({ text: '⌂ Inicio', w: 0.66, active: true,
+        fn: function () { blip(); openStage('lobby', 'home'); } });
+      if (lobbyAlbum !== '__fav') {
+        dock.push({ text: 'Compartir', w: 0.80,
+          fn: function () { openShare('album', lobbyAlbum); } });
+      }
     }
     dock.push(exitItem);
-    buttonDock(lobby, dock, 0.42, -3.0);
+    buttonDock(lobby, dock, 0.42, DEPTH.dockZ);
+    /* Sello de versión: confirma en los lentes que cargó esta base */
+    var seal = labelPlane('360cloud · v1.10 filas', 0.95, 0.075,
+      { w: 760, h: 60, size: 36, weight: 600, color: '#5f87a0', upper: true, spacing: 3, glow: false });
+    seal.setAttribute('position', '0 0.13 ' + DEPTH.dockZ);
+    lobby.appendChild(seal);
+    setRenderOrder(seal, 38);
     refreshRaycasters();
   }
 
   /* Diagnóstico mínimo (consola/sonda): permite verificar sin
-     lentes que el panel VR no lleva QR, qué canales ofrece con los
-     contactos guardados y que la cola «compartir al salir» dispara
-     el popup plano al salir de VR. Solo lee estado y usa las mismas
-     funciones del panel; no expone datos fuera de esta pestaña. */
+     lentes el panel VR sin QR, la regla QR en Quest, las filas con
+     listas simuladas largas (sin ensuciar la galería real: la
+     matemática es pura), la descarga local y la recuperación tras
+     salir de VR. Solo lee estado y usa las mismas funciones de la
+     interfaz; no expone datos fuera de esta pestaña. */
   window.__360cloud = {
-    version: 'v1.9 compartir VR',
+    version: 'v1.10 filas',
     vrShareLabels: function (kind, id) {
       var info = shareInfo(kind, id);
       if (!info || !info.url) return [];
@@ -5716,7 +6558,63 @@
     },
     queueShareOnExit: queueShareOnExit,
     pendingShareOnExit: function () { return pendingShareOnExit; },
-    contacts: function () { return account.contacts.slice(); }
+    contacts: function () { return account.contacts.slice(); },
+    shareShouldHideQR: shareShouldHideQR,
+    isQuestBrowser: isQuestBrowser,
+    gridLayoutFor: gridLayoutFor,
+    gridMoveIndex: gridMoveIndex,
+    /* Simulación larga pura: 100 álbumes, foco y scroll sin tocar
+       la galería de Juan. */
+    simulateGrid: function (count) {
+      var focus = 0, scroll = clampGridScroll(count, -1), steps = [];
+      function snap(label) {
+        var l = gridLayoutFor(count, focus, scroll);
+        steps.push({ label: label, focus: focus, focusRow: l.focusRow,
+          focusCol: l.focusCol, scroll: l.scroll,
+          visibleRows: l.visibleRows.map(function (r) { return r.row; }),
+          dims: l.visibleRows.map(function (r) { return r.dim; }) });
+      }
+      snap('inicio');
+      focus = gridMoveIndex(count, focus, 1, 0); snap('derecha');
+      focus = gridMoveIndex(count, focus, 0, 1);
+      scroll = clampGridScroll(count, Math.floor(focus / GRID_COLS) - 1); snap('abajo');
+      focus = gridMoveIndex(count, focus, -1, 0); snap('izquierda');
+      focus = gridMoveIndex(count, focus, 0, -1);
+      scroll = clampGridScroll(count, Math.floor(focus / GRID_COLS) - 1); snap('arriba');
+      scroll = clampGridScroll(count, scroll + 10); snap('scroll+10');
+      focus = gridMoveIndex(count, count - 1, 1, 1);
+      scroll = clampGridScroll(count, Math.floor(focus / GRID_COLS) - 1); snap('final');
+      return { count: count, rows: gridRowCount(count), steps: steps };
+    },
+    gridState: function () {
+      if (!gridState) return null;
+      return { key: gridState.key, count: gridState.items.length,
+        rows: gridRowCount(gridState.items.length), focus: gridState.focus,
+        scroll: gridState.scroll, targetScroll: gridState.targetScroll,
+        windowStart: gridState.windowStart, windowEnd: gridState.windowEnd,
+        builtCards: gridState.cards.length,
+        focusedLabel: gridState.items[gridState.focus] &&
+          gridState.items[gridState.focus].label };
+    },
+    moveGridFocus: moveGridFocus,
+    scrollGridBy: scrollGridBy,
+    openFocusedGrid: openFocusedGrid,
+    depth: DEPTH,
+    downloadFileName: function (id) {
+      var p = photoById(id || currentId);
+      return p ? photoFileName(p) : null;
+    },
+    state: function () {
+      return { inVR: inVR, inViewer: inViewer, stage: stage, lobbyView: lobbyView,
+        justExitedVR: justExitedVR,
+        backToVRVisible: !$('backToVRWrap').hidden,
+        adminVisible: !admin.hidden, hudVisible: !hud.hidden,
+        controlsHidden: hud.classList.contains('controls-hidden'),
+        shareQrHidden: $('shareQrWrap').hidden,
+        shareNoQrVisible: !$('shareNoQr').hidden };
+    },
+    handleExitVR: handleExitVR,
+    guardianFlatCheck: guardianFlatCheck
   };
 
   /* ================= Arranque ================= */
